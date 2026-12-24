@@ -1,4 +1,4 @@
-import { contradiction, pieces, quoted, quoteRegex, type Evidence, type Finding, type Seen } from "@intent-agent/protocol/finding";
+import { contradiction, quoted, quoteRegex, readings, type Evidence, type Finding, type Seen } from "@intent-agent/protocol/finding";
 import { samePage, normText, withStart, type Flow } from "@intent-agent/protocol/flow";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -54,10 +54,13 @@ export async function fileReport(input: Finding & Evidence): Promise<string> {
   if (evidence.missing && /["“][^"”]+["”]/.test(evidence.missing)) return `Not filed: missing describes the words instead of giving them. Give only the text a correct page would show, for example ${/["“][^"”]+["”]/.exec(evidence.missing)![0]}.`;
   const step = latest().step;
   const seen = await look(!step || !CLICKS.has(step.do) || !!step.changed);
-  if (evidence.shows && !quoted(evidence.shows, seen.text) && pieces(evidence.shows)) evidence.shows = pieces(evidence.shows);
-  let wrong = checkable ? contradiction(evidence, seen) : "";
   // A message that has faded since the action still counts: it was there when the action finished.
   const after = latest().page?.text;
+  if (evidence.shows) {
+    const ways = readings(evidence.shows);
+    evidence.shows = ways.find((r) => quoted(r, seen.text) || (!!after && quoted(r, after))) ?? ways[1] ?? ways[0];
+  }
+  let wrong = checkable ? contradiction(evidence, seen) : "";
   if (wrong && evidence.shows && after) wrong = contradiction(evidence, { ...seen, text: after });
   // The quote carries the report. Something extra that doesn't hold ("field: Booking fee", which is no field)
   // is left out instead of sinking it.

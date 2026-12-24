@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contradiction, hasEvidence, pieces, quoted, type Seen } from "./finding.js";
+import { contradiction, hasEvidence, pieces, quoted, readings, type Seen } from "./finding.js";
 import { playwrightTest } from "./playwright.js";
 
 const seen: Seen = { url: "u", heading: "Basket", text: "Subtotal\n£45.50\nBooking fee (5%)\n£2.28", fields: [{ label: "City *", value: "Pune" }], changed: true };
@@ -48,4 +48,14 @@ test("the exported test checks for the fixed product and keeps secrets out", () 
   assert.match(code, /process\.env\.SHOP_PASSWORD/);
   assert.match(code, /row\(page, \/\\bPaper/);
   assert.equal(playwrightTest({ title: "x" }), undefined);
+});
+
+test("the page's words are found inside a tester's remarks, and nothing else is", () => {
+  const page = "Booking fee (5%)\n£9.12\nNight Trains · Bath · £120.00\nThe Last Cartographer · Bath · £60.00";
+  const backed = (q: string) => readings(q).find((r) => quoted(r, page));
+  assert.equal(backed("Booking fee (5%) · £9.12 — for a £114 subtotal; £9.12 is 8% of £114"), "Booking fee (5%)\n£9.12");
+  assert.equal(backed('City = Leeds; rows include "Night Trains · Bath · £120.00" and "The Last Cartographer · Bath · £60.00"'), "Night Trains\nBath\n£120.00\nThe Last Cartographer\nBath\n£60.00");
+  assert.equal(backed('rows include "Night Trains · Bath · £120.00" and "Paper Moons · York"'), undefined);
+  assert.equal(backed('the "Bath" filter is broken'), undefined);
+  assert.equal(backed("Booking fee (5%) · £9.99 — wrong"), undefined);
 });

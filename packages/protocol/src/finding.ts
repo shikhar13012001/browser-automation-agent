@@ -92,6 +92,15 @@ export function pieces(quote: string): string {
     .join("\n");
 }
 
+// Ways to read a quote, strictest first. Testers wrap the page's words in their own:
+// `Booking fee (5%) · £9.12 — 8% of £114`, or `rows include "Night Trains · Bath" and "Salt Road · Leeds"`.
+// Whichever reading is used, all of it has to be on the page.
+export function readings(quote: string): string[] {
+  const inQuotes = [...quote.matchAll(/["“]([^"“”]+)["”]/g)].map((m) => m[1].trim()).filter((q) => /\s/.test(q) || /\d/.test(q));
+  const beforeRemark = quote.split(/\s[—–]\s/)[0];
+  return [quote, pieces(quote), pieces(inQuotes.join("\n")), pieces(beforeRemark)].filter(Boolean);
+}
+
 const plain = (s: string) => s.replace(/\s+/g, " ").replace(/\s*\*+\s*$/, "").trim().toLowerCase();
 
 // Why the page does not back the report up, or "" when it does.
