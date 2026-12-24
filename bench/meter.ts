@@ -56,7 +56,7 @@ export async function relay(req: IncomingMessage, res: ServerResponse, run: stri
     if (status === 429) {
       if (Date.now() >= pausedUntil) {
         refusals++;
-        pausedUntil = Date.now() + Math.min(1500 * 1.3 ** (refusals - 1), 3000);
+        pausedUntil = Date.now() + Math.min(3000 * 1.3 ** (refusals - 1), 6000);
       }
       if (Date.now() - came < 45 * 60_000) {
         if (m.errors.length < 50) m.errors.push("429");
