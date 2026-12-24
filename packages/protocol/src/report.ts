@@ -36,7 +36,7 @@ export type BatchReport = {
 };
 
 const SEVERITY = ["critical", "major", "minor", "suggestion"];
-const STOP = new Set(["the", "a", "an", "is", "are", "to", "of", "on", "in", "and", "or", "for", "when", "after", "with", "not", "be", "it", "its", "field", "page", "button", "form"]);
+const STOP = new Set(["the", "a", "an", "is", "are", "to", "of", "on", "in", "and", "or", "for", "when", "after", "with", "not", "be", "it", "its", "field", "page", "button", "form", "does", "do", "by", "bug"]);
 
 function words(s: string): Set<string> {
   return new Set(
@@ -58,13 +58,15 @@ function overlap(a: Set<string>, b: Set<string>): number {
 
 // Two reports that were both repeated can be compared by what was done and seen, not only by wording:
 // two people word one bug differently, and two bugs can share most of their words.
-function likeness(a: Finding, aWords: Set<string>, b: Finding, bWords: Set<string>): number {
+function likeness(a: Finding, aWords: Set<string>, b: Finding, bWords: Set<string>, sameTester: boolean): number {
   const wording = overlap(aWords, bWords);
   const [x, y] = [a, b].map((f) => f.proof?.flow?.steps.at(-1));
   if (!x || !y) return wording;
   const facts = [a, b].map((f) => JSON.stringify([f.evidence?.shows, f.evidence?.missing, f.evidence?.field, f.evidence?.holds, f.evidence?.noEffect]).toLowerCase());
   const sameStep = x.do === y.do && x.target?.label === y.target?.label && x.value === y.value;
   if (sameStep && facts[0] === facts[1]) return 1;
+  // A tester who files two bugs means two bugs, however alike they sound.
+  if (sameTester) return 0;
   return sameStep ? wording + 0.2 : wording - 0.2;
 }
 
@@ -92,7 +94,7 @@ export function buildBatchReport(runs: RunForReport[], threshold = 0.6): BatchRe
       let best: { key: Set<string>; issue: Issue } | undefined;
       let bestScore = 0;
       for (const g of groups) {
-        const s = f.id || g.id ? Number(f.id === g.id) : likeness(f, key, g.issue.example, g.key);
+        const s = f.id || g.id ? Number(f.id === g.id) : likeness(f, key, g.issue.example, g.key, g.issue.runs.includes(run.label));
         if (s > bestScore) {
           best = g;
           bestScore = s;
@@ -109,8 +111,10 @@ export function buildBatchReport(runs: RunForReport[], threshold = 0.6): BatchRe
         const better = proofRank(verdict) - proofRank(is.verdict);
         // The example shown is the best proven one, then the most severe.
         if (better < 0 || (better === 0 && rank(f.severity) < rank(is.severity))) {
+          // The title moves along with the proof, so that a disputed claim never borrows another one's verdict.
           is.example = f;
           is.verdict = verdict;
+          is.title = title;
         }
         if (rank(f.severity) < rank(is.severity)) is.severity = (f.severity ?? is.severity).toLowerCase();
         for (const w of key) best.key.add(w);

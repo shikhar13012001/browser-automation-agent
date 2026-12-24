@@ -78,7 +78,7 @@ export async function review(model: string, f: Finding, steps: FlowStep[], p: Pi
 export function readVerdict(text: string): { bug: boolean; why: string } | undefined {
   const verdict = /"?verdict"?\s*:\s*"?(not_a_bug|bug|unsure)\b/i.exec(text)?.[1].toLowerCase();
   if (!verdict) return undefined;
-  const why = (extractJson(text) as { why?: string } | undefined)?.why ?? /"?why"?\s*:\s*"?([^"}]+)/i.exec(text)?.[1].trim() ?? "";
+  const why = (extractJson(text) as { why?: string } | undefined)?.why ?? /"?why"?\s*:\s*"?([\s\S]+?)"?\s*\}/i.exec(text)?.[1].trim() ?? "";
   return { bug: verdict === "bug", why };
 }
 

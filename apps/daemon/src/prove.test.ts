@@ -45,5 +45,6 @@ test("words that were never on a page are named", () => {
 test("a verdict is read even from broken JSON", () => {
   assert.deepEqual(readVerdict('{"verdict": "bug", "why": The address was changed.}'), { bug: true, why: "The address was changed." });
   assert.deepEqual(readVerdict('```json\n{"verdict":"not_a_bug","why":"The page says so."}\n```'), { bug: false, why: "The page says so." });
+  assert.deepEqual(readVerdict('{"verdict": "not_a_bug", "why": "They chose "All", not Leeds."}'), { bug: false, why: 'They chose "All", not Leeds.' });
   assert.equal(readVerdict("I would call this a bug."), undefined);
 });

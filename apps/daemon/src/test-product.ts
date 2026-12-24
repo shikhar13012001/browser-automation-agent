@@ -68,7 +68,8 @@ export async function testProduct(o: { url: string; goal: string; about?: string
   const proveOne = async (e: Exploration) => {
     const base = shots;
     shots += e.findings.length;
-    const r = await proveFindings(e.findings, { workers: [`qa-${e.persona}`], model: o.model, entries: e.entries, about: o.about, reset: o.reset, shotFile: o.shotFile && ((n) => o.shotFile!(base + n)), onEvent: tell(e.persona) });
+    const workers = o.reset ? [`qa-${e.persona}`] : [`qa-${e.persona}`, `qa-${e.persona}-2`];
+    const r = await proveFindings(e.findings, { workers, model: o.model, entries: e.entries, about: o.about, reset: o.reset, shotFile: o.shotFile && ((n) => o.shotFile!(base + n)), onEvent: tell(e.persona) });
     replays += r.replays;
     add(r.usage);
     return r.findings.map((f) => ({ ...f, persona: e.persona }));

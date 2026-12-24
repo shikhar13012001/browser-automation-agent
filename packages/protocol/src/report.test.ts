@@ -39,3 +39,19 @@ test("findings with an id merge only with the same id, however alike they read",
   ] as Parameters<typeof buildBatchReport>[0]);
   assert.deepEqual(r.issues.map((i) => i.hits).sort(), [1, 2]);
 });
+
+test("a disputed claim never borrows the verdict of another bug", () => {
+  const at = (title: string, shows: string, verdict: "proven" | "disputed") => ({
+    title, severity: "major", category: "bug", evidence: { shows },
+    proof: { verdict, why: "", replays: { seen: 2, tried: 2 }, flow: { version: 1 as const, steps: [{ do: "select" as const, target: { kind: "select", label: "Sort by" }, value: "Price" }], checks: [] } },
+  });
+  const city = at("City filter does not filter events by city", "Paper Moons · York", "disputed");
+  const price = at("Price sort does not order events by price", "Harbour Songs · Paper Moons", "proven");
+  const one = buildBatchReport([{ id: "1", label: "newcomer", status: "completed", findings: [city, price] }]);
+  assert.deepEqual(one.issues.map((i) => [i.title, i.verdict]), [[price.title, "proven"], [city.title, "disputed"]]);
+  const two = buildBatchReport([
+    { id: "1", label: "newcomer", status: "completed", findings: [{ ...price, title: "Sort by price is wrong", proof: { ...price.proof, verdict: "disputed" } }] },
+    { id: "2", label: "editor", status: "completed", findings: [{ ...price, title: "Events are not in price order" }] },
+  ]);
+  assert.deepEqual(two.issues.map((i) => [i.title, i.verdict, i.hits]), [["Events are not in price order", "proven", 2]]);
+});
