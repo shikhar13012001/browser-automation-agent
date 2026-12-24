@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FlowStep } from "@intent-agent/protocol/flow";
 import { buildPrompt } from "./markers.js";
-import { neverSeen, shorten } from "./prove.js";
+import { neverSeen, readVerdict, shorten } from "./prove.js";
 
 const steps = (names: string): FlowStep[] => [...names].map((label) => ({ do: label === "o" ? "open" : "click", target: { kind: "button", label } }));
 const names = (s: FlowStep[]) => s.map((x) => x.target!.label).join("");
@@ -40,4 +40,10 @@ test("words that were never on a page are named", () => {
   assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "Midnight Revue" } }, entries), ["Midnight Revue"]);
   assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "Night Trains" } }, entries), []);
   assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "ana+shows@example.com" } }, entries), []);
+});
+
+test("a verdict is read even from broken JSON", () => {
+  assert.deepEqual(readVerdict('{"verdict": "bug", "why": The address was changed.}'), { bug: true, why: "The address was changed." });
+  assert.deepEqual(readVerdict('```json\n{"verdict":"not_a_bug","why":"The page says so."}\n```'), { bug: false, why: "The page says so." });
+  assert.equal(readVerdict("I would call this a bug."), undefined);
 });

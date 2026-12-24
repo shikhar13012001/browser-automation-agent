@@ -55,7 +55,8 @@ export async function fileReport(input: Finding & Evidence): Promise<string> {
   if (evidence.shows && !quoted(evidence.shows, seen.text) && pieces(evidence.shows)) evidence.shows = pieces(evidence.shows);
   let wrong = checkable ? contradiction(evidence, seen) : "";
   // A message that has faded since the action still counts: it was there when the action finished.
-  if (wrong && evidence.shows && latest().page?.text) wrong = contradiction(evidence, { ...seen, text: `${seen.text}\n${latest().page!.text}` });
+  const after = latest().page?.text;
+  if (wrong && evidence.shows && after) wrong = contradiction(evidence, { ...seen, text: after });
   // The quote carries the report. Something extra that doesn't hold ("field: Booking fee", which is no field)
   // is left out instead of sinking it.
   if (wrong && evidence.shows) {

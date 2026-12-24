@@ -64,9 +64,22 @@ export async function review(model: string, f: Finding, steps: FlowStep[], p: Pi
     `The page before the last step:\n${clip(p.before, 2500) || "(none)"}`,
     `The page after it:\n${clip(p.after, 3500)}`,
   ].filter(Boolean).join("\n\n");
-  const r = await askModel(model, REVIEWER, question);
-  const json = extractJson(r.text) as { verdict?: string; why?: string } | undefined;
-  return { bug: json?.verdict === "bug", why: json?.why ?? "the reviewer gave no usable answer", usage: r.usage };
+  const usage: Usage = { inputTokens: 0, outputTokens: 0, cost: 0 };
+  for (let tries = 0; tries < 2; tries++) {
+    const r = await askModel(model, REVIEWER, question);
+    addUsage(usage, r.usage);
+    const said = readVerdict(r.text);
+    if (said) return { ...said, usage };
+  }
+  return { bug: false, why: "the reviewer gave no usable answer", usage };
+}
+
+// Reads the verdict even when the JSON around it is broken: a forgotten quotation mark once cost a real bug.
+export function readVerdict(text: string): { bug: boolean; why: string } | undefined {
+  const verdict = /"?verdict"?\s*:\s*"?(not_a_bug|bug|unsure)\b/i.exec(text)?.[1].toLowerCase();
+  if (!verdict) return undefined;
+  const why = (extractJson(text) as { why?: string } | undefined)?.why ?? /"?why"?\s*:\s*"?([^"}]+)/i.exec(text)?.[1].trim() ?? "";
+  return { bug: verdict === "bug", why };
 }
 
 // Delta debugging: tries to leave out ever smaller runs of steps, keeping whatever still shows the bug.

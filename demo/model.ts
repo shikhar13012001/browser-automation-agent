@@ -17,16 +17,16 @@ export function keyOf(messages: Message[]): string {
   return `${createHash("sha256").update(JSON.stringify(first.map((m) => m.content))).digest("hex").slice(0, 16)}:${turn}`;
 }
 
-// `send` asks a real model; with it, new replies are added to the file.
+// `send` asks a real model for the replies the file does not have yet, and adds them.
 export async function recordedModel(file: string, port: number, send?: (body: object) => Promise<Record<string, unknown>>): Promise<{ stop: () => void; missing: () => number }> {
-  const replies: Record<string, Reply> = existsSync(file) && !send ? JSON.parse(readFileSync(file, "utf8")) : {};
+  const replies: Record<string, Reply> = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   let missing = 0;
   const server = createServer(async (req, res) => {
     let raw = "";
     for await (const c of req) raw += c;
     const body = JSON.parse(raw) as { messages: Message[] };
     const key = keyOf(body.messages);
-    if (send) {
+    if (send && !replies[key]) {
       const r = (await send(body)) as { choices: { message: Record<string, unknown> }[]; usage: unknown };
       const { role, content, tool_calls } = r.choices[0].message;
       replies[key] = { message: { role, content, ...(tool_calls ? { tool_calls } : {}) }, usage: r.usage };
