@@ -2,7 +2,7 @@
 // effort, keeps under the provider's rate limit whoever is calling, and counts calls and tokens per run.
 import { readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { EnvHttpProxyAgent, setGlobalDispatcher } from "undici";
+import { Agent, EnvHttpProxyAgent, setGlobalDispatcher } from "undici";
 
 setGlobalDispatcher(new EnvHttpProxyAgent());
 export const arg = (name: string, or: string) => (process.argv.includes(`--${name}`) ? process.argv[process.argv.indexOf(`--${name}`) + 1] : or);
@@ -93,5 +93,19 @@ export async function relay(req: IncomingMessage, res: ServerResponse, run: stri
     res.write(chunk([{ index: 0, delta: {}, finish_reason: reply.choices?.[0]?.finish_reason ?? "stop" }]));
     res.write(chunk([], { usage: u }));
     return void res.end("data: [DONE]\n\n");
+  }
+}
+
+// One request from this process, with the same pacing and retries.
+export async function ask(body: object): Promise<Record<string, unknown>> {
+  const server = (await import("node:http")).createServer((req, res) => void relay(req, res, "ask"));
+  meters.set("ask", meters.get("ask") ?? newMeter());
+  await new Promise<void>((r) => server.listen(0, r));
+  try {
+    const { port } = server.address() as { port: number };
+    const r = await fetch(`http://localhost:${port}/`, { method: "POST", body: JSON.stringify(body), dispatcher: new Agent({ headersTimeout: 0, bodyTimeout: 0 }) } as RequestInit);
+    return (await r.json()) as Record<string, unknown>;
+  } finally {
+    server.close();
   }
 }

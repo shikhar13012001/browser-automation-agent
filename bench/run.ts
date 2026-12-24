@@ -51,15 +51,17 @@ const MATRIX: Config[] = [
 
 const PROMPT = `Apply to this job: ${BASE}/jobs/sde1 -- open it and complete the whole application using my profile and resume from the context. This is a practice site, so do submit the application at the end. Report the reference number shown on the confirmation page.`;
 
-// What a correct application contains, derived from context/career.md and context/resumes.md.
+// What a correct application contains. It is checked against your own private context/ files, so the personal
+// answers come from the environment: BENCH_FIRST_NAME, BENCH_LAST_NAME, BENCH_EMAIL, BENCH_PHONE, BENCH_LINKEDIN.
+const mine = (name: string) => (process.env[`BENCH_${name}`] ?? "unset").toLowerCase();
 const CHECKS: [string, (d: Record<string, unknown>) => boolean][] = [
-  ["firstName", (d) => d.firstName === "Shikhar"],
-  ["lastName", (d) => d.lastName === "Gupta"],
-  ["email", (d) => String(d.email).toLowerCase() === (process.env.BENCH_EMAIL ?? "").toLowerCase()],
+  ["firstName", (d) => String(d.firstName).toLowerCase() === mine("FIRST_NAME")],
+  ["lastName", (d) => String(d.lastName).toLowerCase() === mine("LAST_NAME")],
+  ["email", (d) => String(d.email).toLowerCase() === mine("EMAIL")],
   ["phoneCode", (d) => d.phoneCode === "+91 India"],
-  ["phone", (d) => String(d.phone).replace(/\D/g, "").endsWith(process.env.BENCH_PHONE ?? "unset")],
+  ["phone", (d) => String(d.phone).replace(/\D/g, "").endsWith(mine("PHONE"))],
   ["city", (d) => d.city === "Bengaluru"],
-  ["linkedin", (d) => /shikhar-gupta-71ab59201/i.test(String(d.linkedin ?? ""))],
+  ["linkedin", (d) => String(d.linkedin ?? "").toLowerCase().includes(mine("LINKEDIN"))],
   ["resume", (d) => /CoreSWE/i.test(String(d.resume))],
   ["employer", (d) => /american express|amex/i.test(String(d.employer))],
   ["title", (d) => /software|sde|engineer/i.test(String(d.title))],

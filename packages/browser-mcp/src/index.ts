@@ -107,6 +107,19 @@ function fail(err: unknown) {
 
 const server = new McpServer({ name: "intent-browser", version: "1.0.0" });
 
+// Some models write "9" for 9, "true" for true, or a whole list as text. What they mean is clear, and refusing
+// it sends a small model into puzzling over the schema for the rest of the run.
+const meant = (v: unknown) => {
+  if (typeof v !== "string" || !/^\s*(-?\d+|true|false|\[[^]*\])\s*$/.test(v)) return v;
+  try {
+    return JSON.parse(v);
+  } catch {
+    return v;
+  }
+};
+const whole = z.preprocess(meant, z.number().int());
+const flag = z.preprocess(meant, z.boolean());
+
 server.registerTool(
   "open",
   {
@@ -134,10 +147,10 @@ server.registerTool(
     description:
       "Current page, in order: [id] kind \"label\" = value for what you can act on (* = required, [x]/( ) = checked, INVALID = failed validation), and lines starting with \"- \" for visible text. In a table or list, a \"- \" line is a row and the elements under it belong to that row. text=true gives the full readable text instead (only when you need long content, e.g. a job description); text_from continues where it was cut. On a long page, find='refund personalised' is far quicker: it returns only the passages with those words. all=true also lists header/nav/footer links.",
     inputSchema: {
-      text: z.boolean().optional(),
+      text: flag.optional(),
       find: z.string().optional().describe("words to search the page's text for"),
-      text_from: z.number().int().optional().describe("with text=true: start at this character"),
-      all: z.boolean().optional(),
+      text_from: whole.optional().describe("with text=true: start at this character"),
+      all: flag.optional(),
     },
   },
   ({ text: withText, text_from: textFrom, find, all }) =>
@@ -153,7 +166,7 @@ server.registerTool(
 
 const actionSchema = z.object({
   do: z.enum(VERBS),
-  id: z.number().int().optional().describe("element id from the latest state"),
+  id: whole.optional().describe("element id from the latest state"),
   label: z
     .string()
     .optional()
@@ -169,7 +182,7 @@ server.registerTool(
   {
     description:
       "Run actions in order, then return the new page state. Batch a whole page in ONE call: every fill/select/check/upload, then the Next/Continue/Save click last. Each action: {do, id?, label?, value?}. For an element that only appears after an earlier click in the same batch (fields in a tab or accordion you open, the fields of the next form page), use label instead of id, e.g. [{do:'click', id:10}, {do:'fill', label:'Billing email', value:'x'}]; clicks by label need the exact label. do = click | click_text (value = visible text, when an element is missing from the state) | click_at (value = 'x,y' from look) | fill | select (native or custom dropdown; picks the closest option) | check | uncheck | upload (value = file path) | press (value = key, id optional) | scroll | wait_for (value = text) | wait (value = ms) | open (value = URL) | back. Use ids from the latest state. After a failed click, or once the page changes, the remaining id-based actions are skipped (label-based ones still run).",
-    inputSchema: { actions: z.array(actionSchema).min(1).max(60) },
+    inputSchema: { actions: z.preprocess(meant, z.array(actionSchema).min(1).max(60)) },
   },
   ({ actions }) =>
     serial(async () => {
@@ -199,7 +212,7 @@ server.registerTool(
   "tabs",
   {
     description: "List open tabs; optionally switch to or close one (1-based).",
-    inputSchema: { switch: z.number().int().optional(), close: z.number().int().optional() },
+    inputSchema: { switch: whole.optional(), close: whole.optional() },
   },
   ({ switch: sw, close }) =>
     serial(async () => {
@@ -254,7 +267,7 @@ server.registerTool(
       missing: z.string().optional(),
       field: z.string().optional(),
       holds: z.string().optional(),
-      no_effect: z.boolean().optional(),
+      no_effect: flag.optional(),
     },
   },
   ({ no_effect: noEffect, ...input }) =>
@@ -275,7 +288,7 @@ if (process.env.INTENT_BROWSER_CONTROL === "1") {
     "replay",
     {
       description: "Replay a saved flow without a model. Returns a ReplayResult as JSON.",
-      inputSchema: { flow: z.unknown(), vars: z.record(z.string(), z.string()), from: z.number().int().optional(), pauseAtGate: z.boolean().optional() },
+      inputSchema: { flow: z.unknown(), vars: z.record(z.string(), z.string()), from: whole.optional(), pauseAtGate: flag.optional() },
     },
     ({ flow, vars, from, pauseAtGate }, extra) =>
       serial(async () => {
@@ -294,7 +307,7 @@ if (process.env.INTENT_BROWSER_CONTROL === "1") {
   );
   server.registerTool(
     "testing",
-    { description: "Take bug reports, and pass on script errors and failed requests.", inputSchema: { on: z.boolean() } },
+    { description: "Take bug reports, and pass on script errors and failed requests.", inputSchema: { on: flag } },
     ({ on }) =>
       serial(async () => {
         setTesting(on);
@@ -306,7 +319,7 @@ if (process.env.INTENT_BROWSER_CONTROL === "1") {
     "probe",
     {
       description: "Repeat a bug report's steps on a fresh page and check its evidence. Returns a Probe as JSON.",
-      inputSchema: { flow: z.unknown(), evidence: z.unknown(), url: z.string().optional(), heading: z.string().optional(), fresh: z.boolean().optional(), findMs: z.number().optional(), shot: z.string().optional() },
+      inputSchema: { flow: z.unknown(), evidence: z.unknown(), url: z.string().optional(), heading: z.string().optional(), fresh: flag.optional(), findMs: z.number().optional(), shot: z.string().optional() },
     },
     ({ flow, evidence, ...rest }) =>
       serial(async () => {
@@ -320,7 +333,7 @@ if (process.env.INTENT_BROWSER_CONTROL === "1") {
   );
   server.registerTool(
     "guard",
-    { description: "Refuse irreversible clicks until turned off.", inputSchema: { on: z.boolean() } },
+    { description: "Refuse irreversible clicks until turned off.", inputSchema: { on: flag } },
     ({ on }) =>
       serial(async () => {
         setGuard(on);

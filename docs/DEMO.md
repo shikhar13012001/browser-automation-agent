@@ -1,0 +1,31 @@
+# Demo
+
+```bash
+npm ci && npm run demo
+```
+
+No key, account or database. A small ticket shop with seven planted bugs starts on your machine, two testers go through it in headless Chrome, and `qa-report/report.html` opens at the end.
+
+**What is recorded and what is live.** The testers' and reviewer's *words* come from `demo/replies.json`, recorded once from a real model. Everything else happens when you run it: each click, the refusal of a wrong quote, the replays in fresh contexts, the shortening, the screenshots and the exported tests. The report says so at the top. If the shop's pages change, the recorded steps fail like any wrong step would.
+
+## With a real model
+
+```bash
+export OPENAI_API_KEY=...
+npm run qa -- http://localhost:3000 "Sign up, create a project and invite a colleague" --about "Free plans allow two projects"
+```
+
+Any provider with an OpenAI-style chat API works: set `INTENT_MODEL_URL` and `INTENT_MODEL_KEY`, and pass `--model custom/<name>`.
+
+## A 75-second walkthrough
+
+| Time | On screen | Say |
+|---|---|---|
+| 0–8 s | The shop in a browser, a normal checkout | "This shop has seven bugs. An AI tester will find some and imagine others. The hard part is telling which." |
+| 8–20 s | `npm run demo`, two testers' lines side by side | "Two testers, each in its own browser. One reads everything as a newcomer, one keeps changing its mind." |
+| 20–32 s | The line where a report is refused | "It just tried to file a bug quoting something the page doesn't say. Code checks the quote, so it is sent back." |
+| 32–48 s | `proven` and `disputed` lines | "Now no model is involved: the steps are repeated in a clean browser, twice. A second model, which never saw the first one's reasoning, says whether it is really a defect." |
+| 48–62 s | The report: evidence, short steps, screenshot | "What is left has the shortest steps that show it, a picture, and the reason." |
+| 62–75 s | The exported test failing | "And a Playwright test that fails today and passes once it's fixed." |
+
+To show the last step, copy a file from `qa-report/tests` into a project with `@playwright/test` while the shop is running (`npm run demo -- --shop`).
