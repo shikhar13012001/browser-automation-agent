@@ -7,7 +7,7 @@ import { createOpencodeClient, createOpencodeServer, type OpencodeClient } from 
 import { Agent } from "undici";
 import type { Part, TextPartInput, FilePartInput } from "@opencode-ai/sdk";
 import { isRecoverableToolFailure, parseModelChain } from "./markers.js";
-import { setConfigLayer } from "./config.js";
+import { directProvider, setConfigLayer, splitModel } from "./config.js";
 import { runDirect } from "./direct.js";
 import { closeBrowserTools } from "./tool-client.js";
 import "./recording.js"; // sets the environment the browser tool is started with
@@ -159,18 +159,20 @@ export type RunOptions = {
   includeContext?: boolean;
   // Which browser tab/tool instance to use; tasks with different workers can run at the same time.
   worker?: string;
-  // Force an engine. Default: "direct" for OpenAI models, "opencode" for everything else.
+  // Force an engine. Default: "direct" for OpenAI models and providers marked directEngine, "opencode" for everything else.
   engine?: Engine;
 };
 
 export type Engine = "direct" | "opencode";
 
+const isDirectSession = (id: string | undefined) => !!id && /^(resp|chat)_/.test(id);
+
 function engineFor(model: string, options: RunOptions, sessionId: string | undefined): Engine {
   const forced = options.engine ?? (process.env.INTENT_AGENT_ENGINE as Engine | undefined);
   if (forced === "opencode") return "opencode";
   // A follow-up continues where its session lives: OpenCode session ids can't be continued directly.
-  if (sessionId && !sessionId.startsWith("resp_")) return "opencode";
-  return model.startsWith("openai/") && process.env.OPENAI_API_KEY ? "direct" : "opencode";
+  if (sessionId && !isDirectSession(sessionId)) return "opencode";
+  return directProvider(splitModel(model)[0])?.key ? "direct" : "opencode";
 }
 
 // OpenCode shares one embedded server and one browser tab, so its runs are taken one at a time even
@@ -291,7 +293,8 @@ export async function runTask(
       const engine = engineFor(model, options, attempt.sessionId);
       // A conversation stored by the direct engine can't be handed to OpenCode: start a new session
       // there, with the resume note telling the model to check the page first.
-      if (engine === "opencode" && attempt.sessionId?.startsWith("resp_")) attempt.sessionId = undefined;
+      if (engine === "opencode" && isDirectSession(attempt.sessionId)) attempt.sessionId = undefined;
+      attempt.resumed = !!interrupted;
       const text = interrupted ? resumePrompt(interrupted, prompt) : prompt;
       try {
         const files = interrupted ? [] : attachments;
@@ -335,7 +338,7 @@ export async function runTask(
 
 // sessionId: an OpenCode session id, or (direct engine) the id of the last model response.
 // pending: direct-engine tool calls the stored conversation is still waiting on.
-export type Attempt = { sessionId?: string; pending?: string[] };
+export type Attempt = { sessionId?: string; pending?: string[]; resumed?: boolean };
 
 async function withContext(prompt: string, include: boolean): Promise<string> {
   const context = include ? await loadContext() : "";
@@ -382,7 +385,7 @@ async function runOnce(
 ): Promise<RunResult & { toolErrors: string }> {
   const c = await getClient();
 
-  const [providerID, modelID] = model.split("/", 2);
+  const [providerID, modelID] = splitModel(model);
 
   const isNewSession = !attempt.sessionId;
   if (!attempt.sessionId) {

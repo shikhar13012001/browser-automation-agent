@@ -55,6 +55,25 @@ export function maxSteps(): number {
   return Number(get(["agent", "browser", "maxSteps"]) ?? 60);
 }
 
+// Model names can contain slashes themselves: "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" is the
+// provider "nvidia" and the model "nvidia/nemotron-...".
+export function splitModel(model: string): [provider: string, model: string] {
+  const at = model.indexOf("/");
+  return at < 0 ? [model, ""] : [model.slice(0, at), model.slice(at + 1)];
+}
+
+export type Provider = { api: "responses" | "chat"; url: string; key: string; keyName: string };
+
+// Where the direct engine sends a provider's requests; undefined if it has to go through OpenCode.
+// Providers with an OpenAI-compatible API opt in with "directEngine": true in opencode.jsonc.
+export function directProvider(providerID: string): Provider | undefined {
+  if (providerID === "openai") return { api: "responses", url: "https://api.openai.com/v1/responses", key: process.env.OPENAI_API_KEY ?? "", keyName: "OPENAI_API_KEY" };
+  const o = get(["provider", providerID, "options"]) as { baseURL?: string; apiKey?: string; directEngine?: boolean } | undefined;
+  if (!o?.directEngine || !o.baseURL) return undefined;
+  const keyName = /^\{env:(.+)\}$/.exec(o.apiKey ?? "")?.[1] ?? "";
+  return { api: "chat", url: `${o.baseURL.replace(/\/$/, "")}/chat/completions`, key: keyName ? (process.env[keyName] ?? "") : (o.apiKey ?? ""), keyName };
+}
+
 // e.g. "low" for gpt-6-luna; undefined for models with no reasoning setting.
 export function reasoningEffort(providerID: string, modelID: string): string | undefined {
   const v = get(["provider", providerID, "models", modelID, "options", "reasoningEffort"]);

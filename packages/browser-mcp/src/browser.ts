@@ -388,6 +388,31 @@ function baseFor(frame: Frame, isMain: boolean): number {
   return b;
 }
 
+// "Checking…", "Saving…": the page says itself that it isn't done, often with a timer and no request to
+// wait for. A page that always says so (an endless list's "Loading more…") is only waited for once.
+const BUSY_SRC = String.raw`(function () {
+  var out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+  while ((n = walk.nextNode())) {
+    var t = n.nodeValue.trim();
+    if (t.length < 60 && /^(please wait\b.*|one moment\b.*|\w+ing\b[^.…]{0,40}(…|\.\.\.))$/i.test(t) && n.parentElement.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) out.push(t);
+  }
+  document.querySelectorAll("[aria-busy=true]").forEach(function (e) { if (e.checkVisibility()) out.push("aria-busy"); });
+  return location.pathname + "|" + out.join("|");
+})()`;
+let alwaysBusy = "";
+
+export async function waitWhileBusy(capMs = 5000): Promise<void> {
+  const page = await getPage();
+  for (const started = Date.now(); ; await new Promise((r) => setTimeout(r, 150))) {
+    const busy = await (page.evaluate(BUSY_SRC) as Promise<string>).catch(() => "|");
+    if (busy.endsWith("|") || busy === alwaysBusy) return;
+    if (Date.now() - started > capMs) {
+      alwaysBusy = busy;
+      return;
+    }
+  }
+}
+
 // Marks plain elements with a click listener for the extractor. Only the DevTools side can see
 // listeners, so this runs through its own console API (getEventListeners).
 const CLICK_LISTENERS_SRC = String.raw`(function () {
@@ -405,7 +430,7 @@ async function markClickListeners(page: Page): Promise<void> {
   await Promise.race([s.send("Runtime.evaluate", { expression: CLICK_LISTENERS_SRC, includeCommandLineAPI: true, silent: true }), new Promise((r) => setTimeout(r, 1000))]);
 }
 
-export async function readState(opts: { all?: boolean; text?: boolean; textFrom?: number } = {}): Promise<string> {
+export async function readState(opts: { all?: boolean; text?: boolean; textFrom?: number; find?: string } = {}): Promise<string> {
   const page = await getPage();
   const frames: FrameData[] = [];
   // All frames are read at once: an ad-heavy page has 10-20 iframes, and one after another they
@@ -416,7 +441,7 @@ export async function readState(opts: { all?: boolean; text?: boolean; textFrom?
   let failure = "";
   const readFrame = (frame: Frame) => {
     const isMain = frame === page.mainFrame();
-    const read = frame.evaluate(`${EXTRACT_SRC}(${JSON.stringify({ all: !!opts.all, text: !!opts.text && isMain, textFrom: opts.textFrom })})`) as Promise<FrameData>;
+    const read = frame.evaluate(`${EXTRACT_SRC}(${JSON.stringify({ all: !!opts.all, text: (!!opts.text || !!opts.find) && isMain, textFrom: opts.textFrom, find: opts.find })})`) as Promise<FrameData>;
     const guarded = isMain ? read : Promise.race([read, new Promise<undefined>((r) => setTimeout(() => r(undefined), 3000))]);
     return guarded.catch((e) => {
       if (isMain) failure = e instanceof Error ? e.message.split("\n")[0] : String(e);

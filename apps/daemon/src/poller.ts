@@ -1,3 +1,4 @@
+import { directProvider, splitModel } from "./config.js";
 import { readFile } from "node:fs/promises";
 import type { Flow, ReplayReport, ReplayResult, Vars } from "@intent-agent/protocol/flow";
 import { MODEL_CHAIN, runTask, type RunEventKind, type Usage } from "./agent.js";
@@ -140,7 +141,7 @@ async function runFlowTask(task: CloudTask, worker: string): Promise<void> {
   const startedAt = Date.now();
   const vars = task.vars ?? {};
   const onEvent = (kind: RunEventKind, message: string) => postEvent(task.id, kind, message);
-  const models = process.env.OPENAI_API_KEY && process.env.INTENT_FLOW_REPAIR !== "0" ? MODEL_CHAIN.filter((m) => m.startsWith("openai/")) : [];
+  const models = process.env.INTENT_FLOW_REPAIR !== "0" ? MODEL_CHAIN.filter((m) => directProvider(splitModel(m)[0])?.key) : [];
 
   const repair = async (prompt: string): Promise<RepairOutcome> => {
     const since = Date.now();

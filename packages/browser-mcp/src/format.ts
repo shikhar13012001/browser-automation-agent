@@ -50,6 +50,8 @@ export type FrameData = {
   // Share of the window covered by the largest canvas, in percent.
   canvas?: number;
   textFrom?: number;
+  // Passages matching a search.
+  found?: string;
   textTotal?: number;
   gen: string;
   title: string;
@@ -205,7 +207,7 @@ export function formatState(frames: FrameData[], info: PageInfo): string {
   if (hidden) lines.push(`(${hidden} header/nav/footer links hidden${names.length ? `: ${names.join(", ")}${names.length < hidden ? ", …" : ""}` : ""}; call state with all=true only if you need them)`);
   const sum = (pick: (f: FrameData) => number | undefined) => frames.reduce((n, f) => n + (pick(f) ?? 0), 0);
   const more = blocked ? 0 : sum((f) => f.textMore);
-  if (more) lines.push(`(${more} more lines of page text not shown; state text=true has all of it)`);
+  if (more) lines.push(`(${more} more lines of page text not shown; search it with state find='words', or read it all with state text=true)`);
   const dropped = sum((f) => f.dropped);
   if (dropped) lines.push(`(the list is cut off: ${dropped} more elements are not listed. Narrow the page with its own search or filter, use click_text, or call state with all=true)`);
   for (const sc of blocked ? [] : frames.flatMap((f) => f.scrolls ?? [])) lines.push(`(${sc.name ? q(sc.name) : "a panel"} scrolls and has ${sc.below} more screens below; if what you need isn't listed, scroll it with the id of something in it)`);
@@ -219,7 +221,8 @@ export function formatState(frames: FrameData[], info: PageInfo): string {
   }
   if (!all.length && !main.headings.length && !main.summary && !main.tail?.length) lines.push("(page is empty so far -- it may still be loading; call state again, or use look)");
   for (const f of frames) {
-    if (f.text === undefined) continue;
+    if (f.found !== undefined) lines.push(`FOUND: ${f.found || "nothing on this page has those words"}`);
+    if (f.text === undefined || f.found !== undefined) continue;
     const from = f.textFrom ?? 0;
     const end = from + f.text.length;
     const part = f.textTotal && (from || end < f.textTotal) ? ` (${from}-${end} of ${f.textTotal} characters${end < f.textTotal ? `; text_from=${end} continues` : ""})` : "";
@@ -249,6 +252,28 @@ export function timeOf(s: string): number | undefined {
   return h * 60 + min;
 }
 
+// "8 years" is not in the list, but "More than 5 years" is what a person would pick. Reads a quantity or
+// a range as [from, to) plus its unit; undefined for anything else.
+function rangeOf(text: string): { from: number; to: number; unit: string } | undefined {
+  const t = norm(text).replace(/(\d),(?=\d{3})/g, "$1").replace(/[£$€₹]/g, "");
+  const n = "(\\d+(?:\\.\\d+)?)";
+  const unit = "\\s*([a-z%]*)$";
+  const m = (re: string) => new RegExp(`^${re}${unit}`).exec(t);
+  const u = (s: string) => s.replace(/^yrs?$/, "year").replace(/s$/, "");
+  let r = m(`(?:less than|under|below|fewer than|<)\\s*${n}`);
+  if (r) return { from: 0, to: +r[1], unit: u(r[2]) };
+  r = m(`(?:up to|at most|<=|≤)\\s*${n}`);
+  if (r) return { from: 0, to: +r[1] + 1e-9, unit: u(r[2]) };
+  r = m(`(?:more than|over|above|greater than|>)\\s*${n}`);
+  if (r) return { from: +r[1] + 1e-9, to: Infinity, unit: u(r[2]) };
+  r = m(`(?:at least|>=|≥)\\s*${n}`) ?? m(`${n}\\s*(?:\\+|or more|and above|and over)`);
+  if (r) return { from: +r[1], to: Infinity, unit: u(r[2]) };
+  r = m(`${n}\\s*(?:-|–|—|to)\\s*${n}`);
+  if (r) return { from: +r[1], to: +r[2] + 1e-9, unit: u(r[3]) };
+  r = m(n);
+  return r ? { from: +r[1], to: +r[1] + 1e-9, unit: u(r[2]) } : undefined;
+}
+
 const FILLER = new Set(["a", "an", "and", "the", "of", "or", "to", "in", "for", "please"]);
 
 export function bestOptionIndex(options: { label: string; value?: string }[], wanted: string): number {
@@ -266,9 +291,19 @@ export function bestOptionIndex(options: { label: string; value?: string }[], wa
     i = options.findIndex((o) => timeOf(o.label) === t);
     if (i >= 0) return i;
   }
+  // A quantity goes to the one range that holds all of it. Also before substrings: "8 years" is in
+  // "18 years".
+  const q = /^\d/.test(w) ? rangeOf(w) : undefined;
+  if (q) {
+    const fits = options.flatMap((o, idx) => {
+      const r = rangeOf(o.label);
+      return r && r.from <= q.from && r.to >= q.to && (!r.unit || !q.unit || r.unit === q.unit) ? [idx] : [];
+    });
+    if (fits.length === 1) return fits[0];
+  }
   i = labels.findIndex((l) => l.startsWith(w));
   if (i >= 0) return i;
-  i = labels.findIndex((l) => l.includes(w));
+  i = labels.findIndex((l) => { const at = l.indexOf(w); return at >= 0 && !(/^\d/.test(w) && /\d/.test(l[at - 1] ?? "")); });
   if (i >= 0) return i;
   // From here on the wording differs, so nothing that was asked for may be missing from the option: the
   // caller gets an error with the real options instead. "Most words in common" picked "1-2 years" for

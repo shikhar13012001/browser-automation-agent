@@ -107,6 +107,11 @@ test("bestOptionIndex prefers exact, then prefix, then substring, and never a ne
   assert.equal(bestOptionIndex([{ label: "India", value: "IN" }], "in"), 0);
   assert.equal(bestOptionIndex(opts("Bengaluru, Karnataka", "Bidar, Karnataka"), "Bengaluru Karnataka"), 0);
   assert.equal(bestOptionIndex(opts("India", "Indonesia"), "India (+91)"), 0);
+  assert.equal(bestOptionIndex([...o, { label: "More than 5 years" }], "8 years"), 4);
+  assert.equal(bestOptionIndex(o, "4 years"), 3);
+  assert.equal(bestOptionIndex(opts("1-10", "11-50", "51-200", "201+"), "1,200 employees"), 3);
+  assert.equal(bestOptionIndex(opts("1-3 months", "1-3 years"), "2 years"), 1);
+  assert.equal(bestOptionIndex(opts("18 years", "28 years"), "8 years"), -1);
   // Sharing some words is not enough: each of these used to pick a wrong option.
   assert.equal(bestOptionIndex(o, "6+ years"), -1);
   assert.equal(bestOptionIndex(opts("United States", "United Kingdom"), "United Arab Emirates"), -1);

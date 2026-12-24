@@ -336,6 +336,11 @@ export const EXTRACT_SRC = String.raw`
     // Toggle/segmented buttons (doctor pickers, In-clinic/Video, tabs) show their choice this way.
     if (el.getAttribute("aria-pressed") === "true" || el.getAttribute("aria-selected") === "true" ||
         el.getAttribute("aria-current") === "true" || /^(on|active|checked)$/.test(el.getAttribute("data-state") || "")) item.selected = true;
+    // Home-made cards and toggles say it with a class only. It means something when a sibling lacks it.
+    else if (kind === "button") {
+      var CHOSEN = /^(?:is-?)?(?:on|active|selected|checked|chosen|current)$|(?:-|__|--)(?:active|selected|checked)$/i, has = function (n) { return Array.prototype.some.call(n.classList, function (c) { return CHOSEN.test(c); }); };
+      if (has(el) && el.parentElement && Array.prototype.some.call(el.parentElement.children, function (n) { return n !== el && n.tagName === el.tagName && !has(n); })) item.selected = true;
+    }
 
     if (kind === "button" && el.hasAttribute("aria-pressed")) {
       var bg = el.closest("[role=group],[role=radiogroup],[role=toolbar]");
@@ -470,6 +475,14 @@ export const EXTRACT_SRC = String.raw`
     var main = document.querySelector("main,[role=main],article") || document.body;
     // Line breaks and cells are kept: a table read as one long line can't be told apart row from row.
     var full = (main ? main.innerText : "").replace(/\t+/g, " | ").replace(/[^\S\n]+/g, " ").replace(/ ?\n[\s]*/g, "\n").trim();
+    if (opts.find) {
+      // The lines that hold most of the words, each with the heading or line before it.
+      var ls = full.split("\n"), ws = opts.find.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(function (w) { return w.length > 2; }).map(function (w) { return w.length > 4 ? w.replace(/(ies|es|s|ed|ing)$/, "") : w; });
+      var hits = ls.map(function (l, i) { var low = l.toLowerCase(); return { i: i, n: ws.filter(function (w) { return low.indexOf(w) >= 0; }).length }; }).filter(function (h) { return h.n; }).sort(function (a, b) { return b.n - a.n || a.i - b.i; }).slice(0, 8);
+      var keep = {}; hits.forEach(function (h) { keep[h.i] = keep[h.i - 1] = keep[h.i + 1] = 1; });
+      out.found = ls.map(function (l, i) { return keep[i] ? l.slice(0, 600) : null; }).filter(function (l) { return l; }).join("\n").slice(0, 4000);
+      full = "";
+    }
     var from = opts.textFrom || 0, limit = opts.textLimit || 6000;
     out.text = full.slice(from, from + limit); out.textFrom = from; out.textTotal = full.length;
   }

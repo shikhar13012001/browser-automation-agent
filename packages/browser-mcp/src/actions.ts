@@ -487,15 +487,23 @@ async function doSelect(page: Page, id: number, value: string, fromFill = false,
     const starts = low.map((t, n) => (t.startsWith(want) ? n : -1)).filter((n) => n >= 0);
     return starts.length === 1 ? starts[0] : -1;
   };
+  // A list that is already open is closed by the click meant to open it.
+  const wasOpen = !typable && (await visibleOptions(frame)).length > 0;
   await realClick(page, handle, id);
   if (typable) await clearAndType(page, handle, value);
+  let same = 0;
   let texts: string[] = [];
   let opts: ElementHandle<Element>[] = [];
   for (let waited = 0; waited <= (fromFill ? 1200 : 2500); waited += 100) {
     if (waited) await new Promise((r) => setTimeout(r, 100));
     opts = await visibleOptions(frame);
+    if (wasOpen && !opts.length && waited === 200) await realClick(page, handle, id);
+    const last = texts.join("|");
     texts = await Promise.all(opts.map((o) => o.evaluate((el) => ((el as HTMLElement).innerText || "").replace(/\s+/g, " ").trim())));
     if (pick(texts) >= 0) break;
+    // The whole list is there and what was asked for isn't in it: no point in waiting longer.
+    same = texts.length && texts.join("|") === last ? same + 1 : 0;
+    if (!typable && same >= 8) break;
   }
   const idx = pick(texts);
   if (idx < 0 && fromFill) {
@@ -505,6 +513,11 @@ async function doSelect(page: Page, id: number, value: string, fromFill = false,
   }
   if (idx < 0) {
     const shown = texts.slice(0, 15).join(" | ");
+    // Left open, the list covers the fields below it and the rest of the batch fails too.
+    if (shown && !typable) {
+      await page.keyboard.press("Escape");
+      if ((await visibleOptions(frame)).length) await realClick(page, handle, id).catch(() => {});
+    }
     throw new Error(
       shown
         ? `[${id}] opened but no option matches ${JSON.stringify(value)}. Visible options: ${shown}`

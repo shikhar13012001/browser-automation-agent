@@ -41,7 +41,9 @@ export class BrowserTool {
       for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
       if (this.worker) env.INTENT_BROWSER_WORKER = this.worker;
       env.INTENT_BROWSER_CONTROL = "1";
-      const transport = new StdioClientTransport({ command: process.execPath, args: ["--import", "tsx", TOOL_ENTRY], cwd: REPO_ROOT, env, stderr: "ignore" });
+      // Benchmarks run other browser tools through the same loop: a JSON array, command first.
+      const [command, ...args] = process.env.INTENT_BROWSER_COMMAND ? (JSON.parse(process.env.INTENT_BROWSER_COMMAND) as string[]) : [process.execPath, "--import", "tsx", TOOL_ENTRY];
+      const transport = new StdioClientTransport({ command, args, cwd: REPO_ROOT, env, stderr: "ignore" });
       const c = new Client({ name: "intent-agent-daemon", version: "1.0.0" });
       transport.onclose = () => {
         if (this.client === c) this.client = undefined;

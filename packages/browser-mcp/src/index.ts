@@ -4,7 +4,7 @@ import { z } from "zod";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { parseFlow, type RecordEntry } from "@intent-agent/protocol/flow";
 import { act, setGuard, VERBS } from "./actions.js";
-import { closeTab, getPage, listTabs, openUrl, pageFacts, readState, saveScreenshot, switchTab, takeNotes, takeSeenDialogs } from "./browser.js";
+import { closeTab, getPage, listTabs, openUrl, pageFacts, readState, waitWhileBusy, saveScreenshot, switchTab, takeNotes, takeSeenDialogs } from "./browser.js";
 import { recording, recordOpen, recordPage, recordUnsupported, setRecorder } from "./recorder.js";
 import { replayFlow } from "./replay.js";
 import { look } from "./vision.js";
@@ -90,12 +90,12 @@ function text(s: string) {
 let seen: string | undefined;
 const DIFF = process.env.INTENT_BROWSER_DIFF === "1";
 
-async function withState(prefix: string, opts: { all?: boolean; text?: boolean; textFrom?: number; diff?: boolean } = {}) {
+async function withState(prefix: string, opts: { all?: boolean; text?: boolean; textFrom?: number; find?: string; diff?: boolean } = {}) {
   const state = await readState(opts);
   const notes = takeNotes();
   const shown = opts.diff && DIFF ? diffState(seen, state) : state;
   // Variants with extra content (all links, page text) aren't a baseline for later diffs.
-  seen = opts.all || opts.text ? undefined : state;
+  seen = opts.all || opts.text || opts.find ? undefined : state;
   return text([prefix, ...notes.map((n) => `note: ${n}`), shown].filter(Boolean).join("\n\n"));
 }
 
@@ -130,18 +130,19 @@ server.registerTool(
   "state",
   {
     description:
-      "Current page, in order: [id] kind \"label\" = value for what you can act on (* = required, [x]/( ) = checked, INVALID = failed validation), and lines starting with \"- \" for visible text. In a table or list, a \"- \" line is a row and the elements under it belong to that row. text=true gives the full readable text instead (only when you need long content, e.g. a job description); text_from continues where it was cut. all=true also lists header/nav/footer links.",
+      "Current page, in order: [id] kind \"label\" = value for what you can act on (* = required, [x]/( ) = checked, INVALID = failed validation), and lines starting with \"- \" for visible text. In a table or list, a \"- \" line is a row and the elements under it belong to that row. text=true gives the full readable text instead (only when you need long content, e.g. a job description); text_from continues where it was cut. On a long page, find='refund personalised' is far quicker: it returns only the passages with those words. all=true also lists header/nav/footer links.",
     inputSchema: {
       text: z.boolean().optional(),
+      find: z.string().optional().describe("words to search the page's text for"),
       text_from: z.number().int().optional().describe("with text=true: start at this character"),
       all: z.boolean().optional(),
     },
   },
-  ({ text: withText, text_from: textFrom, all }) =>
+  ({ text: withText, text_from: textFrom, find, all }) =>
     serial(async () => {
       recordActivity("state", "Reading the page");
       try {
-        return await withState("", { text: withText || !!textFrom, textFrom, all });
+        return await withState("", { text: withText || !!textFrom, textFrom, find: find || undefined, all });
       } catch (e) {
         return fail(e);
       }
@@ -183,6 +184,7 @@ server.registerTool(
           );
         }
         const report = await act(actions as Record<string, unknown>[]);
+        await waitWhileBusy();
         await notePage();
         return await withState(report, { diff: true });
       } catch (e) {
