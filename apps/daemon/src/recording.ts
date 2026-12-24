@@ -1,6 +1,7 @@
 import { readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Finding } from "@intent-agent/protocol/finding";
 import { buildFlow, type Flow, type RecordEntry, type Vars } from "@intent-agent/protocol/flow";
 
 // The browser tool writes each successful action here while a task runs (packages/browser-mcp/src/
@@ -10,10 +11,17 @@ import { buildFlow, type Flow, type RecordEntry, type Vars } from "@intent-agent
 if (process.env.INTENT_AGENT_RECORD === "0") delete process.env.INTENT_BROWSER_RECORD;
 else process.env.INTENT_BROWSER_RECORD = "1";
 
-const fileFor = (worker: string) => join(tmpdir(), "intent-browser", worker ? `recording-${worker}.jsonl` : "recording.jsonl");
+const fileFor = (worker: string, name = "recording") => join(tmpdir(), "intent-browser", worker ? `${name}-${worker}.jsonl` : `${name}.jsonl`);
 
 export async function clearRecording(worker: string): Promise<void> {
   await rm(fileFor(worker), { force: true }).catch(() => {});
+  await rm(fileFor(worker, "findings"), { force: true }).catch(() => {});
+}
+
+// The bugs the agent filed while testing, in order.
+export async function readFindings(worker: string): Promise<Finding[]> {
+  const text = await readFile(fileFor(worker, "findings"), "utf8").catch(() => "");
+  return text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as Finding);
 }
 
 export async function readRecording(worker: string, since = 0): Promise<RecordEntry[]> {

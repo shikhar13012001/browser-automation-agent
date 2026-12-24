@@ -1,7 +1,7 @@
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { DIR, WORKER, workerFile } from "./paths.js";
 import { dirname } from "node:path";
-import puppeteer, { type Browser, type ElementHandle, type CDPSession, type Frame, type HTTPRequest, type Page, type Target } from "puppeteer-core";
+import puppeteer, { type Browser, type BrowserContext, type ElementHandle, type CDPSession, type Frame, type HTTPRequest, type Page, type Target } from "puppeteer-core";
 import { EXTRACT_SRC } from "./extract-src.js";
 import { formatState, type FrameData } from "./format.js";
 
@@ -20,7 +20,7 @@ const baseFrame = new Map<number, Frame>();
 const baseGen = new Map<number, string>();
 let nextBase = FRAME_STRIDE;
 
-export type ItemKey = { kind: string; label: string; section: string; group?: string; near?: string; inputType?: string; disabled?: boolean };
+export type ItemKey = { kind: string; label: string; section: string; group?: string; near?: string; inputType?: string; disabled?: boolean; value?: string };
 const lastItems = new Map<number, ItemKey>();
 let lastDialogs = "";
 
@@ -86,6 +86,20 @@ export function takeSeenDialogs(): string[] {
   return seenDialogs.splice(0, seenDialogs.length);
 }
 
+// While testing a product, script errors and failed requests are told to the agent as they happen: a
+// tester with the console open. Otherwise they are noise, and most sites have some.
+let watchTrouble = false;
+const told = new Set<string>();
+export function setTroubleWatch(on: boolean): void {
+  watchTrouble = on;
+  told.clear();
+}
+function trouble(message: string): void {
+  if (!watchTrouble || told.has(message) || told.size > 20) return;
+  told.add(message);
+  notes.push(message);
+}
+
 // Chrome stops rendering a window that other apps cover, and the user being away usually means
 // exactly that. A hidden page never runs requestAnimationFrame/IntersectionObserver callbacks and
 // gets its timers throttled, so puppeteer's click() (which waits on an IntersectionObserver) hung
@@ -124,6 +138,10 @@ function watchPage(page: Page): Promise<void> {
   if (watched.has(page)) return Promise.resolve();
   watched.add(page);
   const rendering = keepRendering(page);
+  page.on("pageerror", (e) => trouble(`The page's script failed: ${e instanceof Error ? e.message : String(e)}`));
+  page.on("response", (r) => {
+    if (r.status() >= 400 && ["document", "xhr", "fetch"].includes(r.request().resourceType())) trouble(`The server answered ${r.status()} to ${r.request().method()} ${r.url().slice(0, 120)}`);
+  });
   page.on("dialog", (d) => {
     seenDialogs.push(d.message());
     if (d.type() !== "beforeunload" && !dialogAllowed(d.message())) {
@@ -148,7 +166,7 @@ async function onTargetCreated(target: Target): Promise<void> {
   if (!page) return;
   const openerPage = current;
   ownedPages.add(page);
-  void rememberOwned(page);
+  if (!ISOLATE && !visiting) void rememberOwned(page);
   current = page;
   await watchPage(page);
   // Chrome throttles background tabs (timers, rendering); work in the tab the user would be looking at.
@@ -207,9 +225,21 @@ async function adoptHomeTab(b: Browser): Promise<Page | undefined> {
   }
 }
 
+// With INTENT_BROWSER_ISOLATE=1 the agent works in its own incognito-like context: no cookies or storage
+// from the browser's profile, and none shared between agents testing the same site side by side.
+const ISOLATE = process.env.INTENT_BROWSER_ISOLATE === "1";
+let home: BrowserContext | undefined;
+
 export async function getPage(): Promise<Page> {
   const b = await getBrowser();
   if (current && !current.isClosed()) return current;
+  if (ISOLATE) {
+    if (!home || home.closed) home = await b.createBrowserContext();
+    current = await home.newPage();
+    ownedPages.add(current);
+    await watchPage(current);
+    return current;
+  }
   let page = await adoptHomeTab(b);
   if (!page) {
     page = await b.newPage();
@@ -225,6 +255,28 @@ export async function getPage(): Promise<Page> {
   return page;
 }
 
+// Runs something in a context of its own, with no cookies or storage, then goes back to the agent's tab.
+let visiting = false;
+export async function inFreshContext<T>(fn: () => Promise<T>): Promise<T> {
+  const b = await getBrowser();
+  const was = { current, owned: [...ownedPages] };
+  const context = await b.createBrowserContext();
+  try {
+    visiting = true;
+    ownedPages.clear();
+    current = await context.newPage();
+    ownedPages.add(current);
+    await watchPage(current);
+    return await fn();
+  } finally {
+    visiting = false;
+    ownedPages.clear();
+    for (const p of was.owned) ownedPages.add(p);
+    current = was.current;
+    await context.close().catch(() => {});
+  }
+}
+
 // Start of a new task: one agent tab, navigated in place. Tabs the agent opened earlier are closed
 // so they don't pile up (piled-up tabs made chrome-devtools-mcp's new_page time out).
 export async function openUrl(url: string): Promise<void> {
@@ -233,7 +285,7 @@ export async function openUrl(url: string): Promise<void> {
     if (p !== page && !p.isClosed()) await p.close().catch(() => {});
   }
   for (const p of [...ownedPages]) if (p.isClosed()) ownedPages.delete(p);
-  await closeLeftoverTabs(await getBrowser(), page);
+  if (!ISOLATE && !visiting) await closeLeftoverTabs(await getBrowser(), page);
   await toFront(page);
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
   await settle(page, true);
@@ -248,8 +300,9 @@ export async function openUrl(url: string): Promise<void> {
 
 export async function listTabs(): Promise<{ pages: Page[]; index: number }> {
   const b = await getBrowser();
-  const pages = (await b.pages()).filter((p) => !p.url().startsWith("devtools://"));
   const page = await getPage();
+  const all = ISOLATE || visiting ? await page.browserContext().pages() : await b.pages();
+  const pages = all.filter((p) => !p.url().startsWith("devtools://"));
   return { pages, index: Math.max(0, pages.indexOf(page)) };
 }
 
@@ -472,7 +525,7 @@ export async function readState(opts: { all?: boolean; text?: boolean; textFrom?
   lastItems.clear();
   lastDialogs = frames.flatMap((f) => f.dialogs).join("|");
   for (const f of frames) for (const it of f.items) {
-    lastItems.set(it.id, { kind: it.kind, label: it.label, section: it.section ?? "", group: it.group, near: it.near, inputType: it.inputType, disabled: it.disabled });
+    lastItems.set(it.id, { kind: it.kind, label: it.label, section: it.section ?? "", group: it.group, near: it.near, inputType: it.inputType, disabled: it.disabled, value: it.value ?? (it.checked === undefined ? undefined : it.checked ? "checked" : "unchecked") });
   }
   const silent = [...new Set(candidates.filter((_, i) => !results[i]).map((f) => URL.canParse(f.url()) ? new URL(f.url()).host : "an embedded page"))];
   const { pages, index } = await listTabs();

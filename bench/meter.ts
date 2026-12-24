@@ -1,0 +1,97 @@
+// The one door to the model for every benchmark. It holds the API key, pins the model and the reasoning
+// effort, keeps under the provider's rate limit whoever is calling, and counts calls and tokens per run.
+import { readFileSync } from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { EnvHttpProxyAgent, setGlobalDispatcher } from "undici";
+
+setGlobalDispatcher(new EnvHttpProxyAgent());
+export const arg = (name: string, or: string) => (process.argv.includes(`--${name}`) ? process.argv[process.argv.indexOf(`--${name}`) + 1] : or);
+const UPSTREAM = process.env.MODEL_URL ?? "https://integrate.api.nvidia.com/v1";
+export const MODEL = arg("model", "nvidia/nemotron-3.5-super-vl-120b-a12b");
+export const EFFORT = arg("effort", "low");
+const PER_MINUTE = Number(arg("rpm", "38"));
+const key = process.env.MODEL_KEY_FILE ? readFileSync(process.env.MODEL_KEY_FILE, "utf8").trim() : (process.env.MODEL_KEY ?? "");
+
+export type Meter = { calls: number; input: number; cached: number; output: number; first: number; waited: number; modelMs: number; peak: number; errors: string[]; asking: number; lost: number };
+export const newMeter = (): Meter => ({ calls: 0, input: 0, cached: 0, output: 0, first: 0, waited: 0, modelMs: 0, peak: 0, errors: [], asking: 0, lost: 0 });
+export const meters = new Map<string, Meter>();
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Requests start evenly spaced, whoever sends them.
+let slot = 0;
+let pausedUntil = 0;
+let refusals = 0;
+async function turn(): Promise<void> {
+  const at = Math.max(Date.now(), slot, pausedUntil);
+  slot = at + 60_000 / PER_MINUTE;
+  await sleep(at - Date.now());
+}
+
+export async function relay(req: IncomingMessage, res: ServerResponse, run: string): Promise<void> {
+  const m = meters.get(run);
+  let raw = "";
+  for await (const c of req) raw += c;
+  if (!m) return void res.writeHead(404).end();
+  const asked = JSON.parse(raw) as Record<string, unknown>;
+  const stream = asked.stream === true;
+  const body = { ...asked, model: MODEL, reasoning_effort: EFFORT, stream: false, stream_options: undefined };
+  const came = Date.now();
+  if (!m.first) m.first = came;
+  m.asking++;
+  res.once("close", () => m.asking--);
+  for (let attempt = 0; ; attempt++) {
+    await turn();
+    const t = Date.now();
+    let status = 0;
+    let text = "";
+    try {
+      const r = await fetch(`${UPSTREAM}/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(180_000) });
+      status = r.status;
+      text = await r.text();
+    } catch (e) {
+      text = e instanceof Error ? e.message : String(e);
+    }
+    // The provider refusing or failing is not the tool's fault: try again, and don't count the time. After a
+    // refusal everyone waits, longer each time in a row.
+    if (status === 429) {
+      if (Date.now() >= pausedUntil) {
+        refusals++;
+        pausedUntil = Date.now() + Math.min(2500 * 1.6 ** (refusals - 1), 60_000);
+      }
+      if (Date.now() - came < 45 * 60_000) {
+        if (m.errors.length < 50) m.errors.push("429");
+        await sleep(pausedUntil - Date.now());
+        attempt--;
+        continue;
+      }
+    }
+    if (status === 200) refusals = 0;
+    if ((status === 0 || status >= 500) && attempt < 6) {
+      m.errors.push(`${status} ${text.slice(0, 80)}`);
+      await sleep(1500 * (attempt + 1));
+      continue;
+    }
+    m.waited += t - came;
+    m.modelMs += Date.now() - t;
+    m.calls++;
+    if (status !== 200) {
+      m.lost++;
+      m.errors.push(`${status} ${text.slice(0, 200)}`);
+      return void res.writeHead(status || 502, { "content-type": "application/json" }).end(text);
+    }
+    const reply = JSON.parse(text);
+    const u = reply.usage ?? {};
+    m.input += u.prompt_tokens ?? 0;
+    m.peak = Math.max(m.peak, u.prompt_tokens ?? 0);
+    m.cached += u.prompt_tokens_details?.cached_tokens ?? 0;
+    m.output += u.completion_tokens ?? 0;
+    if (!stream) return void res.writeHead(200, { "content-type": "application/json" }).end(text);
+    const msg = reply.choices?.[0]?.message ?? {};
+    const chunk = (choices: unknown[], extra = {}) => `data: ${JSON.stringify({ id: reply.id, object: "chat.completion.chunk", created: reply.created, model: reply.model, choices, ...extra })}\n\n`;
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.write(chunk([{ index: 0, delta: { role: "assistant", content: msg.content ?? "", tool_calls: msg.tool_calls?.map((c: object, index: number) => ({ index, ...c })) }, finish_reason: null }]));
+    res.write(chunk([{ index: 0, delta: {}, finish_reason: reply.choices?.[0]?.finish_reason ?? "stop" }]));
+    res.write(chunk([], { usage: u }));
+    return void res.end("data: [DONE]\n\n");
+  }
+}

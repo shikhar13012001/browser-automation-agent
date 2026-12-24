@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildBatchReport, findingsOf } from "./qa-report.js";
+import { buildBatchReport, findingsOf } from "./report.js";
 
 test("findings from different runs describing the same bug are merged", () => {
   const report = buildBatchReport([

@@ -63,12 +63,13 @@ export async function chatResponse(body: Record<string, unknown>, send: (body: R
   const before = previous ? conversations.get(previous) : [];
   if (!before) throw new Error(UNKNOWN_CONVERSATION);
   const history = [...before, ...toMessages(body.input as InputItem[])];
-  const tools = body.tools as { name: string; description: string; parameters: unknown }[];
+  const tools = body.tools as { name: string; description: string; parameters: unknown }[] | undefined;
   const effort = (body.reasoning as { effort?: string } | undefined)?.effort;
   const reply = (await send({
     model: body.model,
     messages: [{ role: "system", content: body.instructions }, ...dropOldPages(history)],
-    tools: tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } })),
+    // Some servers refuse an empty list.
+    ...(tools?.length ? { tools: tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } })) } : {}),
     ...(body.tool_choice ? { tool_choice: body.tool_choice } : {}),
     ...(effort ? { reasoning_effort: effort } : {}),
     max_tokens: 8192,

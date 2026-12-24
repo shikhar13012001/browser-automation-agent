@@ -68,6 +68,8 @@ export type Provider = { api: "responses" | "chat"; url: string; key: string; ke
 // Providers with an OpenAI-compatible API opt in with "directEngine": true in opencode.jsonc.
 export function directProvider(providerID: string): Provider | undefined {
   if (providerID === "openai") return { api: "responses", url: "https://api.openai.com/v1/responses", key: process.env.OPENAI_API_KEY ?? "", keyName: "OPENAI_API_KEY" };
+  // Any other OpenAI-compatible server: a local model, a gateway, or the demo's recorded one.
+  if (providerID === "custom") return process.env.INTENT_MODEL_URL ? { api: "chat", url: `${process.env.INTENT_MODEL_URL.replace(/\/$/, "")}/chat/completions`, key: process.env.INTENT_MODEL_KEY ?? "none", keyName: "INTENT_MODEL_KEY" } : undefined;
   const o = get(["provider", providerID, "options"]) as { baseURL?: string; apiKey?: string; directEngine?: boolean } | undefined;
   if (!o?.directEngine || !o.baseURL) return undefined;
   const keyName = /^\{env:(.+)\}$/.exec(o.apiKey ?? "")?.[1] ?? "";

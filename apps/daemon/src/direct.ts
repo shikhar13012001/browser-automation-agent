@@ -1,4 +1,4 @@
-import type { Attempt, OnEvent, RunResult, UsageDetail } from "./agent.js";
+import type { Attempt, OnEvent, RunResult, Usage, UsageDetail } from "./agent.js";
 import { chatResponse, hasConversation } from "./chat-api.js";
 import { agentPrompt, directProvider, maxSteps, reasoningEffort, splitModel, type Provider } from "./config.js";
 import { browserTool } from "./tool-client.js";
@@ -85,6 +85,7 @@ async function post(provider: Provider, body: Record<string, unknown>): Promise<
 function describeCall(name: string, args: Record<string, unknown>): string {
   if (name === "open") return `Opening ${args.url}`;
   if (name === "state") return "Reading the page";
+  if (name === "report_bug") return `Filing a bug: ${String(args.title ?? "")}`;
   if (name === "look") return `Looking at the screen: ${String(args.question ?? "").slice(0, 120)}`;
   if (name === "act" && Array.isArray(args.actions)) {
     const parts = (args.actions as Record<string, unknown>[]).map((a) => {
@@ -110,6 +111,49 @@ export function startUrl(promptText: string): string | undefined {
   return !lead || /(^|[.!\n]\s*|\bplease\s+)(go to|open|visit|navigate to|start at|on)$/i.test(lead) ? url : undefined;
 }
 
+function count(d: UsageDetail, res: ApiResponse): void {
+  const u = res.usage;
+  if (u) {
+    const cached = u.input_tokens_details?.cached_tokens ?? 0;
+    d.input += u.input_tokens - cached;
+    d.cacheRead += cached;
+    const reasoning = u.output_tokens_details?.reasoning_tokens ?? 0;
+    d.output += u.output_tokens - reasoning;
+    d.reasoning += reasoning;
+  }
+  d.steps++;
+}
+
+function costOf(modelID: string, d: UsageDetail): number {
+  const price = PRICES[modelID];
+  if (!price && !warnedPrice.has(modelID)) {
+    warnedPrice.add(modelID);
+    console.warn(`[direct] no price known for ${modelID}; its cost is reported as 0 (set INTENT_AGENT_PRICES)`);
+  }
+  return price ? (d.input * price[0] + d.cacheRead * price[1] + (d.output + d.reasoning) * price[2]) / 1e6 : 0;
+}
+
+const said = (res: ApiResponse) =>
+  res.output
+    .flatMap((o) => (o.type === "message" && "content" in o ? (o.content ?? []) : []))
+    .filter((c) => c.type === "output_text")
+    .map((c) => c.text ?? "")
+    .join("\n")
+    .trim();
+
+// One question, no tools and no history.
+export async function askModel(model: string, instructions: string, question: string): Promise<{ text: string; usage: Usage }> {
+  const [providerID, modelID] = splitModel(model);
+  const provider = directProvider(providerID);
+  if (!provider) throw new Error(`the direct engine does not know provider "${providerID}"`);
+  const effort = reasoningEffort(providerID, modelID);
+  const res = await callModel(provider, { model: modelID, instructions, input: [{ role: "user", content: [{ type: "input_text", text: question }] }], ...(effort ? { reasoning: { effort } } : {}) });
+  if (res.error?.message) throw new Error(`${model}: ${res.error.message}`);
+  const d: UsageDetail = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, reasoning: 0, steps: 0, toolCalls: 0 };
+  count(d, res);
+  return { text: said(res), usage: { inputTokens: d.input + d.cacheRead, outputTokens: d.output + d.reasoning, cost: costOf(modelID, d), detail: d } };
+}
+
 const IMAGE = /\.(png|jpe?g|gif|webp)(\?|$)/i;
 
 export async function runDirect(
@@ -119,13 +163,16 @@ export async function runDirect(
   onEvent: OnEvent,
   attachments: string[],
   worker: string,
+  // Testing a product: the model may file bugs, and hears about script errors and failed requests.
+  testing = false,
 ): Promise<RunResult & { toolErrors: string }> {
   const [providerID, modelID] = splitModel(model);
   const provider = directProvider(providerID);
   if (!provider) throw new Error(`the direct engine does not know provider "${providerID}"`);
   const tool = browserTool(worker);
   // `look` asks OpenAI's vision model; without a key it can only fail, and models kept trying it.
-  const specs = (await tool.tools()).filter((s) => s.name !== "look" || process.env.OPENAI_API_KEY || process.env.INTENT_BROWSER_VISION_URL);
+  const specs = (await tool.tools()).filter((s) => (s.name !== "look" || process.env.OPENAI_API_KEY || process.env.INTENT_BROWSER_VISION_URL) && (s.name !== "report_bug" || testing));
+  if (testing) await tool.call("testing", { on: true });
   const effort = reasoningEffort(providerID, modelID);
   // The model has no clock: without this, "tomorrow" and "next month" are computed from whenever its
   // training data ends (it booked July for "next month" in October). Day granularity keeps the
@@ -163,6 +210,7 @@ export async function runDirect(
   }
   const limit = maxSteps();
   let output = "";
+  let lookedBack = false;
 
   for (let step = 0; ; step++) {
     const overTime = Date.now() - started > MAX_RUN_MS;
@@ -170,7 +218,7 @@ export async function runDirect(
     if (lastStep) {
       input.push({
         role: "user",
-        content: [{ type: "input_text", text: `Stop here: the ${overTime ? "time" : "step"} limit for one run was reached. Do not call any more tools. Report exactly what is done and what is not, and end with a NEEDS_ATTENTION: line saying what remains.` }],
+        content: [{ type: "input_text", text: `Stop here: the ${overTime ? "time" : "step"} limit for one run was reached. Do not call any more tools. ${testing ? "Give the final json block now." : "Report exactly what is done and what is not, and end with a NEEDS_ATTENTION: line saying what remains."}` }],
       });
     }
     let res: ApiResponse;
@@ -192,27 +240,19 @@ export async function runDirect(
     attempt.sessionId = res.id;
     attempt.pending = undefined;
 
-    const u = res.usage;
-    if (u) {
-      const cached = u.input_tokens_details?.cached_tokens ?? 0;
-      d.input += u.input_tokens - cached;
-      d.cacheRead += cached;
-      const reasoning = u.output_tokens_details?.reasoning_tokens ?? 0;
-      d.output += u.output_tokens - reasoning;
-      d.reasoning += reasoning;
-    }
-    d.steps++;
+    count(d, res);
 
     const calls = res.output.filter((o): o is FunctionCall => o.type === "function_call");
-    const said = res.output
-      .flatMap((o) => (o.type === "message" && "content" in o ? (o.content ?? []) : []))
-      .filter((c) => c.type === "output_text")
-      .map((c) => c.text ?? "")
-      .join("\n")
-      .trim();
-    if (said) onEvent("plan", said);
+    const words = said(res);
+    if (words) onEvent("plan", words);
+    // Testers write "odd, I'll report that later" and then don't. Asking once, at the end, costs little.
+    if (testing && !calls.length && !lastStep && !lookedBack) {
+      lookedBack = true;
+      input = [{ role: "user", content: [{ type: "input_text", text: "Before you finish, go through what you saw from the start: every sum, count, filter result, name and message. Is there anything that was wrong and that you have not filed with report_bug? If so, go back to where the page shows it and file it now, one after the other. If not, give your final answer again." }] }];
+      continue;
+    }
     if (!calls.length || lastStep) {
-      output = said;
+      output = words;
       break;
     }
 
@@ -243,14 +283,10 @@ export async function runDirect(
     }
   }
   attempt.pending = undefined;
+  if (testing) await tool.call("testing", { on: false });
 
   if (!output && d.input + d.cacheRead + d.output === 0) throw new Error(`${model} returned an empty response`);
-  const price = PRICES[modelID];
-  if (!price && !warnedPrice.has(modelID)) {
-    warnedPrice.add(modelID);
-    console.warn(`[direct] no price known for ${modelID}; its cost is reported as 0 (set INTENT_AGENT_PRICES)`);
-  }
-  const cost = price ? (d.input * price[0] + d.cacheRead * price[1] + (d.output + d.reasoning) * price[2]) / 1e6 : 0;
+  const cost = costOf(modelID, d);
   return {
     output,
     sessionId: attempt.sessionId ?? previous ?? "",

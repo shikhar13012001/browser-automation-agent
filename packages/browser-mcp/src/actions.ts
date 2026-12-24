@@ -393,6 +393,13 @@ async function doFillDate(page: Page, handle: ElementHandle<Element>, id: number
   throw new Error(`[${id}]: could not reach ${target.y}-${target.m + 1} in the calendar (stuck at ${shown})`);
 }
 
+// A person testing a form leaves the field after typing in it, and only then do many pages recalculate.
+// Without this a tester sees totals that "don't update".
+let leaveField = false;
+export function setLeaveField(on: boolean): void {
+  leaveField = on;
+}
+
 async function doFill(page: Page, id: number, value: string, strict = false): Promise<string> {
   const { handle, frame } = await resolve(id);
   const i = await info(handle);
@@ -415,9 +422,12 @@ async function doFill(page: Page, id: number, value: string, strict = false): Pr
   } else {
     await clearAndType(page, handle, value);
     const got = await readValue(handle);
-    if (got !== value && !i.editable && got.replace(/\D/g, "") !== value.replace(/\D/g, "")) await setNativeValue(handle, value);
+    // Same digits in another layout is an input mask at work; anything else lost characters.
+    const masked = /\d/.test(value) && got.replace(/\D/g, "") === value.replace(/\D/g, "");
+    if (got !== value && !i.editable && !masked) await setNativeValue(handle, value);
   }
   const got = await readValue(handle);
+  if (leaveField && !i.editable) await handle.evaluate((el) => (el as HTMLElement).blur()).catch(() => {});
   return got === value ? `filled [${id}]` : `filled [${id}] (field now shows ${JSON.stringify(got.slice(0, 80))})`;
 }
 

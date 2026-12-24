@@ -11,7 +11,7 @@ dotenv.config({ path: "apps/daemon/.env", quiet: true });
 const { runTask, resetClient } = await import("../apps/daemon/src/agent.js");
 const { buildPrompt, extractJson } = await import("../apps/daemon/src/markers.js");
 const { parseCsv, planBatch } = await import("../apps/web/src/lib/batch.js");
-const { buildBatchReport, findingsOf } = await import("../apps/web/src/lib/qa-report.js");
+const { buildBatchReport, findingsOf } = await import("../packages/protocol/src/report.js");
 
 const BASE = process.env.BENCH_URL ?? "http://localhost:4545";
 const model = process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : "openai/gpt-6-luna";

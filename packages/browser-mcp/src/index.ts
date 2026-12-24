@@ -2,10 +2,12 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { appendFileSync, mkdirSync } from "node:fs";
+import type { Evidence } from "@intent-agent/protocol/finding";
 import { parseFlow, type RecordEntry } from "@intent-agent/protocol/flow";
 import { act, setGuard, VERBS } from "./actions.js";
-import { closeTab, getPage, listTabs, openUrl, pageFacts, readState, waitWhileBusy, saveScreenshot, switchTab, takeNotes, takeSeenDialogs } from "./browser.js";
+import { closeTab, getPage, listTabs, openUrl, pageFacts, readState, waitWhileBusy, saveScreenshot, switchTab, setTroubleWatch, takeNotes, takeSeenDialogs } from "./browser.js";
 import { recording, recordOpen, recordPage, recordUnsupported, setRecorder } from "./recorder.js";
+import { fileReport, probe, setTesting } from "./prove.js";
 import { replayFlow } from "./replay.js";
 import { look } from "./vision.js";
 import { diffState } from "./format.js";
@@ -236,6 +238,36 @@ server.registerTool(
     }),
 );
 
+// Offered to a model only while it tests a product (the daemon leaves it out otherwise).
+server.registerTool(
+  "report_bug",
+  {
+    description:
+      "File a bug the moment you see it, while the page still shows it. Give evidence a program can check on this page: shows = exact text on the page that is wrong; missing = exact text that should be on this page and is not; field + holds = a field and the wrong value it has; no_effect = true when your last click or key press should have done something and changed nothing. Quote whole lines or amounts, not single words. For a matter of taste (category ux, accessibility, content, performance) evidence may be left out.",
+    inputSchema: {
+      title: z.string().describe("the defect in one line"),
+      severity: z.enum(["critical", "major", "minor", "suggestion"]),
+      category: z.enum(["bug", "ux", "accessibility", "content", "performance"]),
+      expected: z.string().describe("what a correct product would do here, and why"),
+      actual: z.string().describe("what it does"),
+      shows: z.string().optional(),
+      missing: z.string().optional(),
+      field: z.string().optional(),
+      holds: z.string().optional(),
+      no_effect: z.boolean().optional(),
+    },
+  },
+  ({ no_effect: noEffect, ...input }) =>
+    serial(async () => {
+      recordActivity("report_bug", input.title);
+      try {
+        return text(await fileReport({ ...input, noEffect }));
+      } catch (e) {
+        return fail(e);
+      }
+    }),
+);
+
 // For the daemon only, never offered to a model: the daemon filters these names out of the tool list,
 // and other MCP clients don't set the variable.
 if (process.env.INTENT_BROWSER_CONTROL === "1") {
@@ -255,6 +287,32 @@ if (process.env.INTENT_BROWSER_CONTROL === "1") {
             if (token !== undefined) void extra.sendNotification({ method: "notifications/progress", params: { progressToken: token, progress: n, total: parsed.steps.length, message } }).catch(() => {});
           };
           return text(JSON.stringify(await replayFlow(parsed, vars, { from, pauseAtGate, onStep })));
+        } catch (e) {
+          return fail(e);
+        }
+      }),
+  );
+  server.registerTool(
+    "testing",
+    { description: "Take bug reports, and pass on script errors and failed requests.", inputSchema: { on: z.boolean() } },
+    ({ on }) =>
+      serial(async () => {
+        setTesting(on);
+        setTroubleWatch(on);
+        return text("ok");
+      }),
+  );
+  server.registerTool(
+    "probe",
+    {
+      description: "Repeat a bug report's steps on a fresh page and check its evidence. Returns a Probe as JSON.",
+      inputSchema: { flow: z.unknown(), evidence: z.unknown(), url: z.string().optional(), heading: z.string().optional(), fresh: z.boolean().optional(), findMs: z.number().optional(), shot: z.string().optional() },
+    },
+    ({ flow, evidence, ...rest }) =>
+      serial(async () => {
+        recordActivity("probe", "Checking a bug report on a fresh page");
+        try {
+          return text(JSON.stringify(await probe({ flow: parseFlow(flow), evidence: evidence as Evidence, ...rest })));
         } catch (e) {
           return fail(e);
         }

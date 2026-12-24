@@ -30,7 +30,7 @@ export type ReplayOutcome = {
 
 function shown(step: FlowStep, vars: Vars): string {
   const f = (s: string) => fillVars(s, vars, (n) => `{{secret:${n}}}`);
-  return describeStep({ ...step, ...(step.value === undefined ? {} : { value: f(step.value) }), ...(step.target ? { target: { kind: step.target.kind, label: f(step.target.label) } } : {}) });
+  return describeStep({ ...step, ...(step.value === undefined ? {} : { value: f(step.value) }), ...(step.target ? { target: { kind: step.target.kind, label: f(step.target.label), ...(step.target.near ? { near: f(step.target.near) } : {}) } } : {}) });
 }
 
 export function repairPrompt(flow: Flow, vars: Vars, index: number, reason: string): string {

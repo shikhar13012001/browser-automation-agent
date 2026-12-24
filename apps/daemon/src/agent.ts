@@ -161,6 +161,8 @@ export type RunOptions = {
   worker?: string;
   // Force an engine. Default: "direct" for OpenAI models and providers marked directEngine, "opencode" for everything else.
   engine?: Engine;
+  // The run tests a product: it may file bugs with evidence (direct engine only).
+  testing?: boolean;
 };
 
 export type Engine = "direct" | "opencode";
@@ -300,7 +302,7 @@ export async function runTask(
         const files = interrupted ? [] : attachments;
         const result =
           engine === "direct"
-            ? await runDirect(model, await withContext(text, !attempt.sessionId && includeContext), attempt, onEvent, files, options.worker ?? "")
+            ? await runDirect(model, await withContext(text, !attempt.sessionId && includeContext), attempt, onEvent, files, options.worker ?? "", options.testing)
             : await opencodeTurn(async () => {
                 if (interrupted && attempt.sessionId) await waitIdle(attempt.sessionId);
                 return runOnce(model, text, attempt, onEvent, files, includeContext);

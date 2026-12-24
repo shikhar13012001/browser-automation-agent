@@ -13,7 +13,9 @@ import {
 // dead button, a rewritten value, an unknown dialog -- stops the run with the reason.
 
 // How long to wait for an element to appear, and for the final checks to come true.
-const FIND_MS = Number(process.env.INTENT_FLOW_FIND_MS ?? 8000);
+const DEFAULT_FIND_MS = Number(process.env.INTENT_FLOW_FIND_MS ?? 8000);
+let findMs = DEFAULT_FIND_MS;
+let judge = true;
 // A cookie banner shows up with the page or shortly after, or not at all.
 const OPTIONAL_MS = 1200;
 const EFFECT_MS = 5000;
@@ -38,7 +40,12 @@ export function findTarget(items: Iterable<[number, ItemKey]>, t: Locator): { id
   const same = (a: string | undefined, b: string | undefined) => normText(a) === normText(b);
   let found = [...items].filter(([, i]) => i.kind === t.kind && same(i.label, t.label));
   // The recording had several of these; without its row there is no telling which one this is.
-  if (t.near) found = found.filter(([, i]) => same(i.near, t.near));
+  if (t.near) {
+    const exact = found.filter(([, i]) => same(i.near, t.near));
+    // The same row with another price, date or count in it is still that row, if it is the only one.
+    const words = (s: string | undefined) => normText(s).replace(/[\d.,:/-]*\d[\d.,:/-]*/g, "#");
+    found = exact.length ? exact : found.filter(([, i]) => words(i.near) === words(t.near));
+  }
   if (isQuestion(t.group)) found = found.filter(([, i]) => same(i.group, t.group));
   for (const part of ["group", "section"] as const) {
     if (found.length < 2 || !t[part]) continue;
@@ -56,8 +63,9 @@ function name(t: Locator): string {
 async function locate(t: Locator, step: FlowStep, maxMs: number): Promise<number | undefined> {
   const end = Date.now() + maxMs;
   let last: ReturnType<typeof findTarget>;
-  for (;;) {
-    await readState();
+  for (let look = 0; ; look++) {
+    // Buttons in the page's header and footer are only listed when asked for.
+    await readState({ all: look > 0 });
     last = findTarget(snapshot().items, t);
     // A field that is still disabled is usually waiting for the one before it.
     if ("id" in last && !last.item.disabled) return last.id;
@@ -72,10 +80,14 @@ async function locate(t: Locator, step: FlowStep, maxMs: number): Promise<number
   throw new Failure("target", `the ${name(t)} is not on the page`);
 }
 
-export type ReplayOptions = { from?: number; pauseAtGate?: boolean; onStep?: (n: number, message: string) => void };
+// judge false: only carry out the steps. Whether an error message or a dead button is the bug being looked
+// for is then up to the caller.
+export type ReplayOptions = { judge?: boolean; from?: number; findMs?: number; pauseAtGate?: boolean; onStep?: (n: number, message: string) => void };
 
 export async function replayFlow(flow: Flow, vars: Vars, opts: ReplayOptions = {}): Promise<ReplayResult> {
   const started = Date.now();
+  findMs = opts.findMs ?? DEFAULT_FIND_MS;
+  judge = opts.judge ?? true;
   let done = opts.from ?? 0;
   const secret = (n: string) => process.env[secretEnvName(n)];
   // Secrets go into the page and nowhere else: not into events, reasons or the dashboard.
@@ -106,7 +118,7 @@ export async function replayFlow(flow: Flow, vars: Vars, opts: ReplayOptions = {
       const step = flow.steps[done];
       if (opts.pauseAtGate && gateAt(done)) {
         // Prove the button is there and ready before asking someone to approve pressing it.
-        if (step.target) await locate(fillTarget(step.target, fill), step, FIND_MS);
+        if (step.target) await locate(fillTarget(step.target, fill), step, findMs);
         return await finish({ status: "paused", reason: describeStep(filled(step, vars)) });
       }
       const skipped = !(await runStep(step, fill, knownErrors));
@@ -148,7 +160,7 @@ async function runStep(step: FlowStep, fill: (s: string) => string, knownErrors:
   let before: PageFacts | undefined;
 
   const attempt = async (): Promise<string | undefined> => {
-    const id = target ? await locate(target, step, step.optional ? OPTIONAL_MS : FIND_MS) : undefined;
+    const id = target ? await locate(target, step, step.optional ? OPTIONAL_MS : findMs) : undefined;
     if (target && id === undefined) return undefined;
     if (clicky || step.do === "select") before = await pageFacts();
     const action: Action = { do: step.do as Verb, id, value };
@@ -195,10 +207,10 @@ async function runStep(step: FlowStep, fill: (s: string) => string, knownErrors:
     }
     const refused = takeRefusedDialogs();
     if (refused.length) throw new Failure("product", `the browser asked ${JSON.stringify(refused[0])}, which it did not do when recorded (answered no)`);
-    if (clicky && step.changed && after.signature === before.signature) {
+    if (judge && clicky && step.changed && after.signature === before.signature) {
       throw new Failure("product", `${step.do === "press" ? `pressing ${value || "Enter"}` : `clicking ${target ? `the ${name(target)}` : JSON.stringify(value)}`} did nothing; it changed the page when recorded`);
     }
-    const fresh = after.errors.filter((e) => !before!.errors.includes(e) && !knownErrors.some((k) => matches(k, e, true)));
+    const fresh = !judge ? [] : after.errors.filter((e) => !before!.errors.includes(e) && !knownErrors.some((k) => matches(k, e, true)));
     if (fresh.length) throw new Failure("product", `the page showed an error: ${fresh.map((e) => JSON.stringify(e)).join(", ")}`);
   }
   return true;
@@ -212,7 +224,7 @@ async function verify(checks: FlowCheck[], fill: (s: string) => string): Promise
     url = facts.url;
     const path = URL.canParse(url) ? new URL(url).pathname : url;
     open = open.filter((c) => !(c.type === "url" ? matches(c.value, decodeURI(path), true) : matches(c.value, facts.text)));
-    if (waited >= FIND_MS) break;
+    if (waited >= findMs) break;
     if (open.length) await sleep(300);
   }
   if (open.length) {

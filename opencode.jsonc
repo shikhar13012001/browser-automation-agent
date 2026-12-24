@@ -70,11 +70,7 @@
         "-y",
         "chrome-devtools-mcp@latest",
         "--browserUrl",
-        "http://127.0.0.1:9222",
-        "--workspace",
-        "C:\\Users\\ishgu",
-        "--workspace",
-        "D:\\claude-work"
+        "http://127.0.0.1:9222"
       ],
       "enabled": false
     },

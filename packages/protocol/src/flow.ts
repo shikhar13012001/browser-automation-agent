@@ -281,7 +281,10 @@ export function withStart(flow: Flow): Flow {
 }
 
 export function describeStep(s: FlowStep): string {
-  const where = s.target ? `"${s.target.label || s.target.kind}"` : "";
+  // Three "Add to basket" buttons on a page: say which one.
+  const label = s.target?.label || s.target?.kind || "";
+  const near = s.target?.near?.split(label).map((x) => x.trim()).filter(Boolean)[0] ?? "";
+  const where = s.target ? `"${label}"${near ? ` (${near.length > 50 ? `${near.slice(0, 49)}…` : near})` : ""}` : "";
   const value = s.value === undefined ? "" : s.value.length > 60 ? `${s.value.slice(0, 59)}…` : s.value;
   if (s.unsupported) return `${s.do}: ${s.unsupported}`;
   switch (s.do) {

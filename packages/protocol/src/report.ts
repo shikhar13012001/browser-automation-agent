@@ -3,17 +3,9 @@
 // loses the city"), so findings are grouped by word overlap in their titles, keeping the worst
 // severity and counting how many runs hit each one -- a bug five personas hit matters more than one.
 
-export type Finding = {
-  // Findings with an id only merge with the same id; without one, similar wording merges.
-  id?: string;
-  severity?: string;
-  category?: string;
-  title?: string;
-  url?: string;
-  steps?: string[];
-  expected?: string;
-  actual?: string;
-};
+import type { Finding, Verdict } from "./finding.js";
+
+export type { Finding } from "./finding.js";
 
 export type RunForReport = {
   id: string;
@@ -31,6 +23,8 @@ export type Issue = {
   runs: string[];
   example: Finding;
   variants: string[];
+  // The best proof any of its findings has.
+  verdict?: Verdict;
 };
 
 export type BatchReport = {
@@ -62,6 +56,21 @@ function overlap(a: Set<string>, b: Set<string>): number {
   return same / Math.min(a.size, b.size);
 }
 
+// Two reports that were both repeated can be compared by what was done and seen, not only by wording:
+// two people word one bug differently, and two bugs can share most of their words.
+function likeness(a: Finding, aWords: Set<string>, b: Finding, bWords: Set<string>): number {
+  const wording = overlap(aWords, bWords);
+  const [x, y] = [a, b].map((f) => f.proof?.flow?.steps.at(-1));
+  if (!x || !y) return wording;
+  const facts = [a, b].map((f) => JSON.stringify([f.evidence?.shows, f.evidence?.missing, f.evidence?.field, f.evidence?.holds, f.evidence?.noEffect]).toLowerCase());
+  const sameStep = x.do === y.do && x.target?.label === y.target?.label && x.value === y.value;
+  if (sameStep && facts[0] === facts[1]) return 1;
+  return sameStep ? wording + 0.2 : wording - 0.2;
+}
+
+const PROOF: (Verdict | undefined)[] = ["proven", "disputed", "unproven", "opinion", undefined];
+const proofRank = (v?: Verdict) => PROOF.indexOf(v);
+
 function rank(sev?: string): number {
   const i = SEVERITY.indexOf((sev ?? "").toLowerCase());
   return i < 0 ? SEVERITY.length : i;
@@ -83,7 +92,7 @@ export function buildBatchReport(runs: RunForReport[], threshold = 0.6): BatchRe
       let best: { key: Set<string>; issue: Issue } | undefined;
       let bestScore = 0;
       for (const g of groups) {
-        const s = f.id || g.id ? Number(f.id === g.id) : overlap(key, g.key);
+        const s = f.id || g.id ? Number(f.id === g.id) : likeness(f, key, g.issue.example, g.key);
         if (s > bestScore) {
           best = g;
           bestScore = s;
@@ -96,22 +105,26 @@ export function buildBatchReport(runs: RunForReport[], threshold = 0.6): BatchRe
           is.hits++;
         }
         if (!is.variants.includes(title) && is.variants.length < 5) is.variants.push(title);
-        if (rank(f.severity) < rank(is.severity)) {
-          is.severity = (f.severity ?? is.severity).toLowerCase();
+        const verdict = f.proof?.verdict;
+        const better = proofRank(verdict) - proofRank(is.verdict);
+        // The example shown is the best proven one, then the most severe.
+        if (better < 0 || (better === 0 && rank(f.severity) < rank(is.severity))) {
           is.example = f;
+          is.verdict = verdict;
         }
+        if (rank(f.severity) < rank(is.severity)) is.severity = (f.severity ?? is.severity).toLowerCase();
         for (const w of key) best.key.add(w);
       } else {
         groups.push({
           id: f.id,
           key,
-          issue: { title, severity: (f.severity ?? "minor").toLowerCase(), category: f.category ?? "bug", hits: 1, runs: [run.label], example: f, variants: [title] },
+          issue: { title, severity: (f.severity ?? "minor").toLowerCase(), category: f.category ?? "bug", hits: 1, runs: [run.label], example: f, variants: [title], ...(f.proof ? { verdict: f.proof.verdict } : {}) },
         });
       }
     }
   }
   const byStatus: Record<string, number> = {};
   for (const r of runs) byStatus[r.status] = (byStatus[r.status] ?? 0) + 1;
-  const issues = groups.map((g) => g.issue).sort((a, b) => rank(a.severity) - rank(b.severity) || b.hits - a.hits);
+  const issues = groups.map((g) => g.issue).sort((a, b) => proofRank(a.verdict) - proofRank(b.verdict) || rank(a.severity) - rank(b.severity) || b.hits - a.hits);
   return { runs: runs.length, byStatus, cost: runs.reduce((n, r) => n + (r.cost ?? 0), 0), findings, issues };
 }

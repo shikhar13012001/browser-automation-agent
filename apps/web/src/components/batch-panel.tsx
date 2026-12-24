@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { flowVars } from "@intent-agent/protocol/flow";
 import type { Batch, SavedFlow } from "@/lib/store";
-import type { BatchReport } from "@/lib/qa-report";
+import type { BatchReport } from "@intent-agent/protocol/report";
 
 type BatchResult = { created: number; duplicates: number; invalid: number };
 
@@ -18,7 +18,7 @@ const SEVERITY_VARIANT: Record<string, "destructive" | "default" | "secondary" |
   suggestion: "outline",
 };
 
-// Every run's QA findings in the batch, merged into distinct issues (see lib/qa-report.ts).
+// Every run's QA findings in the batch, merged into distinct issues (see packages/protocol/src/report.ts).
 function BatchReportView({ batchId }: { batchId: string }) {
   const [report, setReport] = useState<BatchReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,6 +56,7 @@ function BatchReportView({ batchId }: { batchId: string }) {
                 <Badge variant={SEVERITY_VARIANT[is.severity] ?? "outline"}>{is.severity}</Badge>
                 <Badge variant="outline">{is.category}</Badge>
                 <span className="font-medium">{is.title}</span>
+                {is.verdict && <Badge variant={is.verdict === "proven" ? "default" : "outline"}>{is.verdict}</Badge>}
                 <span className="text-muted-foreground">
                   · hit by {is.hits} run{is.hits === 1 ? "" : "s"}
                 </span>

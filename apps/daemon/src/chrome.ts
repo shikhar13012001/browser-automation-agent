@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 // The agent drives a Chrome started with a debug port. If that Chrome was closed or crashed while
 // nobody was watching, every queued task would fail on its first tool call -- so before each task the
@@ -16,7 +18,7 @@ const CANDIDATES: Record<string, string[]> = {
     `${process.env.LOCALAPPDATA ?? ""}\\Google\\Chrome\\Application\\chrome.exe`,
   ],
   darwin: ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"],
-  linux: ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"],
+  linux: ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/opt/pw-browsers/chromium"],
 };
 
 async function reachable(): Promise<boolean> {
@@ -73,4 +75,24 @@ export async function ensureChrome(): Promise<void> {
     }
   }
   throw new Error(`Started Chrome but its debug port ${port} did not come up within 30s.`);
+}
+
+// A Chrome of its own for one test run: no window unless asked for, an empty profile that is deleted
+// afterwards, and nothing to do with the user's browser. The browser tool is pointed at it.
+export async function launchChrome(port: number, show = false): Promise<{ stop: () => void }> {
+  const exe = chromePath();
+  if (!exe) throw new Error("Chrome was not found. Install it, or set INTENT_AGENT_CHROME_PATH to its program file.");
+  const profile = mkdtempSync(join(tmpdir(), "intent-qa-"));
+  const child = spawn(exe, [`--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--window-size=1280,900", "--disable-extensions", ...(show ? [] : ["--headless=new"]), ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []), "about:blank"], { stdio: "ignore" });
+  const stop = () => {
+    child.kill();
+    child.once("exit", () => rmSync(profile, { recursive: true, force: true, maxRetries: 3 }));
+  };
+  process.env.INTENT_BROWSER_CDP_URL = `http://127.0.0.1:${port}`;
+  for (let waited = 0; waited < 15_000; waited += 100) {
+    if (await fetch(`http://127.0.0.1:${port}/json/version`).then((r) => r.ok, () => false)) return { stop };
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  stop();
+  throw new Error("Chrome did not start within 15 seconds");
 }

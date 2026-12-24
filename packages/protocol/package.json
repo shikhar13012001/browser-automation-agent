@@ -7,7 +7,10 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./flow": "./src/flow.ts"
+    "./flow": "./src/flow.ts",
+    "./finding": "./src/finding.ts",
+    "./report": "./src/report.ts",
+    "./playwright": "./src/playwright.ts"
   },
   "scripts": {
     "test": "node --import tsx --test src/*.test.ts"

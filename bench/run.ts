@@ -55,9 +55,9 @@ const PROMPT = `Apply to this job: ${BASE}/jobs/sde1 -- open it and complete the
 const CHECKS: [string, (d: Record<string, unknown>) => boolean][] = [
   ["firstName", (d) => d.firstName === "Shikhar"],
   ["lastName", (d) => d.lastName === "Gupta"],
-  ["email", (d) => String(d.email).toLowerCase() === "ishgupta2015@gmail.com"],
+  ["email", (d) => String(d.email).toLowerCase() === (process.env.BENCH_EMAIL ?? "").toLowerCase()],
   ["phoneCode", (d) => d.phoneCode === "+91 India"],
-  ["phone", (d) => String(d.phone).replace(/\D/g, "").endsWith("9555607181")],
+  ["phone", (d) => String(d.phone).replace(/\D/g, "").endsWith(process.env.BENCH_PHONE ?? "unset")],
   ["city", (d) => d.city === "Bengaluru"],
   ["linkedin", (d) => /shikhar-gupta-71ab59201/i.test(String(d.linkedin ?? ""))],
   ["resume", (d) => /CoreSWE/i.test(String(d.resume))],

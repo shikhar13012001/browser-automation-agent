@@ -6,6 +6,13 @@ import type { Action } from "./actions.js";
 // (kind, label, question, row -- not the id, which dies with the page). The server decides where
 // entries go; without a sink nothing is recorded.
 let sink: ((e: RecordEntry) => void) | undefined;
+// The latest step and page, for a bug report that says what the last click did or what a message said
+// before it faded.
+let last: { step?: FlowStep; page?: RecordedPage } = {};
+
+export function latest(): Readonly<typeof last> {
+  return last;
+}
 
 export function setRecorder(fn: ((e: RecordEntry) => void) | undefined): void {
   sink = fn;
@@ -16,11 +23,13 @@ export function recording(): boolean {
 }
 
 export function recordPage(page: RecordedPage): void {
+  last.page = page;
   sink?.({ type: "page", at: Date.now(), page });
 }
 
 export function recordOpen(url: string): void {
-  sink?.({ type: "step", at: Date.now(), step: { do: "open", value: url } });
+  last = { step: { do: "open", value: url } };
+  sink?.({ type: "step", at: Date.now(), step: last.step! });
 }
 
 export function recordUnsupported(verb: string, why: string, at: string): void {
@@ -68,5 +77,6 @@ export function recordAction(a: Action, key: ItemKey | undefined, result: string
   if (/field (?:now )?shows|it now reads|no suggestion matched/.test(result)) step.adjusted = true;
   if (/elements matched/.test(result)) step.multi = true;
   if (changed) step.changed = true;
+  last.step = step;
   sink({ type: "step", at: Date.now(), step, ...(raw !== undefined ? { raw } : {}) });
 }

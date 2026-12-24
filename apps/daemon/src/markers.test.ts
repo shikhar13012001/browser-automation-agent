@@ -33,7 +33,7 @@ test("extractJson accepts unfenced JSON, prose around JSON, and bare fences", ()
 test("buildPrompt is a no-op without options and adds only the requested sections", () => {
   assert.equal(buildPrompt("do it"), "do it");
   const qa = buildPrompt("test the app", { mode: "qa" });
-  assert.match(qa, /exploratory QA tester/);
+  assert.match(qa, /testing the product/);
   assert.match(qa, /"findings"/);
   assert.doesNotMatch(qa, /APPROVAL GATE/);
   const approval = buildPrompt("apply", { requireApproval: true });

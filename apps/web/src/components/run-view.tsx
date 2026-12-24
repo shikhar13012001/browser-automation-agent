@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import type { Finding } from "@intent-agent/protocol/finding";
 import type { RunEvent, StoredTask, TaskStatus } from "@/lib/store";
 
 export const STATUS_VARIANT: Record<TaskStatus, "default" | "secondary" | "destructive" | "outline"> = {
@@ -46,16 +47,6 @@ const SEVERITY_VARIANT: Record<string, "default" | "secondary" | "destructive" |
   suggestion: "outline",
 };
 
-type Finding = {
-  severity?: string;
-  category?: string;
-  title?: string;
-  url?: string;
-  steps?: string[];
-  expected?: string;
-  actual?: string;
-};
-
 type FindingsReport = { summary?: string; findings: Finding[] };
 
 function asFindingsReport(value: unknown): FindingsReport | undefined {
@@ -67,7 +58,7 @@ function asFindingsReport(value: unknown): FindingsReport | undefined {
 
 // Once the JSON result is parsed and shown as structured data, drop the raw JSON from the prose.
 function proseWithoutJson(output: string): string {
-  const withoutFences = output.replace(/```(?:json)?[sS]*?```/gi, "").trim();
+  const withoutFences = output.replace(/```(?:json)?[\s\S]*?```/gi, "").trim();
   return withoutFences.startsWith("{") ? "" : withoutFences;
 }
 
@@ -77,6 +68,13 @@ function formatUsage(task: StoredTask): string | undefined {
   const cost = task.cost !== undefined ? ` · $${task.cost.toFixed(4)}` : "";
   return `${task.model} · ${tokens.toLocaleString()} tokens${cost}`;
 }
+
+const VERDICT_LABEL: Record<string, string> = {
+  proven: "proven: happened again on a fresh page",
+  disputed: "happens, but may be intended",
+  unproven: "did not happen again",
+  opinion: "remark",
+};
 
 function FindingsView({ report }: { report: FindingsReport }) {
   const counts = report.findings.reduce<Record<string, number>>((acc, f) => {
@@ -103,6 +101,7 @@ function FindingsView({ report }: { report: FindingsReport }) {
             <Badge variant={SEVERITY_VARIANT[f.severity ?? ""] ?? "outline"}>{f.severity ?? "unrated"}</Badge>
             {f.category && <span className="text-xs uppercase text-muted-foreground">{f.category}</span>}
             <span className="font-medium">{f.title ?? "Untitled finding"}</span>
+            {f.proof && <Badge variant={f.proof.verdict === "proven" ? "default" : "outline"}>{VERDICT_LABEL[f.proof.verdict]}</Badge>}
           </div>
           {f.url && <p className="truncate text-xs text-muted-foreground">{f.url}</p>}
           {f.steps && f.steps.length > 0 && (
@@ -123,6 +122,13 @@ function FindingsView({ report }: { report: FindingsReport }) {
               <span className="text-muted-foreground">Actual: </span>
               {f.actual}
             </p>
+          )}
+          {f.proof?.why && <p className="text-muted-foreground">{f.proof.why}</p>}
+          {f.proof?.test && (
+            <details>
+              <summary className="cursor-pointer text-muted-foreground">Playwright test that fails until this is fixed</summary>
+              <pre className="mt-1 overflow-x-auto rounded bg-muted p-2 text-xs">{f.proof.test}</pre>
+            </details>
           )}
         </div>
       ))}
