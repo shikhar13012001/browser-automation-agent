@@ -13,6 +13,7 @@
 import { spawn } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { arg, EFFORT, meters, MODEL, newMeter, relay } from "../meter.js";
 import { logs, serveSite } from "./site.js";
@@ -37,7 +38,7 @@ const ARMS: Record<string, () => Arm> = {
   ours: () => node({}),
   // The same agent as it was before this round of work, from a checkout at BEFORE.
   before: () => node({ INTENT_AGENT_CONFIG: join(BEFORE, "opencode.jsonc"), INTENT_AGENT_KEEP_PAGES: "999", INTENT_AGENT_OPEN_FIRST: "0", INTENT_BROWSER_COMMAND: JSON.stringify([process.execPath, "--import", "tsx", join(BEFORE, "packages/browser-mcp/src/index.ts")]) }),
-  playwright: () => node({ BENCH_PROMPT: NEUTRAL, INTENT_BROWSER_COMMAND: JSON.stringify([process.execPath, join(RIVALS, "js/node_modules/@playwright/mcp/cli.js"), "--headless", "--isolated", "--no-sandbox", "--executable-path", CHROME]) }),
+  playwright: () => node({ BENCH_PROMPT: NEUTRAL, INTENT_BROWSER_COMMAND: JSON.stringify([process.execPath, join(RIVALS, "js/node_modules/@playwright/mcp/cli.js"), "--headless", "--isolated", "--no-sandbox", "--output-dir", join(tmpdir(), "playwright-mcp"), "--executable-path", CHROME]) }),
   devtools: () => node({ BENCH_PROMPT: NEUTRAL, INTENT_BROWSER_COMMAND: JSON.stringify([process.execPath, join(RIVALS, "js/node_modules/.bin/chrome-devtools-mcp"), "--headless", "--isolated", "--executablePath", CHROME, "--chromeArg=--no-sandbox", "--no-usage-statistics"]) }),
   "browser-use": () => ({ command: join(RIVALS, "bu/bin/python"), args: ["bench/compare/browser_use_one.py"], env: { ANONYMIZED_TELEMETRY: "false", CHROME } }),
 };

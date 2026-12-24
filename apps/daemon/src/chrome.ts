@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createServer } from "node:net";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -77,9 +78,22 @@ export async function ensureChrome(): Promise<void> {
   throw new Error(`Started Chrome but its debug port ${port} did not come up within 30s.`);
 }
 
+// The port asked for, or any free one. A taken port must not pass: the run would end up in someone else's Chrome.
+function freePort(wanted: number): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", () => reject(new Error(`Port ${wanted} is already in use`)));
+    probe.listen(wanted, "127.0.0.1", () => {
+      const { port } = probe.address() as { port: number };
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
 // A Chrome of its own for one test run: no window unless asked for, an empty profile that is deleted
 // afterwards, and nothing to do with the user's browser. The browser tool is pointed at it.
-export async function launchChrome(port: number, show = false): Promise<{ stop: () => void }> {
+export async function launchChrome(wanted = 0, show = false): Promise<{ stop: () => void }> {
+  const port = await freePort(wanted);
   const exe = chromePath();
   if (!exe) throw new Error("Chrome was not found. Install it, or set INTENT_AGENT_CHROME_PATH to its program file.");
   const profile = mkdtempSync(join(tmpdir(), "intent-qa-"));
@@ -89,6 +103,8 @@ export async function launchChrome(port: number, show = false): Promise<{ stop: 
     child.once("exit", () => rmSync(profile, { recursive: true, force: true, maxRetries: 3 }));
   };
   process.env.INTENT_BROWSER_CDP_URL = `http://127.0.0.1:${port}`;
+  // Its recordings too: two runs at once use the same tester names, and would take each other's bug reports.
+  process.env.INTENT_BROWSER_DIR = join(profile, "intent-browser");
   for (let waited = 0; waited < 15_000; waited += 100) {
     if (await fetch(`http://127.0.0.1:${port}/json/version`).then((r) => r.ok, () => false)) return { stop };
     await new Promise((r) => setTimeout(r, 100));

@@ -8,6 +8,9 @@ import { formatState, type FrameData } from "./format.js";
 const CDP_URL = process.env.INTENT_BROWSER_CDP_URL ?? "http://127.0.0.1:9222";
 export const SCREENSHOT_PATH = workerFile("latest.jpg");
 const FRAME_STRIDE = 100_000;
+// Numbers are never used twice in a session. When each page started again at 1, "Start trial" was [2] on
+// both of two plan pages, and a model that had read them one after the other pressed it on the wrong one.
+let nextId = 1;
 
 let browser: Browser | undefined;
 let current: Page | undefined;
@@ -494,7 +497,7 @@ export async function readState(opts: { all?: boolean; text?: boolean; textFrom?
   let failure = "";
   const readFrame = (frame: Frame) => {
     const isMain = frame === page.mainFrame();
-    const read = frame.evaluate(`${EXTRACT_SRC}(${JSON.stringify({ all: !!opts.all, text: (!!opts.text || !!opts.find) && isMain, textFrom: opts.textFrom, find: opts.find })})`) as Promise<FrameData>;
+    const read = frame.evaluate(`${EXTRACT_SRC}(${JSON.stringify({ all: !!opts.all, text: (!!opts.text || !!opts.find) && isMain, textFrom: opts.textFrom, find: opts.find, first: isMain ? nextId : 1 })})`) as Promise<FrameData>;
     const guarded = isMain ? read : Promise.race([read, new Promise<undefined>((r) => setTimeout(() => r(undefined), 3000))]);
     return guarded.catch((e) => {
       if (isMain) failure = e instanceof Error ? e.message.split("\n")[0] : String(e);
@@ -517,7 +520,10 @@ export async function readState(opts: { all?: boolean; text?: boolean; textFrom?
     if (!data) continue;
     if (!isMain && !data.items.length) continue;
     const base = baseFor(frame, isMain);
-    if (isMain) baseFrame.set(0, frame);
+    if (isMain) {
+      baseFrame.set(0, frame);
+      nextId = data.next && data.next > nextId ? data.next % (FRAME_STRIDE - 5000) : nextId;
+    }
     baseGen.set(base, data.gen);
     if (base) for (const it of data.items) it.id += base;
     frames.push(data);

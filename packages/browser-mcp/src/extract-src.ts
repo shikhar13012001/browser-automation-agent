@@ -12,7 +12,7 @@ export const EXTRACT_SRC = String.raw`
 (function extract(opts) {
   var W = window;
   if (!W.__ib || W.__ib.doc !== document) {
-    W.__ib = { doc: document, byId: new Map(), byEl: new WeakMap(), next: 1, gen: Math.random().toString(36).slice(2, 10) };
+    W.__ib = { doc: document, byId: new Map(), byEl: new WeakMap(), next: opts.first || 1, gen: Math.random().toString(36).slice(2, 10) };
   }
   var reg = W.__ib;
   var INTERACTIVE_ROLES = { button:1, link:1, checkbox:1, radio:1, combobox:1, option:1, menuitem:1, menuitemcheckbox:1,
@@ -469,7 +469,7 @@ export const EXTRACT_SRC = String.raw`
   // costs it a call to find them.
   if (chromeCount && chromeCount <= 8 && !opts.nav) return extract(Object.assign({}, opts, { nav: true }));
 
-  var out = { items: items, headings: headings, errors: errors, messages: messages, dialogs: dialogs, popups: popupNames, chromeHidden: chromeCount, chromeNames: chromeNames, tail: plain(waiting), textMore: opts.text ? 0 : textMore, dropped: dropped, scrolls: scrolls, canvas: canvas, gen: reg.gen,
+  var out = { items: items, headings: headings, errors: errors, messages: messages, dialogs: dialogs, popups: popupNames, chromeHidden: chromeCount, chromeNames: chromeNames, tail: plain(waiting), textMore: opts.text ? 0 : textMore, dropped: dropped, scrolls: scrolls, canvas: canvas, gen: reg.gen, next: reg.next,
     title: document.title, url: location.href };
   if (items.length < 4) {
     var mainEl = document.querySelector("main,[role=main],article") || document.body;

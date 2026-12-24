@@ -39,6 +39,8 @@ export type FrameData = {
   messages?: string[];
   dialogs: string[];
   popups?: string[];
+  // The number the next new element would get.
+  next?: number;
   chromeHidden: number;
   chromeNames?: string[];
   // Text after the last item.

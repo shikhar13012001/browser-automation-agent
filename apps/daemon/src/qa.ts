@@ -25,7 +25,7 @@ const home = process.env.INIT_CWD ?? process.cwd();
 loadEnv({ path: [join(home, ".env"), join(root, "apps/daemon/.env")], quiet: true });
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
-  options: { persona: { type: "string", default: "newcomer,editor,breaker" }, about: { type: "string" }, reset: { type: "string" }, model: { type: "string" }, out: { type: "string", default: "qa-report" }, show: { type: "boolean" }, port: { type: "string", default: "9333" }, note: { type: "string" }, help: { type: "boolean", short: "h" } },
+  options: { persona: { type: "string", default: "newcomer,editor,breaker" }, about: { type: "string" }, reset: { type: "string" }, model: { type: "string" }, out: { type: "string", default: "qa-report" }, show: { type: "boolean" }, port: { type: "string", default: "0" }, note: { type: "string" }, help: { type: "boolean", short: "h" } },
 });
 const [url, goal] = positionals;
 if (o.help || !url || !goal || !URL.canParse(url)) {

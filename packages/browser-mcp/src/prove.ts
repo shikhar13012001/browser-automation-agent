@@ -48,6 +48,8 @@ export async function fileReport(input: Finding & Evidence): Promise<string> {
   if (!checkable && !OPINION.has(rest.category ?? "")) {
     return "Not filed: a bug needs evidence that can be checked on this page. Give shows (exact text that should not be there), missing (exact text that should be there), field and holds (a wrong value), or no_effect (the last click did nothing).";
   }
+  // A description is missing from every page, so it would always count as confirmed.
+  if (evidence.missing && /["“][^"”]+["”]/.test(evidence.missing)) return `Not filed: missing describes the words instead of giving them. Give only the text a correct page would show, for example ${/["“][^"”]+["”]/.exec(evidence.missing)![0]}.`;
   const step = latest().step;
   const seen = await look(!step || !CLICKS.has(step.do) || !!step.changed);
   let wrong = checkable ? contradiction(evidence, seen) : "";

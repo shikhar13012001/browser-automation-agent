@@ -11,7 +11,7 @@ import { buildFlow, type Flow, type RecordEntry, type Vars } from "@intent-agent
 if (process.env.INTENT_AGENT_RECORD === "0") delete process.env.INTENT_BROWSER_RECORD;
 else process.env.INTENT_BROWSER_RECORD = "1";
 
-const fileFor = (worker: string, name = "recording") => join(tmpdir(), "intent-browser", worker ? `${name}-${worker}.jsonl` : `${name}.jsonl`);
+const fileFor = (worker: string, name = "recording") => join(process.env.INTENT_BROWSER_DIR ?? join(tmpdir(), "intent-browser"), worker ? `${name}-${worker}.jsonl` : `${name}.jsonl`);
 
 export async function clearRecording(worker: string): Promise<void> {
   await rm(fileFor(worker), { force: true }).catch(() => {});

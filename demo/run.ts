@@ -33,7 +33,7 @@ const model = await recordedModel("demo/replies.json", MODEL, send);
 
 const note = "Demo: the testers' words come from a recording. The browser, the replays and the checks are live.";
 if (!record) console.log(`${note}\n`);
-const args = ["--import", "tsx", "apps/daemon/src/qa.ts", url, "Find an event, buy tickets for two different events, use the promo code SPRING10, and check out.", "--about", "Stagedoor sells theatre and concert tickets.", "--persona", "newcomer,editor", "--model", "custom/recorded", "--port", "4557", ...(record ? [] : ["--note", note])];
+const args = ["--import", "tsx", "apps/daemon/src/qa.ts", url, "Find an event, buy tickets for two different events, use the promo code SPRING10, and check out.", "--about", "Stagedoor sells theatre and concert tickets.", "--persona", "newcomer,editor", "--model", "custom/recorded", ...(record ? [] : ["--note", note])];
 const code = await new Promise<number>((r) => spawn(process.execPath, args, { stdio: "inherit", env: { ...process.env, INTENT_MODEL_URL: `http://localhost:${MODEL}`, OPENAI_API_KEY: "" } }).on("close", (c) => r(c ?? 1)));
 model.stop();
 shop.close();
