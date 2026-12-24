@@ -8,6 +8,9 @@ type Row = { app: string; heldOut: boolean; page: string; tester: string; run: n
 
 // What the pages themselves say where they can, else the judge.
 const real = (f: Scored): string => (f.truth && f.truth !== "none" ? f.truth : (f.judged ?? "false"));
+// Stricter: when only several bugs together show it, the steps may simply not fit the clean page, so the judge
+// has to agree as well.
+const surely = (f: Scored) => real(f) !== "false" && (real(f) !== "several" || (f.judged ?? "false") !== "false");
 // Remarks of taste are left out. A report with evidence always counts, whatever it calls itself.
 const isBug = (f: Scored) => ["bug", "content"].includes(f.category ?? "bug") || hasEvidence(f.evidence);
 const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}% (${a}/${b})` : "-");
@@ -27,10 +30,12 @@ function line(name: string, rows: Row[][], keep: (f: Scored) => boolean): string
   const clean = teams.filter((t) => t.page === "none");
   const kept = buggy.flatMap((t) => t.kept);
   const right = kept.filter((f) => real(f) !== "false").length;
-  const found = buggy.map((t) => new Set(t.kept.map(real).filter((x) => /^[A-Z]\d$/.test(x))).size);
+  // Named by the pages where they single one out, else by the judge: the same yardstick for reports with and
+  // without evidence.
+  const found = buggy.map((t) => new Set(t.kept.map((f) => (real(f) === "several" ? f.judged : real(f)) ?? "").filter((x) => /^[A-Z]\d$/.test(x))).size);
   const total = buggy.map((t) => APPS.find((a) => a.name === t.app)!.bugs.length);
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-  return `| ${name} | ${pct(right, kept.length)} | ${pct(sum(found), sum(total))} | ${clean.length ? (clean.flatMap((t) => t.kept).length / clean.length).toFixed(2) : "-"} | ${Math.round(mean(buggy.map((_, i) => sum(rows.filter((r) => r[0].page === "all")[i].map((r) => r.input + r.proveInput)))) / 1000)}k |`;
+  return `| ${name} | ${pct(right, kept.length)} | ${pct(kept.filter(surely).length, kept.length)} | ${pct(sum(found), sum(total))} | ${clean.length ? (clean.flatMap((t) => t.kept).length / clean.length).toFixed(2) : "-"} | ${Math.round(mean(buggy.map((_, i) => sum(rows.filter((r) => r[0].page === "all")[i].map((r) => r.input + r.proveInput)))) / 1000)}k |`;
 }
 
 export function report(files: string[]): string {
@@ -49,7 +54,7 @@ export function report(files: string[]): string {
       ...(three.some((t) => t.length > 1) ? [line(`the same tester ${Math.max(...three.map((t) => t.length))} times: proven`, three, STAGES["+ reviewer agrees"])] : []),
       ...(rows.some((r) => r.tester === "editor") ? Object.entries(STAGES).map(([n, keep]) => line(`three personas: ${n}`, teamOf((r) => ["newcomer", "editor", "breaker"].includes(r.tester)), keep)) : []),
     ];
-    parts.push(`${held ? "Held-out products" : "Products used while building"} (${[...new Set(rows.map((r) => r.app))].join(", ")})\n\n| reports shown | right | bugs found | reports per bug-free page | input tokens |\n|---|---|---|---|---|\n${lines.join("\n")}`);
+    parts.push(`${held ? "Held-out products" : "Products used while building"} (${[...new Set(rows.map((r) => r.app))].join(", ")})\n\n| reports shown | right | right, strict | bugs found | reports per bug-free page | input tokens |\n|---|---|---|---|---|---|\n${lines.join("\n")}`);
   }
   // Where the pages and the judge both have an answer, do they agree?
   const both = all.flatMap((r) => r.findings).filter((f) => f.truth && f.truth !== "none" && f.truth !== "several");

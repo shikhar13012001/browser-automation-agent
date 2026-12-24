@@ -2,7 +2,7 @@
 
 AI testers for web products that have to prove every bug they report.
 
-Give it a URL and a journey. Several testers go through the product at once, each in its own browser. When one of them reports a bug, plain code repeats the steps twice in a clean browser and checks the evidence, a reviewer that never sees the tester's reasoning says whether it is really a defect, and what survives comes back with the shortest steps that show it, a screenshot, and a Playwright test that fails until it is fixed.
+Give it a URL and a journey. Several testers go through the product at once, each in its own browser. When one of them reports a bug, plain code repeats the steps twice in a clean browser and checks the evidence, a reviewer that never sees the tester's reasoning says whether it is really a defect, and what survives comes back with the steps that show it (shortened where that works), a screenshot, and a Playwright test that fails until it is fixed.
 
 ```bash
 npm ci
