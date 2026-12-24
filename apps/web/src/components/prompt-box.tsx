@@ -26,7 +26,7 @@ export function PromptBox({
   onSubmit: (prompt: string, options: RunOptions) => void;
   disabled?: boolean;
 }) {
-  const [prompt, setPrompt] = useState("Test ScheduRx as a doctor.");
+  const [prompt, setPrompt] = useState("");
   const [attachments, setAttachments] = useState<UploadedAttachment[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);

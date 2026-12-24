@@ -57,7 +57,7 @@ test("parseDate accepts ISO and month-name dates, never ambiguous slash dates", 
 });
 
 test("normalizeAction ignores the zero/empty defaults small models fill into every field", () => {
-  // The exact shape gpt-4o-mini sent on ScheduRx, which made every action try to open "".
+  // The exact shape gpt-4o-mini sent on a booking site, which made every action try to open "".
   const a = normalizeAction({ do: "click", id: 8, value: "", open: "", wait_ms: 20000, fill: 0, back: false });
   assert.deepEqual(a, { do: "click", id: 8, value: "" });
   assert.equal(normalizeAction({ do: "click", id: 0 }).id, undefined);
