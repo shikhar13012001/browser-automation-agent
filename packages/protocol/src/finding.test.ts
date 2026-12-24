@@ -17,6 +17,7 @@ test("a quote matches whole words and numbers, whatever the spacing", () => {
   assert.ok(!quoted("£45.50\nSubtotal", seen.text), "in that order");
   assert.equal(pieces('## Your basket / - Winter Choir / [76] textbox:number "Tickets" = "1" / - £9.00 / [77] button "Remove"'), "Your basket\nWinter Choir\nTickets\n£9.00\nRemove");
   assert.equal(pieces("- Winter Choir · £9.00"), "Winter Choir\n£9.00");
+  assert.equal(pieces("Night Trains · £120.00 ... Total ; £117.60"), "Night Trains\n£120.00\nTotal\n£117.60");
 });
 
 test("evidence is held against the page", () => {

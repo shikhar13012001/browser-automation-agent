@@ -86,7 +86,7 @@ export function quoted(quote: string, text: string): boolean {
 // a line, because controls stand between them on the real page.
 export function pieces(quote: string): string {
   return quote
-    .split(/\n|\s[/|·•]\s/)
+    .split(/\n|\s(?:[/|·•;]|\.{3}|…)\s/)
     .map((l) => l.trim().replace(/^(#+|-)\s+/, "").replace(/^\[\d+\]\s*[\w:-]+\s+"([^"]*)".*$/, "$1").trim())
     .filter((l) => /[\p{L}\p{N}]/u.test(l))
     .join("\n");

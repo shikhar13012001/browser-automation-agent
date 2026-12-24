@@ -43,7 +43,7 @@ const OPINION = new Set(["ux", "accessibility", "content", "performance"]);
 export async function fileReport(input: Finding & Evidence): Promise<string> {
   if (!on) return "Error: bug reports are only taken while testing a product.";
   const { shows, missing, field, holds, noEffect, ...rest } = input;
-  const evidence: Evidence = JSON.parse(JSON.stringify({ shows: shows?.trim() || undefined, missing: missing?.trim() || undefined, field: field?.trim() || undefined, holds, noEffect: noEffect || undefined }));
+  let evidence: Evidence = JSON.parse(JSON.stringify({ shows: shows?.trim() || undefined, missing: missing?.trim() || undefined, field: field?.trim() || undefined, holds, noEffect: noEffect || undefined }));
   const checkable = Object.keys(evidence).length > 0;
   if (!checkable && !OPINION.has(rest.category ?? "")) {
     return "Not filed: a bug needs evidence that can be checked on this page. Give shows (exact text that should not be there), missing (exact text that should be there), field and holds (a wrong value), or no_effect (the last click did nothing).";
@@ -56,6 +56,15 @@ export async function fileReport(input: Finding & Evidence): Promise<string> {
   let wrong = checkable ? contradiction(evidence, seen) : "";
   // A message that has faded since the action still counts: it was there when the action finished.
   if (wrong && evidence.shows && latest().page?.text) wrong = contradiction(evidence, { ...seen, text: `${seen.text}\n${latest().page!.text}` });
+  // The quote carries the report. Something extra that doesn't hold ("field: Booking fee", which is no field)
+  // is left out instead of sinking it.
+  if (wrong && evidence.shows) {
+    const quote = { shows: evidence.shows };
+    if (!contradiction(quote, seen)) {
+      wrong = "";
+      evidence = quote;
+    }
+  }
   // For a matter of taste the quote is a bonus: without it, it is still a remark.
   if (wrong && rest.category !== "content" && OPINION.has(rest.category ?? "")) return file(rest, seen);
   if (wrong) return `Not filed: ${wrong}.${evidence.shows ? ` The closest it says is:\n${closest(evidence.shows, seen.text)}\n` : " "}Quote what the page in front of you shows, or drop the report if you were mistaken.`;
