@@ -22,7 +22,7 @@ mkdirSync("bench/results", { recursive: true });
 process.env.INTENT_BROWSER_ISOLATE = "1";
 delete process.env.OPENAI_API_KEY;
 const host = await start(PORT);
-const door = createServer((req, res) => void relay(req, res, "bugs").catch((e) => res.writableEnded || res.writeHead(500).end(String(e)))).listen(PORT + 2);
+const door = createServer((req, res) => void relay(req, res, "bugs").catch((e) => res.writableEnded || res.writeHead(500).end(String(e)))).listen(PORT + 2, "127.0.0.1");
 meters.set("bugs", newMeter());
 
 const { setConfigLayer } = await import("../../apps/daemon/src/config.js");

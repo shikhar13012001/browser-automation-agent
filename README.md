@@ -9,7 +9,9 @@ npm ci
 npm run demo      # a shop with planted bugs, no API key needed
 ```
 
-<!-- shot -->
+![One entry of the report: a booking fee labelled 5% that is charged at 8%, with the steps, what a program checked, and a screenshot with the line outlined](docs/images/report.png)
+
+*From `npm run demo`, unedited.*
 
 ## Why
 

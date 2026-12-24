@@ -164,12 +164,13 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
       if (short.length < all && last) {
         // A step can matter without changing the page: "add to cart, and the cart still says 0" also
         // says 0 when nothing was added. If the short version no longer reads as a bug, keep the long one.
-        const r = o.review === false ? undefined : await review(o.model, f, short, last, o.about, unseen);
+        // The bug is proven either way, so a model that can't be reached here costs only the shorter steps.
+        const r = o.review === false ? undefined : await review(o.model, f, short, last, o.about, unseen).catch(() => null);
         if (r) {
           calls++;
           addUsage(usage, r.usage);
         }
-        if (!r || r.bug) steps = short;
+        if (r === undefined || r?.bug) steps = short;
       }
     }
     const shot = o.shotFile?.(n);

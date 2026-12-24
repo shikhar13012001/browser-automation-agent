@@ -24,7 +24,7 @@ export async function recordedModel(file: string, port: number, send?: (body: ob
   const server = createServer(async (req, res) => {
     let raw = "";
     for await (const c of req) raw += c;
-    const body = JSON.parse(raw) as { messages: Message[] };
+    const body = JSON.parse(raw) as { messages: Message[]; tools?: unknown[] };
     const key = keyOf(body.messages);
     if (send && !replies[key]) {
       const r = (await send(body)) as { choices: { message: Record<string, unknown> }[]; usage: unknown };
@@ -33,9 +33,11 @@ export async function recordedModel(file: string, port: number, send?: (body: ob
       writeFileSync(file, JSON.stringify(replies, null, 1) + "\n");
     }
     const reply = replies[key];
-    if (!reply) missing++;
+    // Only the testers' questions count. How far a bug is shortened depends on the machine's speed, and a
+    // review of steps nobody recorded a reply for just leaves the longer ones in the report.
+    if (!reply && body.tools?.length) missing++;
     res.writeHead(reply ? 200 : 400, { "content-type": "application/json" }).end(JSON.stringify(reply ? { choices: [{ message: reply.message }], usage: reply.usage } : { error: { message: "the recording has no reply for this question" } }));
   });
-  await new Promise<void>((r) => server.listen(port, r));
+  await new Promise<void>((r) => server.listen(port, "127.0.0.1", r));
   return { stop: () => server.close(), missing: () => missing };
 }

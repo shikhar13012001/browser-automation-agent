@@ -1,7 +1,7 @@
 // Tests a web product from the command line and proves what it finds.
 //   npm run qa -- https://staging.example.com "Sign up, create a project and invite a colleague"
 import { exec } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
@@ -50,8 +50,12 @@ if (!directProvider(providerID)?.key) {
 }
 
 const out = resolve(home, o.out);
-mkdirSync(join(out, "tests"), { recursive: true });
-mkdirSync(join(out, "screenshots"), { recursive: true });
+// A test left over from the last run would look like a bug of this one. Only files named the way this
+// program names them are removed, since --out can be any folder.
+for (const [folder, ours] of [["tests", /^\d+-[a-z0-9-]*\.spec\.ts$/], ["screenshots", /^\d+\.png$/]] as const) {
+  mkdirSync(join(out, folder), { recursive: true });
+  for (const f of readdirSync(join(out, folder))) if (ours.test(f)) rmSync(join(out, folder, f));
+}
 const chrome = await launchChrome(Number(o.port), o.show);
 let code = 0;
 try {

@@ -24,7 +24,11 @@ if (record) {
 const shop = createServer((req, res) => {
   const html = serve(new URL(req.url ?? "/", url).pathname);
   res.writeHead(html ? 200 : 404, { "content-type": "text/html; charset=utf-8" }).end(html);
-}).listen(SHOP);
+}).listen(SHOP, "127.0.0.1");
+shop.on("error", (e: NodeJS.ErrnoException) => {
+  console.error(e.code === "EADDRINUSE" ? `Port ${SHOP} is taken. Is the demo already running?` : e.message);
+  process.exit(2);
+});
 if (process.argv.includes("--shop")) {
   console.log(`The shop with its bugs: ${url}\nWithout them:           ${url.replace("/all/", "/none/")}`);
   await new Promise(() => {});

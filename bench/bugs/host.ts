@@ -8,7 +8,7 @@ export async function start(port: number): Promise<{ stop: () => void }> {
     const html = serve(new URL(req.url ?? "/", "http://x").pathname);
     res.writeHead(html ? 200 : 404, { "content-type": "text/html; charset=utf-8" }).end(html ?? "not found");
   });
-  await new Promise<void>((r) => server.listen(port, r));
+  await new Promise<void>((r) => server.listen(port, "127.0.0.1", r));
   const chrome = await launchChrome(port + 1);
   return { stop: () => (chrome.stop(), server.close()) };
 }

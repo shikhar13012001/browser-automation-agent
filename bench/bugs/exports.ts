@@ -32,7 +32,7 @@ if (process.argv[1].endsWith("exports.ts")) {
     createServer((req, res) => {
       const html = serve(new URL(req.url ?? "/", "http://x").pathname);
       res.writeHead(html ? 200 : 404, { "content-type": "text/html; charset=utf-8" }).end(html);
-    }).listen(Number(process.env.SERVE_ONLY));
+    }).listen(Number(process.env.SERVE_ONLY), "127.0.0.1");
   } else {
     // The runner blocks this process, so the pages are served from another one.
     const { spawn } = await import("node:child_process");

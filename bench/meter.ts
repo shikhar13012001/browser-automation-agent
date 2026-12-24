@@ -100,7 +100,7 @@ export async function relay(req: IncomingMessage, res: ServerResponse, run: stri
 export async function ask(body: object): Promise<Record<string, unknown>> {
   const server = (await import("node:http")).createServer((req, res) => void relay(req, res, "ask"));
   meters.set("ask", meters.get("ask") ?? newMeter());
-  await new Promise<void>((r) => server.listen(0, r));
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   try {
     const { port } = server.address() as { port: number };
     const r = await fetch(`http://localhost:${port}/`, { method: "POST", body: JSON.stringify(body), dispatcher: new Agent({ headersTimeout: 0, bodyTimeout: 0 }) } as RequestInit);
