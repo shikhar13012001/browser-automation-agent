@@ -70,7 +70,7 @@ export function normalizeKey(value: string | undefined): string | undefined {
   return v === "" ? undefined : v;
 }
 
-export type PlannedTask = { prompt: string; dedupeKey?: string };
+export type PlannedTask = { prompt: string; dedupeKey?: string; row: Row };
 
 // Turns rows into tasks. A row is skipped when its key repeats earlier in the file or when the key is
 // already in `existingKeys` (tasks created by earlier batches). Rows with an empty template value for
@@ -98,7 +98,7 @@ export function planBatch(
       continue;
     }
     if (key) seen.add(key);
-    tasks.push({ prompt: renderTemplate(template, row), dedupeKey: key });
+    tasks.push({ prompt: renderTemplate(template, row), dedupeKey: key, row });
   }
   return { tasks, duplicates, invalid };
 }

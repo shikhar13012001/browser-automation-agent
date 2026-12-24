@@ -82,6 +82,22 @@ export function ensureSchema(): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
       `;
+      // Saved flows (record and replay). A task has a recording of what it did, and, when it is a
+      // replay itself, the flow it ran, the values it ran with and the replay's report.
+      await sql`
+        CREATE TABLE IF NOT EXISTS flows (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          name TEXT NOT NULL UNIQUE,
+          definition JSONB NOT NULL,
+          source_task_id UUID,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `;
+      await sql`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS recording JSONB`;
+      await sql`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS flow_id UUID`;
+      await sql`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS vars JSONB`;
+      await sql`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS replay JSONB`;
       await sql`CREATE INDEX IF NOT EXISTS tasks_batch_id_idx ON tasks(batch_id)`;
       await sql`CREATE INDEX IF NOT EXISTS tasks_dedupe_key_idx ON tasks(dedupe_key)`;
       await sql`CREATE INDEX IF NOT EXISTS run_events_task_id_idx ON run_events(task_id)`;

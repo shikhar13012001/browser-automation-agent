@@ -4,6 +4,8 @@
 // severity and counting how many runs hit each one -- a bug five personas hit matters more than one.
 
 export type Finding = {
+  // Findings with an id only merge with the same id; without one, similar wording merges.
+  id?: string;
   severity?: string;
   category?: string;
   title?: string;
@@ -71,7 +73,7 @@ export function findingsOf(resultJson: unknown): Finding[] {
 }
 
 export function buildBatchReport(runs: RunForReport[], threshold = 0.6): BatchReport {
-  const groups: { key: Set<string>; issue: Issue }[] = [];
+  const groups: { id?: string; key: Set<string>; issue: Issue }[] = [];
   let findings = 0;
   for (const run of runs) {
     for (const f of run.findings) {
@@ -81,7 +83,7 @@ export function buildBatchReport(runs: RunForReport[], threshold = 0.6): BatchRe
       let best: { key: Set<string>; issue: Issue } | undefined;
       let bestScore = 0;
       for (const g of groups) {
-        const s = overlap(key, g.key);
+        const s = f.id || g.id ? Number(f.id === g.id) : overlap(key, g.key);
         if (s > bestScore) {
           best = g;
           bestScore = s;
@@ -101,6 +103,7 @@ export function buildBatchReport(runs: RunForReport[], threshold = 0.6): BatchRe
         for (const w of key) best.key.add(w);
       } else {
         groups.push({
+          id: f.id,
           key,
           issue: { title, severity: (f.severity ?? "minor").toLowerCase(), category: f.category ?? "bug", hits: 1, runs: [run.label], example: f, variants: [title] },
         });

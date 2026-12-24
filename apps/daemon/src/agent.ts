@@ -10,6 +10,7 @@ import { isRecoverableToolFailure, parseModelChain } from "./markers.js";
 import { setConfigLayer } from "./config.js";
 import { runDirect } from "./direct.js";
 import { closeBrowserTools } from "./tool-client.js";
+import "./recording.js"; // sets the environment the browser tool is started with
 
 // process.cwd() is NOT a reliable default here: `npm run start -w apps/daemon` (and similar
 // workspace-script invocations) sets it to apps/daemon, not the repo root, silently breaking
@@ -18,7 +19,7 @@ import { closeBrowserTools } from "./tool-client.js";
 // default is correct regardless of how or from where the process was started.
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const PROJECT_DIR = process.env.INTENT_AGENT_PROJECT_DIR ?? REPO_ROOT;
-const MODEL_CHAIN = parseModelChain(process.env.INTENT_AGENT_MODEL);
+export const MODEL_CHAIN = parseModelChain(process.env.INTENT_AGENT_MODEL);
 // A run is only cut off when it stops making progress: no browser tool call for STALL_MS. A long
 // application that keeps working is never killed for being long; MAX_RUN_MS is a last-resort cap.
 // (INTENT_AGENT_MODEL_TIMEOUT_MS is the old name for the stall limit, still honoured.)

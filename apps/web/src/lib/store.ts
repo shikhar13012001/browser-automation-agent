@@ -1,3 +1,4 @@
+import { mergeFlows, parseFlow, withStart, type Flow, type ReplayReport, type Vars } from "@intent-agent/protocol/flow";
 import { getSql, ensureSchema } from "./db";
 
 export type TaskStatus = "queued" | "running" | "completed" | "failed" | "needs_attention" | "awaiting_approval";
@@ -24,7 +25,15 @@ export type StoredTask = {
   requireApproval?: boolean;
   batchId?: string;
   dedupeKey?: string;
+  // Set when the task replays a saved flow.
+  flowId?: string;
+  vars?: Vars;
+  replay?: ReplayReport;
+  // How many steps this run recorded; the recording itself stays on the server.
+  recordedSteps?: number;
 };
+
+export type SavedFlow = { id: string; name: string; definition: Flow; sourceTaskId?: string; createdAt: string; updatedAt: string };
 
 export type NewTaskOptions = {
   continuesTaskId?: string;
@@ -34,6 +43,8 @@ export type NewTaskOptions = {
   requireApproval?: boolean;
   batchId?: string;
   dedupeKey?: string;
+  flowId?: string;
+  vars?: Vars;
 };
 
 export type Template = { id: string; name: string; prompt: string; createdAt: string };
@@ -88,6 +99,10 @@ function rowToTask(row: Row): StoredTask {
     requireApproval: (row.require_approval as boolean | null) ?? undefined,
     batchId: (row.batch_id as string | null) ?? undefined,
     dedupeKey: (row.dedupe_key as string | null) ?? undefined,
+    flowId: (row.flow_id as string | null) ?? undefined,
+    vars: (row.vars as Vars | null) ?? undefined,
+    replay: (row.replay as ReplayReport | null) ?? undefined,
+    recordedSteps: (row.recording as Flow | null)?.steps.length,
   };
 }
 
@@ -108,19 +123,23 @@ function rowToEvent(row: Row): RunEvent {
 export async function createTask(prompt: string, options: NewTaskOptions = {}): Promise<StoredTask> {
   await ensureSchema();
   const sql = getSql();
-  const { continuesTaskId, attachments, mode, outputSchema, requireApproval, batchId, dedupeKey } = options;
+  const { continuesTaskId, attachments, mode, outputSchema, requireApproval, batchId, dedupeKey, flowId, vars } = options;
 
   let parentSessionId: string | undefined;
+  let taskVars = vars;
   if (continuesTaskId) {
     const parent = await getTask(continuesTaskId);
     parentSessionId = parent?.sessionId;
+    // Approving a batch row continues it: the same row's values belong to the second half too.
+    taskVars ??= parent?.vars;
   }
 
   const rows = (await sql`
-    INSERT INTO tasks (id, prompt, status, session_id, continues_task_id, attachments, mode, output_schema, require_approval, batch_id, dedupe_key)
+    INSERT INTO tasks (id, prompt, status, session_id, continues_task_id, attachments, mode, output_schema, require_approval, batch_id, dedupe_key, flow_id, vars)
     VALUES (
       gen_random_uuid(), ${prompt}, 'queued', ${parentSessionId ?? null}, ${continuesTaskId ?? null}, ${attachments ?? null},
-      ${mode ?? null}, ${outputSchema ?? null}, ${requireApproval ?? null}, ${batchId ?? null}, ${dedupeKey ?? null}
+      ${mode ?? null}, ${outputSchema ?? null}, ${requireApproval ?? null}, ${batchId ?? null}, ${dedupeKey ?? null},
+      ${flowId ?? null}, ${taskVars ? JSON.stringify(taskVars) : null}::jsonb
     )
     RETURNING *
   `) as Row[];
@@ -141,13 +160,26 @@ export async function listTasks(): Promise<StoredTask[]> {
   return rows.map(rowToTask);
 }
 
-export async function updateTask(id: string, patch: Partial<StoredTask>): Promise<StoredTask | undefined> {
+async function getRecording(taskId: string): Promise<Flow | undefined> {
+  const sql = getSql();
+  const rows = (await sql`SELECT recording FROM tasks WHERE id = ${taskId}`) as Row[];
+  return (rows[0]?.recording as Flow | null) ?? undefined;
+}
+
+export async function updateTask(id: string, patch: Partial<StoredTask> & { recording?: Flow }): Promise<StoredTask | undefined> {
   await ensureSchema();
   const sql = getSql();
   const existing = await getTask(id);
   if (!existing) return undefined;
 
   const merged = { ...existing, ...patch };
+  // A task that was approved or resumed is the second half of one journey; saving it as a flow needs
+  // the first half as well. A replay's recording is already the whole (repaired) flow.
+  let recording = patch.recording;
+  if (recording && existing.continuesTaskId && !existing.flowId) {
+    const first = await getRecording(existing.continuesTaskId);
+    if (first) recording = mergeFlows(first, recording);
+  }
   const rows = (await sql`
     UPDATE tasks SET
       status = ${merged.status},
@@ -158,7 +190,9 @@ export async function updateTask(id: string, patch: Partial<StoredTask>): Promis
       input_tokens = ${merged.inputTokens ?? null},
       output_tokens = ${merged.outputTokens ?? null},
       cost = ${merged.cost ?? null},
-      result_json = ${merged.resultJson === undefined ? null : JSON.stringify(merged.resultJson)}::jsonb
+      result_json = ${merged.resultJson === undefined ? null : JSON.stringify(merged.resultJson)}::jsonb,
+      recording = COALESCE(${recording ? JSON.stringify(recording) : null}::jsonb, recording),
+      replay = ${merged.replay ? JSON.stringify(merged.replay) : null}::jsonb
     WHERE id = ${id}
     RETURNING *
   `) as Row[];
@@ -313,4 +347,72 @@ export async function listBatches(): Promise<Batch[]> {
       counts: perStatus,
     };
   });
+}
+
+function rowToFlow(row: Row): SavedFlow {
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    definition: row.definition as Flow,
+    sourceTaskId: (row.source_task_id as string | null) ?? undefined,
+    createdAt: new Date(row.created_at as string).toISOString(),
+    updatedAt: new Date(row.updated_at as string).toISOString(),
+  };
+}
+
+export async function listFlows(): Promise<SavedFlow[]> {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = (await sql`SELECT * FROM flows ORDER BY name ASC`) as Row[];
+  return rows.map(rowToFlow);
+}
+
+export async function getFlow(id: string): Promise<SavedFlow | undefined> {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = (await sql`SELECT * FROM flows WHERE id = ${id}`) as Row[];
+  return rows[0] ? rowToFlow(rows[0]) : undefined;
+}
+
+// Returns undefined when the name is taken: unlike a template, a flow is worth more than its last
+// save, so it is never overwritten by accident.
+export async function createFlow(name: string, taskId: string): Promise<SavedFlow | undefined> {
+  await ensureSchema();
+  const sql = getSql();
+  const recording = await getRecording(taskId);
+  if (!recording) throw new Error("This task has no recording");
+  const definition = withStart(parseFlow(recording));
+  const rows = (await sql`
+    INSERT INTO flows (name, definition, source_task_id) VALUES (${name}, ${JSON.stringify(definition)}::jsonb, ${taskId})
+    ON CONFLICT (name) DO NOTHING
+    RETURNING *
+  `) as Row[];
+  return rows[0] ? rowToFlow(rows[0]) : undefined;
+}
+
+export async function updateFlow(id: string, definition: Flow): Promise<SavedFlow | undefined> {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = (await sql`
+    UPDATE flows SET definition = ${JSON.stringify(definition)}::jsonb, updated_at = now() WHERE id = ${id} RETURNING *
+  `) as Row[];
+  return rows[0] ? rowToFlow(rows[0]) : undefined;
+}
+
+// Takes over the version a replay repaired. Edits made to the flow since that replay started would be
+// lost, so the caller is told instead.
+export async function acceptRepair(id: string, taskId: string): Promise<SavedFlow | "changed" | undefined> {
+  const [flow, task] = [await getFlow(id), await getTask(taskId)];
+  if (!flow || !task || task.flowId !== id) return undefined;
+  const recording = await getRecording(taskId);
+  if (!recording) return undefined;
+  if (flow.updatedAt > task.createdAt) return "changed";
+  return updateFlow(id, parseFlow(recording));
+}
+
+export async function deleteFlow(id: string): Promise<boolean> {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = (await sql`DELETE FROM flows WHERE id = ${id} RETURNING id`) as Row[];
+  return rows.length > 0;
 }

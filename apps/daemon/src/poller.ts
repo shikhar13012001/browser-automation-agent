@@ -1,8 +1,12 @@
 import { readFile } from "node:fs/promises";
-import { runTask, type RunEventKind, type Usage } from "./agent.js";
+import type { Flow, ReplayReport, ReplayResult, Vars } from "@intent-agent/protocol/flow";
+import { MODEL_CHAIN, runTask, type RunEventKind, type Usage } from "./agent.js";
 import { buildPrompt, extractApproval, extractAttention, extractJson, type TaskMode } from "./markers.js";
 import { findLatestScreenshot, sendAttentionEmail } from "./notify.js";
 import { ensureChrome } from "./chrome.js";
+import { clearRecording, readRecording, recordedFlow } from "./recording.js";
+import { replayFindings, runReplay, summarizeReplay, type RepairOutcome } from "./replay.js";
+import { browserTool, guardBrowser } from "./tool-client.js";
 
 const CLOUD_API_URL = process.env.CLOUD_API_URL ?? "http://localhost:3000";
 const DEVICE_ID = process.env.DEVICE_ID ?? "laptop-1";
@@ -21,6 +25,10 @@ type CloudTask = {
   mode?: TaskMode;
   outputSchema?: string;
   requireApproval?: boolean;
+  // Set on a replay: the saved flow to run and the values for its variables.
+  flowId?: string;
+  flow?: Flow;
+  vars?: Vars;
 };
 type TaskStatus = "completed" | "failed" | "needs_attention" | "awaiting_approval";
 
@@ -29,6 +37,9 @@ type ReportExtras = {
   model?: string;
   usage?: Usage;
   resultJson?: unknown;
+  // What the run did, as a flow that can be saved and replayed.
+  recording?: Flow;
+  replay?: ReplayReport;
 };
 
 async function reportResult(
@@ -123,8 +134,58 @@ async function claim(): Promise<CloudTask | undefined> {
   return (await res.json()) as CloudTask;
 }
 
+// Replays a saved flow. Repairs need a model that works in the same browser tool as the replay,
+// which is what the direct engine does; without one a step that can't be found is simply reported.
+async function runFlowTask(task: CloudTask, worker: string): Promise<void> {
+  const startedAt = Date.now();
+  const vars = task.vars ?? {};
+  const onEvent = (kind: RunEventKind, message: string) => postEvent(task.id, kind, message);
+  const models = process.env.OPENAI_API_KEY && process.env.INTENT_FLOW_REPAIR !== "0" ? MODEL_CHAIN.filter((m) => m.startsWith("openai/")) : [];
+
+  const repair = async (prompt: string): Promise<RepairOutcome> => {
+    const since = Date.now();
+    await guardBrowser(worker, true);
+    try {
+      const r = await runTask(prompt, undefined, onEvent, [], { models, engine: "direct", includeContext: false, worker });
+      return { output: r.output, usage: r.usage, model: r.model, recorded: await readRecording(worker, since) };
+    } finally {
+      await guardBrowser(worker, false);
+    }
+  };
+
+  let status: TaskStatus = "failed";
+  let output: string;
+  let extras: ReportExtras = {};
+  try {
+    if (!task.flow) throw new Error("The saved flow no longer exists");
+    const flow = task.flow;
+    await clearRecording(worker);
+    const { report, repaired, usage, model } = await runReplay(flow, vars, !!task.requireApproval, {
+      onEvent,
+      repair: models.length ? repair : undefined,
+      replay: async (args, onStep) => {
+        const out = await browserTool(worker).call("replay", args, onStep);
+        if (out.startsWith("Error:")) throw new Error(out.slice(7));
+        return JSON.parse(out) as ReplayResult;
+      },
+    });
+    status = report.status === "passed" ? "completed" : report.status === "paused" ? "awaiting_approval" : "failed";
+    output = summarizeReplay(report, flow.checks.length);
+    extras = { replay: report, usage, model, recording: repaired };
+    if (task.mode === "qa") extras.resultJson = replayFindings(flow, vars, report);
+    if (status !== "completed") extras.attentionScreenshotUrl = await uploadScreenshot(task.id, startedAt, worker);
+  } catch (err) {
+    output = err instanceof Error ? err.message : String(err);
+  }
+  await clearRecording(worker);
+  console.log(`[poller] replay ${task.id} ${status}: ${output}`);
+  await reportResult(task.id, status, output, undefined, extras).catch((err) => console.error(`[poller] replay ${task.id} finished but could not report the result`, err));
+  if (status === "failed") await sendAttentionEmail({ taskId: task.id, prompt: task.prompt, description: output, dashboardUrl: `${CLOUD_API_URL}/`, taskStartedAt: startedAt, kind: "Failed", worker });
+}
+
 // Runs one claimed task on the given worker (its own browser tab) and reports the outcome.
 async function runClaimed(task: CloudTask, worker: string): Promise<void> {
+  if (task.flowId) return runFlowTask(task, worker);
   console.log(
     `[poller] running task ${task.id}${worker ? ` on ${worker}` : ""}${task.sessionId ? ` (continuing session ${task.sessionId})` : ""}: ${task.prompt}`,
   );
@@ -134,6 +195,7 @@ async function runClaimed(task: CloudTask, worker: string): Promise<void> {
   let sessionId: string | undefined;
   let model: string;
   let usage: Usage;
+  await clearRecording(worker);
   try {
     const result = await runTask(
       buildPrompt(task.prompt, {
@@ -165,7 +227,9 @@ async function runClaimed(task: CloudTask, worker: string): Promise<void> {
   const approvalDescription = attentionDescription ? undefined : extractApproval(output);
   const wantsJson = task.mode === "qa" || Boolean(task.outputSchema?.trim());
   const resultJson = wantsJson ? extractJson(output) : undefined;
-  const base: ReportExtras = { model, usage, ...(resultJson !== undefined ? { resultJson } : {}) };
+  const recording = await recordedFlow(worker, task.vars);
+  await clearRecording(worker); // it holds what was typed into forms
+  const base: ReportExtras = { model, usage, ...(resultJson !== undefined ? { resultJson } : {}), ...(recording ? { recording } : {}) };
 
   try {
     if (approvalDescription) {

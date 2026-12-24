@@ -17,6 +17,8 @@ export type Item = {
   lines?: number;
   chrome?: boolean;
   group?: string;
+  // Text of the row or card it sits in; only set when another element has the same kind and label.
+  near?: string;
   options?: string[];
   optionsMore?: number;
   inputType?: string;
@@ -232,6 +234,22 @@ export function bestOptionIndex(options: { label: string; value?: string }[], wa
     }
   });
   return bestScore > 0 ? best : -1;
+}
+
+// For replaying a saved flow, where a near miss is a finding ("6+ years" is gone from the list) and
+// must not be papered over with "1-2 years". Accepts the exact label or value, the same time, or the
+// only option that contains all of the wanted text.
+export function strictOptionIndex(options: { label: string; value?: string }[], wanted: string): number {
+  const w = norm(wanted);
+  if (!w) return -1;
+  const exact = options.findIndex((o) => norm(o.label) === w);
+  if (exact >= 0) return exact;
+  const value = options.findIndex((o) => norm(o.value ?? "") === w);
+  if (value >= 0) return value;
+  const t = timeOf(wanted);
+  if (t !== undefined) return options.findIndex((o) => timeOf(o.label) === t);
+  const holding = options.map((o, i) => (norm(o.label).includes(w) ? i : -1)).filter((i) => i >= 0);
+  return holding.length === 1 ? holding[0] : -1;
 }
 
 const ITEM_LINE = /^\s*\[(\d+)\] /;

@@ -1,8 +1,12 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { act, VERBS } from "./actions.js";
-import { closeTab, getPage, listTabs, openUrl, readState, saveScreenshot, switchTab, takeNotes } from "./browser.js";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { parseFlow, type RecordEntry } from "@intent-agent/protocol/flow";
+import { act, setGuard, VERBS } from "./actions.js";
+import { closeTab, getPage, listTabs, openUrl, pageFacts, readState, saveScreenshot, switchTab, takeNotes, takeSeenDialogs } from "./browser.js";
+import { recording, recordOpen, recordPage, recordUnsupported, setRecorder } from "./recorder.js";
+import { replayFlow } from "./replay.js";
 import { look } from "./vision.js";
 import { diffState } from "./format.js";
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
@@ -50,6 +54,26 @@ function recordActivity(tool: string, summary: string): void {
     .catch(() => {});
 }
 
+// The daemon turns this file into a flow after a successful run (apps/daemon/src/recording.ts). Off
+// unless asked for: it holds what was typed into forms.
+if (process.env.INTENT_BROWSER_RECORD === "1") {
+  const file = workerFile("recording.jsonl");
+  setRecorder((e: RecordEntry) => {
+    try {
+      mkdirSync(dirname(file), { recursive: true });
+      appendFileSync(file, JSON.stringify(e) + "\n", { mode: 0o600 });
+    } catch {
+      // recording is a bonus; it must never break the run
+    }
+  });
+}
+
+async function notePage(): Promise<void> {
+  if (!recording()) return;
+  const { url, heading, text, errors } = await pageFacts();
+  recordPage({ url, heading, text, errors, dialogs: takeSeenDialogs() });
+}
+
 function summarize(actions: Record<string, unknown>[]): string {
   return actions.map((a) => `${a.do}${a.id !== undefined ? ` [${a.id}]` : ""}${a.value !== undefined && a.do !== "fill" ? ` ${String(a.value).slice(0, 30)}` : ""}`).join(", ");
 }
@@ -92,7 +116,9 @@ server.registerTool(
       recordActivity("open", `Opening ${url}`);
       try {
         await openUrl(url);
+        recordOpen(url);
         await saveScreenshot(await getPage());
+        await notePage();
         return await withState("");
       } catch (e) {
         return fail(e);
@@ -156,6 +182,7 @@ server.registerTool(
           );
         }
         const report = await act(actions as Record<string, unknown>[]);
+        await notePage();
         return await withState(report, { diff: true });
       } catch (e) {
         return fail(e);
@@ -175,6 +202,7 @@ server.registerTool(
         if (close !== undefined) await closeTab(close - 1);
         if (sw !== undefined) {
           await switchTab(sw - 1);
+          if (recording()) recordUnsupported("tab", "it switched to another open tab", (await getPage()).url());
           return await withState(`switched to tab ${sw}`);
         }
         const { pages, index } = await listTabs();
@@ -204,6 +232,41 @@ server.registerTool(
       }
     }),
 );
+
+// For the daemon only, never offered to a model: the daemon filters these names out of the tool list,
+// and other MCP clients don't set the variable.
+if (process.env.INTENT_BROWSER_CONTROL === "1") {
+  server.registerTool(
+    "replay",
+    {
+      description: "Replay a saved flow without a model. Returns a ReplayResult as JSON.",
+      inputSchema: { flow: z.unknown(), vars: z.record(z.string(), z.string()), from: z.number().int().optional(), pauseAtGate: z.boolean().optional() },
+    },
+    ({ flow, vars, from, pauseAtGate }, extra) =>
+      serial(async () => {
+        recordActivity("replay", "Replaying a saved flow");
+        try {
+          const parsed = parseFlow(flow);
+          const token = extra._meta?.progressToken;
+          const onStep = (n: number, message: string) => {
+            if (token !== undefined) void extra.sendNotification({ method: "notifications/progress", params: { progressToken: token, progress: n, total: parsed.steps.length, message } }).catch(() => {});
+          };
+          return text(JSON.stringify(await replayFlow(parsed, vars, { from, pauseAtGate, onStep })));
+        } catch (e) {
+          return fail(e);
+        }
+      }),
+  );
+  server.registerTool(
+    "guard",
+    { description: "Refuse irreversible clicks until turned off.", inputSchema: { on: z.boolean() } },
+    ({ on }) =>
+      serial(async () => {
+        setGuard(on);
+        return text("ok");
+      }),
+  );
+}
 
 await server.connect(new StdioServerTransport());
 // When the OpenCode server that spawned us dies, stdin closes. Exit instead of lingering: on Windows

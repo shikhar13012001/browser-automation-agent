@@ -20,7 +20,7 @@ const baseFrame = new Map<number, Frame>();
 const baseGen = new Map<number, string>();
 let nextBase = FRAME_STRIDE;
 
-type ItemKey = { kind: string; label: string; section: string };
+export type ItemKey = { kind: string; label: string; section: string; group?: string; near?: string; inputType?: string; disabled?: boolean };
 const lastItems = new Map<number, ItemKey>();
 let lastDialogs = "";
 
@@ -67,6 +67,25 @@ async function toFront(page: Page): Promise<void> {
 
 const watched = new WeakSet<Page>();
 
+// Dialogs are accepted, except during a replay: there a dialog the recording didn't have ("Delete
+// 412 customers?") is dismissed and reported, never agreed to.
+let dialogAllowed: (message: string) => boolean = () => true;
+const refusedDialogs: string[] = [];
+const seenDialogs: string[] = [];
+
+export function setDialogPolicy(allowed?: (message: string) => boolean): void {
+  dialogAllowed = allowed ?? (() => true);
+  refusedDialogs.length = 0;
+}
+
+export function takeRefusedDialogs(): string[] {
+  return refusedDialogs.splice(0, refusedDialogs.length);
+}
+
+export function takeSeenDialogs(): string[] {
+  return seenDialogs.splice(0, seenDialogs.length);
+}
+
 // Chrome stops rendering a window that other apps cover, and the user being away usually means
 // exactly that. A hidden page never runs requestAnimationFrame/IntersectionObserver callbacks and
 // gets its timers throttled, so puppeteer's click() (which waits on an IntersectionObserver) hung
@@ -106,6 +125,13 @@ function watchPage(page: Page): Promise<void> {
   watched.add(page);
   const rendering = keepRendering(page);
   page.on("dialog", (d) => {
+    seenDialogs.push(d.message());
+    if (d.type() !== "beforeunload" && !dialogAllowed(d.message())) {
+      refusedDialogs.push(d.message());
+      notes.push(`Browser ${d.type()} dialog said ${JSON.stringify(d.message())} -- dismissed it.`);
+      void d.dismiss().catch(() => {});
+      return;
+    }
     notes.push(`Browser ${d.type()} dialog said ${JSON.stringify(d.message())} -- accepted it.`);
     void d.accept().catch(() => {});
   });
@@ -383,9 +409,67 @@ export async function readState(opts: { all?: boolean; text?: boolean } = {}): P
   if (!frames.length) return "(could not read the page -- it may be mid-navigation; try state again)";
   lastItems.clear();
   lastDialogs = frames.flatMap((f) => f.dialogs).join("|");
-  for (const f of frames) for (const it of f.items) lastItems.set(it.id, { kind: it.kind, label: it.label, section: it.section ?? "" });
+  for (const f of frames) for (const it of f.items) {
+    lastItems.set(it.id, { kind: it.kind, label: it.label, section: it.section ?? "", group: it.group, near: it.near, inputType: it.inputType, disabled: it.disabled });
+  }
   const { pages, index } = await listTabs();
   return formatState(frames, { tabIndex: index, tabCount: pages.length });
+}
+
+export type PageFacts = { url: string; signature: string; errors: string[]; heading: string; text: string };
+
+// A quick look at the page for recording and replaying: a signature that differs when anything a
+// person could see changed, the error messages on show, and what the page says. The same function
+// serves both, so what counted as a change or an error while recording counts the same on replay.
+const FACTS_SRC = String.raw`(function () {
+  function vis(el) { var r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (typeof el.checkVisibility !== "function" || el.checkVisibility()); }
+  function txt(el) { return (el.innerText || "").replace(/\s+/g, " ").trim(); }
+  var errors = [];
+  document.querySelectorAll("[role=alert],[aria-live=assertive]").forEach(function (el) { var t = vis(el) ? txt(el).slice(0, 160) : ""; if (t && errors.indexOf(t) < 0 && errors.length < 10) errors.push(t); });
+  document.querySelectorAll("[aria-invalid=true]").forEach(function (el) {
+    ((el.getAttribute("aria-errormessage") || "") + " " + (el.getAttribute("aria-describedby") || "")).trim().split(/\s+/).forEach(function (id) {
+      var n = id && document.getElementById(id), t = n && vis(n) ? txt(n).slice(0, 160) : "";
+      if (t && errors.indexOf(t) < 0 && errors.length < 10) errors.push(t);
+    });
+  });
+  var state = [];
+  document.querySelectorAll("input,select,textarea").forEach(function (el) { state.push(el.type === "password" ? el.value.length : el.value, el.checked ? 1 : 0, el.disabled ? 1 : 0); });
+  document.querySelectorAll("[aria-expanded],[aria-pressed],[aria-selected],[aria-checked],[data-state],dialog").forEach(function (el) {
+    state.push(["aria-expanded", "aria-pressed", "aria-selected", "aria-checked", "data-state", "open"].map(function (a) { return el.getAttribute(a) || ""; }).join(""));
+  });
+  var body = document.body ? document.body.innerText : "";
+  var all = location.href + "|" + document.querySelectorAll("*").length + "|" + body + "|" + state.join(",");
+  var h = 5381; for (var i = 0; i < all.length; i++) h = ((h * 33) ^ all.charCodeAt(i)) >>> 0;
+  var head = Array.prototype.find.call(document.querySelectorAll("h1,h2,[role=heading]"), function (el) { return vis(el) && txt(el); });
+  return { signature: h.toString(36) + all.length, errors: errors, heading: head ? txt(head).slice(0, 160) : "", text: body.replace(/[^\S\n]+/g, " ").slice(0, 20000) };
+})()`;
+
+export async function pageFacts(): Promise<PageFacts> {
+  const page = await getPage();
+  const main = page.mainFrame();
+  const frames = page.frames().filter((f) => f === main || !(f.detached || !f.url() || f.url() === "about:blank"));
+  const read = await Promise.all(
+    frames.map((f) =>
+      Promise.race([
+        (f.evaluate(FACTS_SRC) as Promise<Omit<PageFacts, "url">>).catch(() => undefined),
+        // A hung ad frame must not hold this up; the main frame gets longer.
+        new Promise<undefined>((r) => setTimeout(() => r(undefined), f === main ? 5000 : 400)),
+      ]),
+    ),
+  );
+  const got = read.filter((x) => x !== undefined);
+  return {
+    url: page.url(),
+    signature: [page.url(), targetId(page) ?? "", ...got.map((g) => g.signature)].join("|"),
+    errors: [...new Set(got.flatMap((g) => g.errors))],
+    heading: read[frames.indexOf(main)]?.heading ?? "",
+    text: got.map((g) => g.text).join("\n"),
+  };
+}
+
+// The latest screenshot is written in the background; a run that is about to report waits for it.
+export async function flushScreenshot(): Promise<void> {
+  for (let waited = 0; shotRunning && waited < 4000; waited += 50) await new Promise((r) => setTimeout(r, 50));
 }
 
 // Resolves an id from the latest state to a live element, refusing ids from an earlier document so

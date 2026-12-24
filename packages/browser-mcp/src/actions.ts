@@ -2,8 +2,10 @@ import { existsSync, realpathSync, statSync } from "node:fs";
 import { delimiter, dirname, isAbsolute, join, resolve as resolvePath, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ElementHandle, Frame, Page } from "puppeteer-core";
-import { findSameItem, getPage, itemKey, openUrl, readState, resolve, saveScreenshot, settle, snapshot, withNavigation } from "./browser.js";
-import { bestOptionIndex } from "./format.js";
+import { isIrreversible } from "@intent-agent/protocol/flow";
+import { findSameItem, getPage, itemKey, openUrl, pageFacts, readState, resolve, saveScreenshot, settle, snapshot, withNavigation, type ItemKey } from "./browser.js";
+import { bestOptionIndex, strictOptionIndex } from "./format.js";
+import { recordAction, recording } from "./recorder.js";
 import { FIND_TEXT_SRC } from "./find-text-src.js";
 import { DATEPICKER_SRC } from "./datepicker-src.js";
 
@@ -91,11 +93,29 @@ const ALLOWED_DIRS = (process.env.INTENT_BROWSER_ALLOWED_DIRS ?? REPO_ROOT)
   .filter(Boolean)
   .map((d) => resolvePath(d));
 
-class StopBatch extends Error {}
+export class StopBatch extends Error {}
 
 // Raised only before anything was sent to the page (element stale/gone, or covered), so retrying is
 // safe. A failure after a click was delivered is never retried -- that could submit twice.
-class RetryableError extends StopBatch {}
+export class RetryableError extends StopBatch {}
+
+// While a model repairs one step of a saved flow it may only find its way back to that step. Anything
+// irreversible is refused here, in code, rather than left to the prompt.
+let guarded = false;
+export function setGuard(on: boolean): void {
+  guarded = on;
+}
+
+function checkGuard(a: Action, key: ItemKey | undefined): void {
+  if (!guarded) return;
+  const refuse =
+    a.do === "click_at" ? "clicks at coordinates"
+    : a.do === "press" && /enter/i.test(a.value || "Enter") ? "pressing Enter, which can submit a form,"
+    : a.do === "click" && isIrreversible(key?.kind, key?.label) ? `clicking ${JSON.stringify(key?.label)}`
+    : a.do === "click_text" && isIrreversible(undefined, a.value) ? `clicking ${JSON.stringify(a.value)}`
+    : "";
+  if (refuse) throw new StopBatch(`${refuse} is not allowed while repairing a saved flow`);
+}
 
 function describe(a: Action): string {
   return JSON.stringify(a);
@@ -373,14 +393,14 @@ async function doFillDate(page: Page, handle: ElementHandle<Element>, id: number
   throw new Error(`[${id}]: could not reach ${target.y}-${target.m + 1} in the calendar (stuck at ${shown})`);
 }
 
-async function doFill(page: Page, id: number, value: string): Promise<string> {
+async function doFill(page: Page, id: number, value: string, strict = false): Promise<string> {
   const { handle, frame } = await resolve(id);
   const i = await info(handle);
   const date = parseDate(value);
   if (date && i.tag === "input" && (await handle.evaluate((el) => (el as HTMLInputElement).readOnly))) {
     return doFillDate(page, handle, id, frame, date);
   }
-  if (i.tag === "select") return doSelect(page, id, value);
+  if (i.tag === "select") return doSelect(page, id, value, false, strict);
   if (await handle.evaluate((el, sel) => !!el.closest(sel), EDITOR_SEL)) return doFillCode(page, handle, id, value);
   // Autocomplete fields (city, school, company pickers) usually only accept a value chosen from
   // their suggestions: text that is merely typed fails validation with the field looking filled.
@@ -423,19 +443,21 @@ async function visibleOptions(frame: Frame): Promise<ElementHandle<Element>[]> {
 
 // fromFill: called for fill on an autocomplete input. The text is typed either way; a matching
 // suggestion is picked if one shows up, and the typed text is simply kept if none does.
-async function doSelect(page: Page, id: number, value: string, fromFill = false): Promise<string> {
+// strict (replays): a value that isn't clearly one of the options is an error, never the closest one.
+async function doSelect(page: Page, id: number, value: string, fromFill = false, strict = false): Promise<string> {
+  const best = strict ? strictOptionIndex : bestOptionIndex;
   const { handle, frame } = await resolve(id);
   const i = await info(handle);
   if (i.tag === "select") {
     const readOptions = () =>
       handle.evaluate((el) => Array.from((el as HTMLSelectElement).options).map((o) => ({ label: o.text.trim(), value: o.value })));
     let options = await readOptions();
-    let idx = bestOptionIndex(options, value);
+    let idx = best(options, value);
     // Options often load after a field this one depends on changes (time slots after a date): wait.
     for (let waited = 0; idx < 0 && waited < 6000; waited += 300) {
       await new Promise((r) => setTimeout(r, 300));
       options = await readOptions();
-      idx = bestOptionIndex(options, value);
+      idx = best(options, value);
     }
     if (idx < 0) {
       throw new Error(
@@ -457,7 +479,7 @@ async function doSelect(page: Page, id: number, value: string, fromFill = false)
   // search box a loosely matching suggestion would run a different search, so it only takes the
   // suggestion that is exactly what was typed, or the single one that starts with it.
   const pick = (labels: string[]): number => {
-    if (!fromFill) return bestOptionIndex(labels.map((t) => ({ label: t })), value);
+    if (!fromFill) return best(labels.map((t) => ({ label: t })), value);
     const want = value.trim().toLowerCase();
     const low = labels.map((t) => t.trim().toLowerCase());
     const exact = low.indexOf(want);
@@ -540,17 +562,22 @@ async function doUpload(id: number, path: string): Promise<string> {
   return `uploaded ${names} to [${id}]`;
 }
 
-const STALE = /no longer on the page|from before the page changed|from a page that is gone/;
+export const STALE = /no longer on the page|from before the page changed|from a page that is gone/;
 
 // If an element went stale, disappeared or was briefly covered (e.g. a loading overlay), re-read the
 // page once; if exactly one element with the same kind and label is there, retry on it. If the page
 // didn't change, the original error stands and the model handles it as usual.
+// The element the last action ran on, for the recorder: ids are gone by the time it is written down.
+let actedOn: ItemKey | undefined;
+
 async function runWithRetry(page: Page, a: Action): Promise<string> {
   if (a.label !== undefined && a.id === undefined) {
     const id = await idForLabel(a);
     const r = await runWithRetry(page, { ...a, id, label: undefined });
     return `${r} (${JSON.stringify(a.label)})`;
   }
+  actedOn = a.id !== undefined ? itemKey(a.id) : undefined;
+  checkGuard(a, actedOn);
   try {
     return await runOne(page, a);
   } catch (err) {
@@ -567,7 +594,7 @@ async function runWithRetry(page: Page, a: Action): Promise<string> {
   }
 }
 
-async function runOne(page: Page, a: Action): Promise<string> {
+export async function runOne(page: Page, a: Action, strict = false): Promise<string> {
   switch (a.do) {
     case "open":
       await openUrl(needValue(a));
@@ -576,9 +603,9 @@ async function runOne(page: Page, a: Action): Promise<string> {
       await withNavigation(page, () => page.goBack({ waitUntil: "domcontentloaded", timeout: 30_000 }));
       throw new StopBatch("went back");
     case "fill":
-      return doFill(page, needId(a), a.value ?? "");
+      return doFill(page, needId(a), a.value ?? "", strict);
     case "select":
-      return doSelect(page, needId(a), needValue(a));
+      return doSelect(page, needId(a), needValue(a), false, strict);
     case "check":
     case "uncheck":
       return doCheck(page, needId(a), a.do === "check");
@@ -743,7 +770,7 @@ async function planInvalidated(before: ReturnType<typeof snapshot>, rest: Action
   return "";
 }
 
-const DEPENDENT = (a: Action) => a.do === "click" || a.do === "press";
+export const DEPENDENT = (a: Action) => a.do === "click" || a.do === "press";
 
 export async function act(rawActions: Record<string, unknown>[]): Promise<string> {
   let page = await getPage();
@@ -760,14 +787,27 @@ export async function act(rawActions: Record<string, unknown>[]): Promise<string
   const before = snapshot();
   for (let n = 0; n < actions.length; n++) {
     const a = actions[n];
+    const at = page.url();
+    const noting = recording();
+    const clicky = DEPENDENT(a) || a.do === "click_text" || a.do === "click_at";
+    let settled = false;
     try {
+      const facts = noting && clicky ? await pageFacts() : undefined;
       const result = await runWithRetry(page, a);
       lines.push("ok  " + result);
+      if (noting) {
+        const key = actedOn;
+        if (facts) {
+          page = await settle(page);
+          settled = true;
+        }
+        recordAction(a, key, result, at, !!facts && (await pageFacts()).signature !== facts.signature);
+      }
       // Only clicks/keys (and custom dropdowns, which are clicks) can re-render or navigate; fills,
       // native selects, checks and uploads apply synchronously, so waiting after them is pure cost.
       const customSelect = a.do === "select" && !result.includes("native");
       if ((DEPENDENT(a) || customSelect) && n < actions.length - 1) {
-        page = await settle(page);
+        if (!settled) page = await settle(page);
         const changed = await planInvalidated(before, actions.slice(n + 1));
         if (changed) {
           lines.push(`--  ${changed} after ${describe(a)}; skipped the remaining ${actions.length - n - 1} -- re-plan with the ids below`);
@@ -781,7 +821,9 @@ export async function act(rawActions: Record<string, unknown>[]): Promise<string
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       if (err instanceof StopBatch) {
-        lines.push((msg.startsWith("opened") || msg.startsWith("went") ? "ok  " : "ERR ") + msg);
+        const moved = msg.startsWith("opened") || msg.startsWith("went");
+        if (moved) recordAction(a, undefined, msg, at, false);
+        lines.push((moved ? "ok  " : "ERR ") + msg);
         if (n < actions.length - 1) lines.push(`--  skipped the remaining ${actions.length - n - 1}`);
         break;
       }

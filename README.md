@@ -29,6 +29,7 @@ The animation above is a screen recording, shown at 3x speed, of the agent runni
 | **Approval gate** | Tick "Ask before the final submit" and the agent does all the preparation, stops one step before the irreversible action, and waits. Approve or reject from the dashboard and it resumes in the same session. |
 | **QA mode** | Point the agent at a product you are allowed to test and it reports findings as structured data (severity, category, URL, repro steps, expected vs actual). |
 | **Batch runs from a spreadsheet** | Upload a .csv or .xlsx and a `{{column}}` instruction: one task is queued per row. Rows that repeat an earlier key are skipped. |
+| **Record and replay** | Save a finished run as a flow and run it again without a model: same steps, new values, a few seconds and no tokens. If the page has changed, a model redoes only the step that broke and you review the change. See [Record and replay](#record-and-replay). |
 | **Task templates** | Save a prompt once and reuse it from a dropdown. |
 | **Structured output** | Describe the JSON you want back and get it parsed and stored with the task. |
 | **Cost and model per run** | Every run records the model used and its fresh, cached and output tokens and dollar cost, summed across all steps. |
@@ -67,7 +68,7 @@ Reach for something else when:
 - A site offers an official API. An API is more reliable than driving a page.
 - The action is irreversible and you have not reviewed it. The agent is designed to stop short, but you should still read what it did.
 - Several people need separate accounts and permissions. Access is a single shared secret.
-- You need repeatable regression testing. Exploratory runs are not deterministic, so keep a scripted end-to-end suite for release gates and use this to find what the scripts do not cover.
+- You need a release gate in CI. Exploratory runs are not deterministic, and saved flows replay the same way each time but run from the dashboard on your own machine, so keep a scripted end-to-end suite for that.
 - The site's terms forbid automation. Check them before pointing the agent at it.
 
 ## How it works
@@ -146,6 +147,27 @@ When an action doesn't work, the agent prompt tells the model to climb this ladd
 4. **`NEEDS_ATTENTION`**: stop and ask the user.
 
 `look` exists because OpenCode drops image tool results in this environment. The tool therefore makes the vision call itself (OpenAI Responses API, `gpt-6-luna` by default) and returns text plus coordinates in CSS pixels.
+
+## Record and replay
+
+The model is only needed to work out a journey once. After that it can be replayed as plain steps.
+
+1. **Record.** Run a task as usual. When it completes, name it and press **Save as a flow**. Nothing extra is recorded by hand. If the task came from a spreadsheet row, the row's values become variables (`{{email}}`); otherwise type `{{name}}` into a step yourself.
+2. **Review.** **Steps** shows every action and the checks for the end of the run. Look it over once: if the model picked the wrong option while recording, the replay will pick it too.
+3. **Replay.** Run it with new values, or pick it in the batch panel to run it for every row of a spreadsheet.
+
+On the local fixture a 23-step application replays in 4–5s with no tokens. The 8 personas in `bench/qa/personas.csv` take about 25s with 4 workers, and find 5 of the 8 bugs planted in the fixture's buggy copy. Replay only notices what the flow does and checks: the other three (a dead privacy link, a field cleared by Back, a misleading error text) need a QA-mode run with a model.
+
+How a replay decides:
+
+- **Elements are found by kind and label**, then by question, table row and section. Two matches, or none, is a failure. It never takes the closest one.
+- **Options must match.** If "6+ years" is no longer in the list, that is the result, not "5 years".
+- **The site is at fault** when a click that used to do something does nothing, a new error message appears, a field changes what was typed, a browser dialog appears that wasn't there when recording (it is answered "no"), or a final check fails. These are reported and never worked around. In QA mode they become findings.
+- **A missing element can be repaired.** The page may just have been redesigned, so a model is asked to do that one step, and the replay carries on by itself. The dashboard shows what changed, and the flow is only updated when you accept it. This needs `OPENAI_API_KEY`; without it the step is reported as failed.
+- **Final steps are marked.** Buttons such as Submit, Pay or Delete are marked "Final step" (you can change this). With "Ask before the final submit", the replay stops there and waits. Approving runs the flow again from the start, through to the end. A model never repairs a final step, and during a repair the browser tool refuses to press such buttons.
+- **Passwords are not saved.** The step holds `{{secret:name}}`, which is read from `INTENT_SECRET_NAME` in the daemon's `.env`. Everything else that was typed is saved with the flow in your database, so don't record card numbers or one-time codes.
+
+A step done by screen coordinates (`click_at`) or by switching tabs by hand can't be replayed. It is marked in the step list.
 
 ## Benchmarks
 
@@ -265,8 +287,8 @@ Emails need the `SMTP_*` variables. Without them, the events are only logged.
 | --- | --- |
 | `apps/web` | Next.js dashboard, task/batch/template APIs, authentication proxy, and upload endpoint |
 | `apps/daemon` | Task poller, OpenCode session runner with watchdog and model fallback, Chrome auto-start, event reporting, email alerts |
-| `packages/browser-mcp` | The intent-browser MCP server: semantic tree extraction, actions, vision fallback |
-| `packages/protocol` | Shared task request/result types |
+| `packages/browser-mcp` | The intent-browser MCP server: semantic tree extraction, actions, vision fallback, recording and replaying flows |
+| `packages/protocol` | Shared task types and the saved-flow format |
 | `bench` | Practice job site and widget-zoo fixtures, benchmark matrix, deterministic and agent robustness tests |
 | `context` | Private Markdown context loaded into new agent sessions; ignored by Git except for its guide |
 | `scripts/start-debug-chrome.ps1` | Starts Chrome with remote debugging on port `9222` using a copied profile |
@@ -322,6 +344,10 @@ Copy `apps/daemon/.env.example` to `apps/daemon/.env` (git-ignored); the daemon 
 | `INTENT_AGENT_STALL_MS` | `180000` | Abort a run after this long with no browser activity |
 | `INTENT_AGENT_MAX_RUN_MS` | `1500000` | Hard cap for one run |
 | `INTENT_AGENT_CONCURRENCY` | `1` | Tasks run at once, each in its own tab (see [Parallel workers](#parallel-workers)) |
+| `INTENT_AGENT_RECORD` | on | `0` stops recording runs, so they can't be saved as flows |
+| `INTENT_FLOW_REPAIR` | on | `0` reports a step whose element is missing instead of asking a model to redo it |
+| `INTENT_FLOW_FIND_MS` | `8000` | How long a replay waits for an element or a final check |
+| `INTENT_SECRET_<NAME>` | – | Value for `{{secret:name}}` in a saved flow |
 | `INTENT_AGENT_ENGINE` | unset | `opencode` forces every model through OpenCode; by default OpenAI models use the direct engine |
 | `INTENT_AGENT_STEP_TIMEOUT_MS` | `120000` | Direct engine: time limit for one model request (retried twice) |
 | `INTENT_AGENT_PRICES` | built-in table | Direct engine: JSON of `{"model":[input, cached, output]}` USD per 1M tokens, for cost reporting |
@@ -412,6 +438,7 @@ From the repository root:
 
 ```powershell
 npm test -w @intent-agent/browser-mcp        # state formatting, option matching, action parsing, upload sandbox
+npm test -w @intent-agent/protocol           # flows: variables, checks, validation
 npm test -w apps/daemon                      # marker parsing, prompt building, model fallback chain
 node --import tsx --test apps/web/src/lib/batch.test.ts
 npx tsc -p apps/daemon/tsconfig.json --noEmit
@@ -422,6 +449,7 @@ Browser tests need the fixture server (`node bench/fixture/server.mjs`) and debu
 
 ```powershell
 npx tsx bench/zoo-test.ts                    # 29 widget patterns through the tool layer, no model
+npx tsx bench/replay-test.ts                 # record, replay, repair and safety on the fixture, no model
 npx tsx bench/zoo-agent.ts openai/gpt-6-luna # one natural-language task across the zoo, scored
 npx tsx bench/parallel.ts 3                  # three of those at once, each in its own tab
 npx tsx bench/followup-test.ts               # direct engine: follow-up continues a session

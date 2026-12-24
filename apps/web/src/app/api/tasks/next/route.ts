@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { claimNextTask, touchDevice } from "@/lib/store";
+import { claimNextTask, getFlow, touchDevice } from "@/lib/store";
 
 export async function GET(req: NextRequest) {
   const deviceId = req.nextUrl.searchParams.get("device");
@@ -12,5 +12,6 @@ export async function GET(req: NextRequest) {
   if (!task) {
     return new NextResponse(null, { status: 204 });
   }
-  return NextResponse.json(task);
+  // A replay gets the flow as it is now, so an edit applies to tasks that are already queued.
+  return NextResponse.json(task.flowId ? { ...task, flow: (await getFlow(task.flowId))?.definition } : task);
 }

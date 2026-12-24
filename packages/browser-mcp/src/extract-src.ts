@@ -312,6 +312,22 @@ export const EXTRACT_SRC = String.raw`
     items.push(item);
   }
 
+  // Elements that share a kind and label (a Delete button per row) are told apart by the largest box
+  // around each that holds no other one of them: its row or card.
+  var twins = {};
+  for (var ti = 0; ti < items.length; ti++) { var tk = items[ti].kind + "|" + items[ti].label; (twins[tk] = twins[tk] || []).push(items[ti]); }
+  for (var key in twins) {
+    var same = twins[key];
+    if (same.length < 2 || same.length > 200) continue;
+    var els = same.map(function (s) { return reg.byId.get(s.id); });
+    for (var si = 0; si < same.length; si++) {
+      var box = els[si];
+      while (box.parentElement && box.parentElement !== document.body && !els.some(function (o, oi) { return oi !== si && box.parentElement.contains(o); })) box = box.parentElement;
+      var near = box === els[si] ? "" : clean(textOf(box), 200);
+      if (near && near !== same[si].label) same[si].near = near;
+    }
+  }
+
   var out = { items: items, headings: headings, errors: errors, messages: messages, dialogs: dialogs, popups: popupNames, chromeHidden: chromeCount, gen: reg.gen,
     title: document.title, url: location.href };
   if (items.length < 4) {

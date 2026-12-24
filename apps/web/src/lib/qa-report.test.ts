@@ -29,3 +29,13 @@ test("findingsOf tolerates missing or malformed result JSON", () => {
   assert.deepEqual(findingsOf({ findings: "nope" }), []);
   assert.equal(findingsOf({ findings: [{ title: "x" }, null] }).length, 1);
 });
+
+test("findings with an id merge only with the same id, however alike they read", () => {
+  const f = (id: string, title: string) => ({ id, title, severity: "major", category: "bug" });
+  const run = (label: string, findings: ReturnType<typeof f>[]) => ({ label, status: "failed", cost: 0, findings });
+  const r = buildBatchReport([
+    run("a", [f("1", "Final page does not say first name"), f("2", "Final page does not say first name, last name")]),
+    run("b", [f("1", "Final page does not say first name")]),
+  ] as Parameters<typeof buildBatchReport>[0]);
+  assert.deepEqual(r.issues.map((i) => i.hits).sort(), [1, 2]);
+});

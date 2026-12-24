@@ -9,6 +9,19 @@ const TOOL_ENTRY = join(REPO_ROOT, "packages", "browser-mcp", "src", "index.ts")
 // default request timeout is 60s.
 const CALL_TIMEOUT_MS = 5 * 60_000;
 
+// Tools the daemon uses itself. A model is never offered these.
+const CONTROL_TOOLS = new Set(["replay", "guard"]);
+
+// Workers whose tool must refuse irreversible clicks. Kept here so the rule survives the tool process
+// dying and being restarted halfway through a repair.
+const guarded = new Set<string>();
+
+export async function guardBrowser(worker: string, on: boolean): Promise<void> {
+  if (on) guarded.add(worker);
+  else guarded.delete(worker);
+  await browserTool(worker).call("guard", { on });
+}
+
 export type ToolSpec = { name: string; description: string; parameters: Record<string, unknown> };
 
 // The intent-browser MCP server as a child process, one per worker. Each worker's server owns its
@@ -27,6 +40,7 @@ export class BrowserTool {
       const env: Record<string, string> = {};
       for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
       if (this.worker) env.INTENT_BROWSER_WORKER = this.worker;
+      env.INTENT_BROWSER_CONTROL = "1";
       const transport = new StdioClientTransport({ command: process.execPath, args: ["--import", "tsx", TOOL_ENTRY], cwd: REPO_ROOT, env, stderr: "ignore" });
       const c = new Client({ name: "intent-agent-daemon", version: "1.0.0" });
       transport.onclose = () => {
@@ -34,7 +48,8 @@ export class BrowserTool {
       };
       await c.connect(transport);
       const listed = await c.listTools();
-      this.specs = listed.tools.map((t) => ({ name: t.name, description: t.description ?? "", parameters: t.inputSchema as Record<string, unknown> }));
+      this.specs = listed.tools.filter((t) => !CONTROL_TOOLS.has(t.name)).map((t) => ({ name: t.name, description: t.description ?? "", parameters: t.inputSchema as Record<string, unknown> }));
+      if (guarded.has(this.worker)) await c.callTool({ name: "guard", arguments: { on: true } });
       this.client = c;
       return c;
     })().finally(() => {
@@ -51,10 +66,13 @@ export class BrowserTool {
   // Returns the tool's text. If the tool process died, the next call starts a new one -- but a call
   // that failed mid-flight is never repeated here: it may already have clicked something, so the
   // model is told to look at the page first.
-  async call(name: string, args: Record<string, unknown>): Promise<string> {
+  async call(name: string, args: Record<string, unknown>, onProgress?: (message: string) => void): Promise<string> {
     const c = await this.connect().catch(() => this.connect());
     try {
-      const r = await c.callTool({ name, arguments: args }, undefined, { timeout: CALL_TIMEOUT_MS });
+      const r = await c.callTool({ name, arguments: args }, undefined, {
+        timeout: CALL_TIMEOUT_MS,
+        ...(onProgress ? { onprogress: (p: { message?: string }) => onProgress(p.message ?? ""), resetTimeoutOnProgress: true } : {}),
+      });
       const parts = (r.content ?? []) as { type: string; text?: string }[];
       return parts.map((p) => p.text ?? "").join("\n") || "(no output)";
     } catch (err) {
