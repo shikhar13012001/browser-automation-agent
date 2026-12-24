@@ -229,7 +229,7 @@ async function safety(): Promise<void> {
     await act({ do: "fill", id: id("textbox", "Email"), value: "a@example.test" }, { do: "fill", id: id("textbox", "Password"), value: "hunter2-secret" });
     check(!JSON.stringify(await readRecording(W)).includes("hunter2"), "the password is in the recording");
     const f = (await recordedFlow(W))!;
-    check(/^\{\{secret:/.test(f.steps[2].value!), JSON.stringify(f.steps[2]));
+    check(f.steps[2].value!.startsWith("{{secret:"), JSON.stringify(f.steps[2]));
     const { report } = await play(f, {});
     check(report.kind === "input" && /INTENT_SECRET_/.test(report.reason!), `${report.status}: ${report.reason}`);
   });

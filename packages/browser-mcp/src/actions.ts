@@ -1,5 +1,5 @@
 import { existsSync, realpathSync, statSync } from "node:fs";
-import { delimiter, dirname, isAbsolute, join, resolve as resolvePath, sep } from "node:path";
+import { delimiter, dirname, isAbsolute, resolve as resolvePath, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ElementHandle, Frame, Page } from "puppeteer-core";
 import { isIrreversible } from "@intent-agent/protocol/flow";

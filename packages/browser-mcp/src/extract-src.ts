@@ -9,7 +9,7 @@
 // registry), and `gen` changes on every new document so stale ids from a previous page are
 // rejected instead of silently hitting a different element.
 export const EXTRACT_SRC = String.raw`
-(function (opts) {
+(function extract(opts) {
   var W = window;
   if (!W.__ib || W.__ib.doc !== document) {
     W.__ib = { doc: document, byId: new Map(), byEl: new WeakMap(), next: 1, gen: Math.random().toString(36).slice(2, 10) };
@@ -302,7 +302,7 @@ export const EXTRACT_SRC = String.raw`
       if (!lab || !visible(lab)) continue;
     }
     var inChrome = !!ctx.chrome;
-    if (inChrome && !opts.all && (kind === "link" || kind === "button")) {
+    if (inChrome && !opts.all && !opts.nav && (kind === "link" || kind === "button")) {
       chromeCount++; ctx.quiet = true;
       var cn = chromeNames.length < 15 ? clean(labelOf(el, kind), 25) : "";
       if (cn && chromeNames.indexOf(cn) < 0) chromeNames.push(cn);
@@ -464,6 +464,10 @@ export const EXTRACT_SRC = String.raw`
   }
   var plain = function (list) { return list.filter(function (l) { return !l.drop; }).map(function (l) { return { t: l.t, s: l.s, d: l.d, p: l.p }; }); };
   for (var bi = 0; bi < items.length; bi++) { var bf = plain(items[bi].before || []); if (bf.length) items[bi].before = bf; else delete items[bi].before; }
+
+  // Hiding 44 header links saves the model a lot of reading. Hiding "Events" and "Basket" saves nothing and
+  // costs it a call to find them.
+  if (chromeCount && chromeCount <= 8 && !opts.nav) return extract(Object.assign({}, opts, { nav: true }));
 
   var out = { items: items, headings: headings, errors: errors, messages: messages, dialogs: dialogs, popups: popupNames, chromeHidden: chromeCount, chromeNames: chromeNames, tail: plain(waiting), textMore: opts.text ? 0 : textMore, dropped: dropped, scrolls: scrolls, canvas: canvas, gen: reg.gen,
     title: document.title, url: location.href };

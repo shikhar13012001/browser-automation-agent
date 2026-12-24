@@ -284,7 +284,7 @@ export async function openUrl(url: string): Promise<void> {
   for (const p of ownedPages) {
     if (p !== page && !p.isClosed()) await p.close().catch(() => {});
   }
-  for (const p of [...ownedPages]) if (p.isClosed()) ownedPages.delete(p);
+  for (const p of ownedPages) if (p.isClosed()) ownedPages.delete(p);
   if (!ISOLATE && !visiting) await closeLeftoverTabs(await getBrowser(), page);
   await toFront(page);
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });

@@ -2,6 +2,7 @@
 // export, then runs it against the page with the bug (it must fail) and the clean page (it must pass).
 // Needs no model.   npx tsx bench/bugs/exports.ts
 import { spawnSync } from "node:child_process";
+import { stripVTControlCharacters } from "node:util";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { Finding } from "../../packages/protocol/src/finding.js";
@@ -23,7 +24,7 @@ export function runSpecs(cases: Case[]): Outcome {
   const r = spawnSync("npx", ["playwright", "test", "-c", dir, "--trace", "off"], { encoding: "utf8" });
   if (!existsSync(`${dir}/out.json`)) throw new Error(r.stderr || r.stdout);
   const out = JSON.parse(readFileSync(`${dir}/out.json`, "utf8")) as { suites: { file: string; specs: { ok: boolean; tests: { results: { error?: { message?: string } }[] }[] }[] }[] };
-  return Object.fromEntries(out.suites.map((s) => [s.file.replace(/\.spec\.ts$/, ""), { ok: s.specs.every((x) => x.ok), error: (s.specs[0].tests[0].results[0]?.error?.message ?? "").replace(/\x1b\[\d+m/g, "").split("\n").slice(0, 6).join(" ").slice(0, 300) }]));
+  return Object.fromEntries(out.suites.map((s) => [s.file.replace(/\.spec\.ts$/, ""), { ok: s.specs.every((x) => x.ok), error: stripVTControlCharacters(s.specs[0].tests[0].results[0]?.error?.message ?? "").split("\n").slice(0, 6).join(" ").slice(0, 300) }]));
 }
 
 if (process.argv[1].endsWith("exports.ts")) {

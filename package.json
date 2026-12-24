@@ -1,11 +1,26 @@
 {
   "name": "intent-agent",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
+  "scripts": {
+    "qa": "tsx apps/daemon/src/qa.ts",
+    "demo": "tsx demo/run.ts",
+    "dev": "npm run dev -w web",
+    "daemon": "npm start -w daemon",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "tsc --noEmit -p packages/browser-mcp && tsc --noEmit -p apps/daemon && tsc --noEmit -p bench && npm run typecheck -w web",
+    "lint": "oxlint --deny-warnings apps/daemon packages bench demo && npm run lint -w web",
+    "test:browser": "tsx bench/all.ts"
+  },
   "devDependencies": {
-    "@playwright/test": "^1.63.0"
+    "@playwright/test": "^1.63.0",
+    "oxlint": "^1.99.0"
   }
 }

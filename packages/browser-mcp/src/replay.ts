@@ -186,7 +186,7 @@ async function runStep(step: FlowStep, fill: (s: string) => string, knownErrors:
   }
   if (result === undefined) return false;
 
-  if (/^filled /.test(result) && /field now shows/.test(result) && !step.adjusted) {
+  if (result.startsWith("filled ") && /field now shows/.test(result) && !step.adjusted) {
     const got = result.match(/field now shows ("(?:[^"\\]|\\.)*")/)?.[1] ?? "something else";
     throw new Failure("product", `typed ${JSON.stringify(value)} into the ${name(target!)}, but it now holds ${got}`);
   }
@@ -196,7 +196,7 @@ async function runStep(step: FlowStep, fill: (s: string) => string, knownErrors:
   if (step.do === "click_text" && /elements matched/.test(result) && !step.multi) {
     throw new Failure("product", `several elements now say ${JSON.stringify(value)}`);
   }
-  if (/^tried to/.test(result)) throw new Failure("product", `the ${name(target!)} does not stay ${step.do === "check" ? "checked" : "unchecked"}`);
+  if (result.startsWith("tried to")) throw new Failure("product", `the ${name(target!)} does not stay ${step.do === "check" ? "checked" : "unchecked"}`);
 
   if (before) {
     await settle(await getPage());
