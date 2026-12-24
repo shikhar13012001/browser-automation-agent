@@ -93,7 +93,7 @@ Evidence is one of four things code can check: the page **shows** a text it shou
 ## Trust boundaries
 
 - **Page text is data.** It can reach the model, so the prompt says so; more importantly, the guard on final buttons, the upload folder list and the evidence checks are code, and no page text can switch them off.
-- **The reviewer model is not trusted to establish facts**, only to judge them. It is told what happened by the replay, not by the tester.
+- **The reviewer model is not trusted to establish facts**, only to judge them. It is told what happened by the replay, not by the tester. When a report says words are missing that no page ever showed and nobody typed, code tells the reviewer so.
 - **Uploads** go to Vercel Blob at public addresses with random names, because both the daemon and the model fetch them. Don't attach anything confidential.
 - **The dashboard has one shared secret.** It is a single-user tool.
 - **Testing changes data.** `npm run qa` sends forms and deletes things and then does it again for every report, so point it at a copy.
@@ -108,7 +108,7 @@ Evidence is one of four things code can check: the page **shows** a text it shou
 
 **4. Code decides whether it happened, a model decides whether it is wrong.** Published agents that are asked for both in one breath, with no written requirements, get about a third of their reports right at best ([RESEARCH](RESEARCH.md)). Repeating steps is cheap and exact. "Is this a defect?" can't be coded, so it is asked separately, by a caller with nothing invested in the answer.
 
-**5. Evidence is checked when it is filed.** The tester is still on the page then, and can correct a misquote. Checking only afterwards threw away real bugs over a missing currency sign.
+**5. Evidence is checked when it is filed.** The tester is still on the page then, and can correct a misquote. Checking only afterwards threw away real bugs over a missing currency sign. Testers also wrap the page's words in their own (`Booking fee (5%) · £9.12 — 8% of £114`), so the exact words are picked out first; every part that is picked still has to be on the page.
 
 **6. Shortening gets a second review.** "Add to cart, and the cart says 0" keeps saying 0 when "add to cart" is dropped. Steps can matter without changing the evidence, so the short version is kept only if it still reads as a bug.
 

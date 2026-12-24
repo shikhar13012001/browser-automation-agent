@@ -24,7 +24,7 @@ Any provider with an OpenAI-style chat API works: set `INTENT_MODEL_URL` and `IN
 | 0–8 s | The shop in a browser, a normal checkout | "This shop has seven bugs. An AI tester will find some and imagine others. The hard part is telling which." |
 | 8–20 s | `npm run demo`, two testers' lines side by side | "Two testers, each in its own browser. One reads everything as a newcomer, one keeps changing its mind." |
 | 20–32 s | The line where a report is refused | "It just tried to file a bug quoting something the page doesn't say. Code checks the quote, so it is sent back." |
-| 32–48 s | `proven` and `disputed` lines | "Now no model is involved: the steps are repeated in a clean browser, twice. A second model, which never saw the first one's reasoning, says whether it is really a defect." |
+| 32–48 s | `proven` and `disputed` lines | "Now no model is involved: the steps are repeated in a clean browser, twice. A reviewer, which never saw the tester's reasoning, says whether it is really a defect." |
 | 48–62 s | The report: evidence, short steps, screenshot | "What is left has the shortest steps that show it, a picture, and the reason." |
 | 62–75 s | The exported test failing | "And a Playwright test that fails today and passes once it's fixed." |
 

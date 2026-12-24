@@ -2,7 +2,7 @@
 
 AI testers for web products that have to prove every bug they report.
 
-Give it a URL and a journey. Several testers go through the product at once, each in its own browser. When one of them reports a bug, plain code repeats the steps twice in a clean browser and checks the evidence, a second model that never saw the tester's reasoning says whether it is really a defect, and what survives comes back with the shortest steps that show it, a screenshot, and a Playwright test that fails until it is fixed.
+Give it a URL and a journey. Several testers go through the product at once, each in its own browser. When one of them reports a bug, plain code repeats the steps twice in a clean browser and checks the evidence, a reviewer that never sees the tester's reasoning says whether it is really a defect, and what survives comes back with the shortest steps that show it, a screenshot, and a Playwright test that fails until it is fixed.
 
 ```bash
 npm ci
@@ -76,7 +76,7 @@ You need Node.js 22 and Chrome.
 
 ## Limits
 
-- It proves that something happens and that a second model calls it a defect. It can't know a rule nobody told it.
+- It proves that something happens and that a reviewer calls it a defect. The reviewer is the same model in a fresh conversation, so the two share blind spots, and neither can know a rule nobody told it.
 - Bugs that need timing, two users at once or a slow network usually don't repeat, and end up as "not repeated".
 - What is drawn on a canvas, and colours or overlaps, are mostly invisible to it. It reads the page, not the picture.
 - The command line has no separate sign-in step yet. Put the login in the journey, with a test account.

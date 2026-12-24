@@ -24,5 +24,8 @@
 - Recorded steps no longer depend on numbers in a row that change between runs.
 - The dashboard could print a run's JSON twice.
 
+- Two runs on one machine no longer share a folder and a port, which mixed up their bug reports.
+- Element numbers are never reused within a session. A number read on one page can't press something on the next.
+
 ### Removed
 - Page dumps and screenshots left over from debugging, and three one-off probe scripts. They remain in the Git history.
