@@ -33,7 +33,19 @@ flowchart LR
 
 ## Results
 
-<!-- results -->
+<!-- results-bugs -->
+
+**Against other browser tools.** The same 14 everyday tasks, model and limits for all five, scored by what the site's server received:
+
+| | done right, main model | done right, small model | input tokens, small model |
+|---|---|---|---|
+| **This project** | 12 of 12 | 21 of 28 | 10–17k |
+| This project, before | 10 of 12 | 10 of 28 | 14–15k |
+| Playwright MCP | 11 of 12 | 22 of 28 | 64–113k |
+| Chrome DevTools MCP | 11 of 12 | 13 of 28 | 84–293k |
+| browser-use | 12 of 12 | 6 of 28 | 134–170k |
+
+It is about as reliable as Playwright MCP, at roughly a seventh of the tokens. On one more main-model task it failed too; [EVALUATIONS](docs/EVALUATIONS.md) explains why that one isn't in the table, lists every failure, and says what these numbers don't show.
 
 ## Use it on your product
 
