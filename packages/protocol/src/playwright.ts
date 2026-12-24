@@ -1,4 +1,4 @@
-import type { Finding } from "./finding.js";
+import { linesOf, type Finding } from "./finding.js";
 import { describeStep, hasSecret, type FlowStep, type Locator } from "./flow.js";
 
 // Writes a proven bug as a Playwright test that asserts the correct behaviour: it fails while the bug is
@@ -6,10 +6,10 @@ import { describeStep, hasSecret, type FlowStep, type Locator } from "./flow.js"
 
 const js = (s: string) => JSON.stringify(s);
 // The same rule as quoteRegex (whole words and numbers, any spacing), written the way a person would.
-const rx = (quote: string) => {
-  const q = quote.trim();
+const rx = (quote: string) => `/${linesOf(quote).map(words).join("[\\s\\S]*")}/i`;
+const words = (q: string) => {
   const body = q.split(/[\s|·•]+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join("\\s*");
-  return `/${/^\w/.test(q) ? "\\b" : ""}${body}${/\d$/.test(q) ? "(?![\\d\\w]|[.,]\\d)" : /\w$/.test(q) ? "\\b" : ""}/i`;
+  return `${/^\w/.test(q) ? "\\b" : ""}${body}${/\d$/.test(q) ? "(?![\\d\\w]|[.,]\\d)" : /\w$/.test(q) ? "\\b" : ""}`;
 };
 const ROLE: Record<string, string> = { textarea: "textbox", select: "combobox", file: "", code: "textbox" };
 

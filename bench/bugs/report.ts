@@ -1,6 +1,6 @@
 // Turns saved bug-benchmark runs into tables.   npx tsx bench/bugs/report.ts bench/results/bugs-*.json
 import { readFileSync } from "node:fs";
-import type { Finding } from "../../packages/protocol/src/finding.js";
+import { hasEvidence, type Finding } from "../../packages/protocol/src/finding.js";
 import { APPS } from "./apps.js";
 
 type Scored = Finding & { truth?: string; judged?: string };
@@ -8,7 +8,8 @@ type Row = { app: string; heldOut: boolean; page: string; tester: string; run: n
 
 // What the pages themselves say where they can, else the judge.
 const real = (f: Scored): string => (f.truth && f.truth !== "none" ? f.truth : (f.judged ?? "false"));
-const isBug = (f: Scored) => (f.category ?? "bug") === "bug";
+// Remarks of taste are left out. A report with evidence always counts, whatever it calls itself.
+const isBug = (f: Scored) => ["bug", "content"].includes(f.category ?? "bug") || hasEvidence(f.evidence);
 const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}% (${a}/${b})` : "-");
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 

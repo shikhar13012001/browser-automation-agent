@@ -5,7 +5,7 @@
 import type { Flow } from "./flow.js";
 
 export type Evidence = {
-  // The page shows this, and should not.
+  // The page shows this, and should not. Several lines: it shows them in this order.
   shows?: string;
   // The page should show this, and does not.
   missing?: string;
@@ -65,22 +65,41 @@ const GAP = String.raw`[\s|·•]*`;
 // "Venkataraghavan-Subramaniam", nor "€45" by "€45.50". Spacing is ignored, because a row's cells are
 // joined differently in the agent's view and in the page's own text.
 export function quoteRegex(quote: string): RegExp {
-  const q = quote.trim();
+  return new RegExp(linesOf(quote).map(lineSource).join(String.raw`[\s\S]*`), "iu");
+}
+
+function lineSource(q: string): string {
   const body = q.split(/[\s|·•]+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join(GAP);
   const before = /^[\p{L}\p{N}]/u.test(q) ? String.raw`(?<![\p{L}\p{N}])` : "";
   const after = /\p{N}$/u.test(q) ? String.raw`(?![\p{L}\p{N}]|[.,]\p{N})` : /\p{L}$/u.test(q) ? String.raw`(?![\p{L}\p{N}])` : "";
-  return new RegExp(before + body + after, "iu");
+  return before + body + after;
 }
 
+export const linesOf = (quote: string): string[] => quote.split("\n").map((l) => l.trim()).filter(Boolean);
+
 export function quoted(quote: string, text: string): boolean {
-  return quote.trim() !== "" && quoteRegex(quote).test(text);
+  return linesOf(quote).length > 0 && quoteRegex(quote).test(text);
+}
+
+// Testers copy from their own view of the page, where a basket row reads
+// `- Winter Choir / [76] textbox:number "Tickets" = "1" / - £9.00`. This keeps the page's words, one piece to
+// a line, because controls stand between them on the real page.
+export function pieces(quote: string): string {
+  return quote
+    .split(/\n|\s[/|·•]\s/)
+    .map((l) => l.trim().replace(/^(#+|-)\s+/, "").replace(/^\[\d+\]\s*[\w:-]+\s+"([^"]*)".*$/, "$1").trim())
+    .filter((l) => /[\p{L}\p{N}]/u.test(l))
+    .join("\n");
 }
 
 const plain = (s: string) => s.replace(/\s+/g, " ").replace(/\s*\*+\s*$/, "").trim().toLowerCase();
 
 // Why the page does not back the report up, or "" when it does.
 export function contradiction(e: Evidence, seen: Seen): string {
-  if (e.shows && !quoted(e.shows, seen.text)) return `the page does not say "${e.shows}"`;
+  if (e.shows && !quoted(e.shows, seen.text)) {
+    const gone = linesOf(e.shows).find((l) => !quoted(l, seen.text));
+    return gone ? `the page does not say "${gone}"` : "the page says all of that, but not in this order";
+  }
   if (e.missing && quoted(e.missing, seen.text)) return `the page does say "${e.missing}"`;
   if (e.field && e.holds !== undefined) {
     const f = seen.fields.filter((x) => plain(x.label) === plain(e.field!));
@@ -93,8 +112,8 @@ export function contradiction(e: Evidence, seen: Seen): string {
 
 export function describeEvidence(e: Evidence): string {
   return [
-    e.shows && `the page shows "${e.shows}"`,
-    e.missing && `the page does not show "${e.missing}"`,
+    e.shows && `the page shows ${linesOf(e.shows).map((l) => `"${l}"`).join(", then ")}`,
+    e.missing && `the page does not show ${linesOf(e.missing).map((l) => `"${l}"`).join(" and ")}`,
     e.field && e.holds !== undefined && `the field "${e.field}" holds "${e.holds}"`,
     e.noEffect && "the last click changes nothing on the page",
   ].filter(Boolean).join(", and ");

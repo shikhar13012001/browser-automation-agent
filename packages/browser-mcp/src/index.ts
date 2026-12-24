@@ -256,7 +256,7 @@ server.registerTool(
   "report_bug",
   {
     description:
-      "File a bug the moment you see it, while the page still shows it. Give evidence a program can check on this page: shows = exact text on the page that is wrong; missing = exact text that should be on this page and is not; field + holds = a field and the wrong value it has; no_effect = true when your last click or key press should have done something and changed nothing. Quote whole lines or amounts, not single words. For a matter of taste (category ux, accessibility, content, performance) evidence may be left out.",
+      "File a bug the moment you see it, while the page still shows it. Give evidence a program can check on this page: shows = exact text on the page that is wrong; missing = exact text that should be on this page and is not; field + holds = a field and the wrong value it has; no_effect = true when your last click or key press should have done something and changed nothing. Quote whole lines or amounts, not single words; several lines may be quoted, in the order the page has them. For a matter of taste (category ux, accessibility, content, performance) evidence may be left out.",
     inputSchema: {
       title: z.string().describe("the defect in one line"),
       severity: z.enum(["critical", "major", "minor", "suggestion"]),

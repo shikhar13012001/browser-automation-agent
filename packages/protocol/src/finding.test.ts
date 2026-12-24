@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contradiction, hasEvidence, quoted, type Seen } from "./finding.js";
+import { contradiction, hasEvidence, pieces, quoted, type Seen } from "./finding.js";
 import { playwrightTest } from "./playwright.js";
 
 const seen: Seen = { url: "u", heading: "Basket", text: "Subtotal\n£45.50\nBooking fee (5%)\n£2.28", fields: [{ label: "City *", value: "Pune" }], changed: true };
@@ -12,6 +12,11 @@ test("a quote matches whole words and numbers, whatever the spacing", () => {
   assert.ok(!quoted("£45.5", seen.text));
   assert.ok(!quoted("Sub", seen.text));
   assert.ok(!quoted("", seen.text));
+  assert.ok(quoted("Subtotal\n£45.50", seen.text), "every line has to be there");
+  assert.ok(!quoted("Subtotal\n£99", seen.text));
+  assert.ok(!quoted("£45.50\nSubtotal", seen.text), "in that order");
+  assert.equal(pieces('## Your basket / - Winter Choir / [76] textbox:number "Tickets" = "1" / - £9.00 / [77] button "Remove"'), "Your basket\nWinter Choir\nTickets\n£9.00\nRemove");
+  assert.equal(pieces("- Winter Choir · £9.00"), "Winter Choir\n£9.00");
 });
 
 test("evidence is held against the page", () => {

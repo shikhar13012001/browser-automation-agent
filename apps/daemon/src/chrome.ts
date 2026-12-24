@@ -99,8 +99,13 @@ export async function launchChrome(wanted = 0, show = false): Promise<{ stop: ()
   const profile = mkdtempSync(join(tmpdir(), "intent-qa-"));
   const child = spawn(exe, [`--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--window-size=1280,900", "--disable-extensions", ...(show ? [] : ["--headless=new"]), ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []), "about:blank"], { stdio: "ignore" });
   const stop = () => {
-    child.kill();
-    child.once("exit", () => rmSync(profile, { recursive: true, force: true, maxRetries: 3 }));
+    // The caller usually ends the process right after this, so the folder has to go now.
+    child.kill("SIGKILL");
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {
+      // Windows can hold on to a file for a moment; it is in the temp folder anyway
+    }
   };
   process.env.INTENT_BROWSER_CDP_URL = `http://127.0.0.1:${port}`;
   // Its recordings too: two runs at once use the same tester names, and would take each other's bug reports.

@@ -1,4 +1,4 @@
-import { contradiction, quoteRegex, type Evidence, type Finding, type Seen } from "@intent-agent/protocol/finding";
+import { contradiction, pieces, quoted, quoteRegex, type Evidence, type Finding, type Seen } from "@intent-agent/protocol/finding";
 import { samePage, normText, withStart, type Flow } from "@intent-agent/protocol/flow";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -52,17 +52,24 @@ export async function fileReport(input: Finding & Evidence): Promise<string> {
   if (evidence.missing && /["“][^"”]+["”]/.test(evidence.missing)) return `Not filed: missing describes the words instead of giving them. Give only the text a correct page would show, for example ${/["“][^"”]+["”]/.exec(evidence.missing)![0]}.`;
   const step = latest().step;
   const seen = await look(!step || !CLICKS.has(step.do) || !!step.changed);
+  if (evidence.shows && !quoted(evidence.shows, seen.text) && pieces(evidence.shows)) evidence.shows = pieces(evidence.shows);
   let wrong = checkable ? contradiction(evidence, seen) : "";
   // A message that has faded since the action still counts: it was there when the action finished.
   if (wrong && evidence.shows && latest().page?.text) wrong = contradiction(evidence, { ...seen, text: `${seen.text}\n${latest().page!.text}` });
+  // For a matter of taste the quote is a bonus: without it, it is still a remark.
+  if (wrong && rest.category !== "content" && OPINION.has(rest.category ?? "")) return file(rest, seen);
   if (wrong) return `Not filed: ${wrong}.${evidence.shows ? ` The closest it says is:\n${closest(evidence.shows, seen.text)}\n` : " "}Quote what the page in front of you shows, or drop the report if you were mistaken.`;
   const key = JSON.stringify([evidence, seen.url.split(/[?#]/)[0]]);
   if (checkable && filed.includes(key)) return "Already filed.";
   filed.push(key);
-  const finding: Finding = { ...rest, url: seen.url, heading: seen.heading, ...(checkable ? { evidence } : {}), at: Date.now() };
-  const file = workerFile("findings.jsonl");
-  mkdirSync(dirname(file), { recursive: true });
-  appendFileSync(file, JSON.stringify(finding) + "\n", { mode: 0o600 });
+  return file({ ...rest, ...(checkable ? { evidence } : {}) }, seen);
+}
+
+function file(f: Finding, seen: Seen): string {
+  const finding: Finding = { ...f, url: seen.url, heading: seen.heading, at: Date.now() };
+  const to = workerFile("findings.jsonl");
+  mkdirSync(dirname(to), { recursive: true });
+  appendFileSync(to, JSON.stringify(finding) + "\n", { mode: 0o600 });
   return `Filed as #${filed.length}. It will be checked by repeating your steps on a fresh page. Carry on testing.`;
 }
 
