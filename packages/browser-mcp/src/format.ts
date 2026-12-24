@@ -1,3 +1,6 @@
+// A line of page text: under which heading (s), and whether it is in a blocking dialog (d) or popup (p).
+export type TextLine = { t: string; s: string; d?: boolean; p?: boolean };
+
 export type Item = {
   id: number;
   kind: string;
@@ -17,6 +20,8 @@ export type Item = {
   lines?: number;
   chrome?: boolean;
   group?: string;
+  // Visible text between the previous item and this one.
+  before?: TextLine[];
   // Text of the row or card it sits in; only set when another element has the same kind and label.
   near?: string;
   options?: string[];
@@ -35,6 +40,17 @@ export type FrameData = {
   dialogs: string[];
   popups?: string[];
   chromeHidden: number;
+  chromeNames?: string[];
+  // Text after the last item.
+  tail?: TextLine[];
+  // Lines of text left out to keep the state short, and elements left out past the limit.
+  textMore?: number;
+  dropped?: number;
+  scrolls?: { name: string; below: number }[];
+  // Share of the window covered by the largest canvas, in percent.
+  canvas?: number;
+  textFrom?: number;
+  textTotal?: number;
   gen: string;
   title: string;
   url: string;
@@ -139,9 +155,12 @@ export function formatState(frames: FrameData[], info: PageInfo): string {
   if (popupItems.length) {
     const names = frames.flatMap((f) => f.popups ?? []).filter(Boolean);
     lines.push(`POPUP ${names.length ? names.map((n) => q(n.slice(0, 40))).join(", ") + " " : ""}is open -- pick from it or press Escape:`);
-    for (const it of popupItems) lines.push("  " + formatItem(it, main.url));
+    for (const it of all) {
+      for (const l of it.before ?? []) if (l.p) lines.push(`  - ${l.t}`);
+      if (it.inPopup) lines.push("  " + formatItem(it, main.url));
+    }
   }
-  const shown = blocked ? inDialog : all.filter((i) => !i.inPopup);
+  const visible = (l: TextLine) => (blocked ? !!l.d : !(l.p && popupItems.length));
   if (blocked) {
     const behind = all.length - inDialog.length;
     if (behind) lines.push(`(${behind} elements behind the dialog are hidden until it closes)`);
@@ -149,13 +168,26 @@ export function formatState(frames: FrameData[], info: PageInfo): string {
 
   let lastSection: string | undefined;
   let lastGroup: string | undefined;
-  for (const it of shown) {
-    const sec = it.section ?? "";
-    if (sec !== lastSection) {
-      if (sec) lines.push(`## ${sec}`);
-      lastSection = sec;
-      lastGroup = undefined;
+  const enter = (sec: string) => {
+    if (sec === lastSection) return;
+    if (sec) lines.push(`## ${sec}`);
+    lastSection = sec;
+    lastGroup = undefined;
+  };
+  const say = (l: TextLine) => {
+    if (!visible(l)) return;
+    enter(l.s);
+    lines.push(`- ${l.t}`);
+  };
+  for (const it of frames.flatMap((f) => [...f.items, ...(f.tail ?? [])])) {
+    if (!("kind" in it)) {
+      say(it);
+      continue;
     }
+    it.before?.forEach(say);
+    if (blocked ? !it.inDialog : it.inPopup) continue;
+    enter(it.section ?? "");
+    const sec = it.section ?? "";
     // A legend is already printed as the section heading; only print the group line when it adds info.
     const groupLabel = it.group ? splitRequired(it.group).label : "";
     const grouped = (it.kind === "radio" || it.kind === "checkbox") && groupLabel && groupLabel !== splitRequired(sec).label;
@@ -169,15 +201,30 @@ export function formatState(frames: FrameData[], info: PageInfo): string {
   }
 
   const hidden = frames.reduce((n, f) => n + (f.chromeHidden || 0), 0);
-  if (hidden) lines.push(`(${hidden} header/nav/footer links hidden; call state with all=true only if you need them)`);
+  const names = frames.flatMap((f) => f.chromeNames ?? []);
+  if (hidden) lines.push(`(${hidden} header/nav/footer links hidden${names.length ? `: ${names.join(", ")}${names.length < hidden ? ", …" : ""}` : ""}; call state with all=true only if you need them)`);
+  const sum = (pick: (f: FrameData) => number | undefined) => frames.reduce((n, f) => n + (pick(f) ?? 0), 0);
+  const more = blocked ? 0 : sum((f) => f.textMore);
+  if (more) lines.push(`(${more} more lines of page text not shown; state text=true has all of it)`);
+  const dropped = sum((f) => f.dropped);
+  if (dropped) lines.push(`(the list is cut off: ${dropped} more elements are not listed. Narrow the page with its own search or filter, use click_text, or call state with all=true)`);
+  for (const sc of blocked ? [] : frames.flatMap((f) => f.scrolls ?? [])) lines.push(`(${sc.name ? q(sc.name) : "a panel"} scrolls and has ${sc.below} more screens below; if what you need isn't listed, scroll it with the id of something in it)`);
+  const canvas = Math.max(...frames.map((f) => f.canvas ?? 0));
+  if (canvas >= 15) lines.push(`(a canvas covers ${canvas}% of the window; what is drawn on it can't be listed -- use look)`);
   // Confirmation, error and "thank you" pages have little or nothing to click; show what they say.
-  if (all.length < 4) {
+  if (all.length < 4 && !frames.some((f) => f.tail?.length || f.items.some((i) => i.before))) {
     const heads = main.headings.slice(0, 5);
     if (heads.length) lines.push(`HEADINGS: ${heads.map((h) => q(h)).join(" | ")}`);
     if (main.summary && !main.text) lines.push(`TEXT: ${main.summary}`);
   }
-  if (!all.length && !main.headings.length && !main.summary) lines.push("(page is empty so far -- it may still be loading; call state again, or use look)");
-  for (const f of frames) if (f.text) lines.push(`TEXT: ${f.text}`);
+  if (!all.length && !main.headings.length && !main.summary && !main.tail?.length) lines.push("(page is empty so far -- it may still be loading; call state again, or use look)");
+  for (const f of frames) {
+    if (f.text === undefined) continue;
+    const from = f.textFrom ?? 0;
+    const end = from + f.text.length;
+    const part = f.textTotal && (from || end < f.textTotal) ? ` (${from}-${end} of ${f.textTotal} characters${end < f.textTotal ? `; text_from=${end} continues` : ""})` : "";
+    if (f.text || part) lines.push(`TEXT${part}: ${f.text}`);
+  }
   return lines.join("\n");
 }
 
@@ -186,7 +233,7 @@ function norm(s: string): string {
 }
 
 // Picks the best option for a requested value: exact label, then exact value, then prefix, then
-// substring, then word overlap. Returns -1 when nothing plausible matches so the caller can list
+// substring, then the same words in another order or with extra detail. Returns -1 when nothing plausible matches so the caller can list
 // the real options instead of guessing.
 // Minutes since midnight for the first time in a string ("2:00 PM", "2 pm", "14:00", "02:00 p.m.").
 // Needs a colon or am/pm so plain numbers ("3-5 years") are never read as times.
@@ -201,6 +248,8 @@ export function timeOf(s: string): number | undefined {
   if (ap === "a" && h === 12) h = 0;
   return h * 60 + min;
 }
+
+const FILLER = new Set(["a", "an", "and", "the", "of", "or", "to", "in", "for", "please"]);
 
 export function bestOptionIndex(options: { label: string; value?: string }[], wanted: string): number {
   const w = norm(wanted);
@@ -221,19 +270,18 @@ export function bestOptionIndex(options: { label: string; value?: string }[], wa
   if (i >= 0) return i;
   i = labels.findIndex((l) => l.includes(w));
   if (i >= 0) return i;
-  i = labels.findIndex((l) => l.length > 1 && w.includes(l));
-  if (i >= 0) return i;
-  const words = w.split(/[^a-z0-9+]+/).filter((x) => x.length > 1);
-  let best = -1;
-  let bestScore = 0;
-  labels.forEach((l, idx) => {
-    const score = words.filter((x) => l.includes(x)).length;
-    if (score > bestScore) {
-      bestScore = score;
-      best = idx;
-    }
-  });
-  return bestScore > 0 ? best : -1;
+  // From here on the wording differs, so nothing that was asked for may be missing from the option: the
+  // caller gets an error with the real options instead. "Most words in common" picked "1-2 years" for
+  // "6+ years" and "Send to all customers" for "Send to me".
+  const wordsOf = (t: string) => t.split(/[^\p{L}\p{N}+]+/u).filter((x) => x && !FILLER.has(x));
+  const want = wordsOf(w);
+  const all = (need: string[], have: string[]) => need.length > 0 && need.every((x) => have.some((h) => h === x || (x.length > 3 && h.startsWith(x))));
+  const holding = labels.flatMap((l, idx) => (all(want, wordsOf(l)) ? [idx] : []));
+  if (holding.length) return holding.sort((a, b) => labels[a].length - labels[b].length)[0];
+  // The other way round: "India (+91)" for an option "India". The most specific option wins, a tie doesn't.
+  const within = labels.map((l) => (all(wordsOf(l), want) ? wordsOf(l).length : 0));
+  const top = Math.max(0, ...within);
+  return top && within.filter((n) => n === top).length === 1 ? within.indexOf(top) : -1;
 }
 
 // For replaying a saved flow, where a near miss is a finding ("6+ years" is gone from the list) and

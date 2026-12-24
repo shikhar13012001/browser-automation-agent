@@ -90,7 +90,7 @@ function text(s: string) {
 let seen: string | undefined;
 const DIFF = process.env.INTENT_BROWSER_DIFF === "1";
 
-async function withState(prefix: string, opts: { all?: boolean; text?: boolean; diff?: boolean } = {}) {
+async function withState(prefix: string, opts: { all?: boolean; text?: boolean; textFrom?: number; diff?: boolean } = {}) {
   const state = await readState(opts);
   const notes = takeNotes();
   const shown = opts.diff && DIFF ? diffState(seen, state) : state;
@@ -130,17 +130,18 @@ server.registerTool(
   "state",
   {
     description:
-      "Current page as a compact list of interactive elements: [id] kind \"label\" = value, * = required, [x]/( ) = checked, INVALID = failed validation. text=true adds the page's readable text (only when you need content, e.g. a job description). all=true also lists header/nav/footer links.",
+      "Current page, in order: [id] kind \"label\" = value for what you can act on (* = required, [x]/( ) = checked, INVALID = failed validation), and lines starting with \"- \" for visible text. In a table or list, a \"- \" line is a row and the elements under it belong to that row. text=true gives the full readable text instead (only when you need long content, e.g. a job description); text_from continues where it was cut. all=true also lists header/nav/footer links.",
     inputSchema: {
       text: z.boolean().optional(),
+      text_from: z.number().int().optional().describe("with text=true: start at this character"),
       all: z.boolean().optional(),
     },
   },
-  ({ text: withText, all }) =>
+  ({ text: withText, text_from: textFrom, all }) =>
     serial(async () => {
       recordActivity("state", "Reading the page");
       try {
-        return await withState("", { text: withText, all });
+        return await withState("", { text: withText || !!textFrom, textFrom, all });
       } catch (e) {
         return fail(e);
       }

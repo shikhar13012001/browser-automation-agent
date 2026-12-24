@@ -271,32 +271,40 @@ export async function closeTab(index: number): Promise<void> {
   ownedPages.delete(p);
 }
 
-async function domQuiet(page: Page, quietMs: number, capMs: number): Promise<void> {
-  await page
-    .evaluate(
-      (quiet, cap) =>
-        new Promise<void>((resolve) => {
-          let t = setTimeout(done, quiet);
-          const cap_ = setTimeout(done, cap);
-          const mo = new MutationObserver(() => {
-            clearTimeout(t);
-            t = setTimeout(done, quiet);
-          });
-          function done() {
-            mo.disconnect();
-            clearTimeout(t);
-            clearTimeout(cap_);
-            resolve();
+// Milliseconds since the page last changed. A string for the same reason as EXTRACT_SRC: as a function
+// it threw "__name is not defined" in every page, the error was swallowed, and nothing ever waited for
+// rendering to finish. Animations don't count, or a carousel would hold every read for the full limit:
+// a style (or SVG) attribute counts the first time it changes, not while it keeps changing, and writing
+// a value that is already there is no change.
+const IDLE_SRC = String.raw`(function () {
+  var q = window.__ibq;
+  if (!q || q.doc !== document) {
+    q = window.__ibq = { doc: document, last: performance.now() };
+    var moving = new WeakMap();
+    new MutationObserver(function (records) {
+      var now = performance.now();
+      for (var i = 0; i < records.length; i++) {
+        var r = records[i];
+        if (r.type === "attributes") {
+          if (r.oldValue === r.target.getAttribute(r.attributeName)) continue;
+          if (r.attributeName === "style" || r.target instanceof SVGElement) {
+            var before = moving.get(r.target); moving.set(r.target, now);
+            if (before !== undefined && now - before < 200) continue;
           }
-          mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-        }),
-      quietMs,
-      capMs,
-    )
-    .catch(() => {});
+        }
+        q.last = now;
+      }
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
+  }
+  return performance.now() - q.last;
+})()`;
+
+async function idleFor(page: Page): Promise<number> {
+  // Mid-navigation the call hangs or fails; either way the page is not idle.
+  const read = (page.evaluate(IDLE_SRC) as Promise<number>).catch(() => 0);
+  return Promise.race([read, new Promise<number>((r) => setTimeout(() => r(0), 1000))]);
 }
 
-// Waits for whatever an action caused: a navigation, a new tab, or client-side re-rendering.
 // Waits for whatever an action caused. DOM-quiet alone isn't enough: an app that is checking a saved
 // login shows its sign-in screen and sits silent while the session request is in flight, then
 // redirects -- so network activity has to go quiet too, not just the DOM.
@@ -304,8 +312,7 @@ export async function settle(page: Page, afterNavigation = false): Promise<Page>
   const p = current && !current.isClosed() ? current : page;
   // Interval polling, not the default requestAnimationFrame: rAF never fires in a page Chrome isn't rendering.
   await p.waitForFunction(() => document.readyState !== "loading", { timeout: 20_000, polling: 100 }).catch(() => {});
-  await networkQuiet(p, afterNavigation ? 400 : 200, afterNavigation ? 5000 : 2000);
-  await domQuiet(p, 200, afterNavigation ? 3000 : 1500);
+  await quiet(p, afterNavigation ? 400 : 200, afterNavigation ? 6000 : 3000);
   return p;
 }
 
@@ -315,6 +322,7 @@ export async function settle(page: Page, afterNavigation = false): Promise<Page>
 // sites (analytics, chat widgets, live updates) every click waited out its full timeout.
 const COUNTED = new Set(["document", "xhr", "fetch", "script", "stylesheet"]);
 const LONG_LIVED_MS = 1500;
+const DOM_QUIET_MS = 200;
 const inflight = new WeakMap<Page, Map<HTTPRequest, number>>();
 
 function trackNetwork(page: Page): void {
@@ -332,7 +340,8 @@ function trackNetwork(page: Page): void {
   });
 }
 
-async function networkQuiet(page: Page, idleMs: number, capMs: number): Promise<void> {
+// Both at once: no request that matters for idleMs, and no change to the page for 200ms.
+async function quiet(page: Page, idleMs: number, capMs: number): Promise<void> {
   trackNetwork(page);
   const m = inflight.get(page)!;
   const end = Date.now() + capMs;
@@ -342,7 +351,8 @@ async function networkQuiet(page: Page, idleMs: number, capMs: number): Promise<
     let busy = false;
     for (const t of m.values()) if (now - t < LONG_LIVED_MS) busy = true;
     if (busy) quietSince = now;
-    else if (now - quietSince >= idleMs) return;
+    const still = await idleFor(page);
+    if (!busy && now - quietSince >= idleMs && still >= DOM_QUIET_MS) return;
     await new Promise((r) => setTimeout(r, 40));
   }
 }
@@ -378,22 +388,50 @@ function baseFor(frame: Frame, isMain: boolean): number {
   return b;
 }
 
-export async function readState(opts: { all?: boolean; text?: boolean } = {}): Promise<string> {
+// Marks plain elements with a click listener for the extractor. Only the DevTools side can see
+// listeners, so this runs through its own console API (getEventListeners).
+const CLICK_LISTENERS_SRC = String.raw`(function () {
+  var found = window.__ibClicks = new WeakSet(), els = document.querySelectorAll("div,span,li,img,p,td,i,figure");
+  if (els.length > 5000) return;
+  for (var i = 0; i < els.length; i++) { var l = getEventListeners(els[i]); if (l.click || l.mousedown) found.add(els[i]); }
+})()`;
+
+async function markClickListeners(page: Page): Promise<void> {
+  let s = pageSession.get(page);
+  if (!s) {
+    s = await page.createCDPSession();
+    pageSession.set(page, s);
+  }
+  await Promise.race([s.send("Runtime.evaluate", { expression: CLICK_LISTENERS_SRC, includeCommandLineAPI: true, silent: true }), new Promise((r) => setTimeout(r, 1000))]);
+}
+
+export async function readState(opts: { all?: boolean; text?: boolean; textFrom?: number } = {}): Promise<string> {
   const page = await getPage();
   const frames: FrameData[] = [];
   // All frames are read at once: an ad-heavy page has 10-20 iframes, and one after another they
   // added up. A sub-frame that doesn't answer within 3s (a hung ad or tracker) is left out rather
   // than holding up the whole read.
   const candidates = page.frames().filter((f) => f === page.mainFrame() || !(f.detached || f.url() === "about:blank" || !f.url()));
-  await Promise.all(candidates.map(keepFrameRendering));
-  const results = await Promise.all(
-    candidates.map((frame) => {
-      const isMain = frame === page.mainFrame();
-      const read = frame.evaluate(`${EXTRACT_SRC}(${JSON.stringify({ all: !!opts.all, text: !!opts.text && isMain })})`) as Promise<FrameData>;
-      const guarded = isMain ? read : Promise.race([read, new Promise<undefined>((r) => setTimeout(() => r(undefined), 3000))]);
-      return guarded.catch(() => undefined);
-    }),
-  );
+  await Promise.all([...candidates.map(keepFrameRendering), markClickListeners(page).catch(() => {})]);
+  let failure = "";
+  const readFrame = (frame: Frame) => {
+    const isMain = frame === page.mainFrame();
+    const read = frame.evaluate(`${EXTRACT_SRC}(${JSON.stringify({ all: !!opts.all, text: !!opts.text && isMain, textFrom: opts.textFrom })})`) as Promise<FrameData>;
+    const guarded = isMain ? read : Promise.race([read, new Promise<undefined>((r) => setTimeout(() => r(undefined), 3000))]);
+    return guarded.catch((e) => {
+      if (isMain) failure = e instanceof Error ? e.message.split("\n")[0] : String(e);
+      return undefined;
+    });
+  };
+  const results = await Promise.all(candidates.map(readFrame));
+  // Without its main frame a page looks like a nearly empty one, and the model acts on that. Usually
+  // it was mid-navigation, so one more try; after that, say so instead of showing the rest.
+  const mainAt = candidates.indexOf(page.mainFrame());
+  if (!results[mainAt]) {
+    await new Promise((r) => setTimeout(r, 500));
+    results[mainAt] = await readFrame(page.mainFrame());
+    if (!results[mainAt]) return `(could not read the page -- it may be mid-navigation; try state again. ${failure})`;
+  }
   for (let fi = 0; fi < candidates.length; fi++) {
     const frame = candidates[fi];
     const data = results[fi];
@@ -406,14 +444,15 @@ export async function readState(opts: { all?: boolean; text?: boolean } = {}): P
     if (base) for (const it of data.items) it.id += base;
     frames.push(data);
   }
-  if (!frames.length) return "(could not read the page -- it may be mid-navigation; try state again)";
   lastItems.clear();
   lastDialogs = frames.flatMap((f) => f.dialogs).join("|");
   for (const f of frames) for (const it of f.items) {
     lastItems.set(it.id, { kind: it.kind, label: it.label, section: it.section ?? "", group: it.group, near: it.near, inputType: it.inputType, disabled: it.disabled });
   }
+  const silent = [...new Set(candidates.filter((_, i) => !results[i]).map((f) => URL.canParse(f.url()) ? new URL(f.url()).host : "an embedded page"))];
   const { pages, index } = await listTabs();
-  return formatState(frames, { tabIndex: index, tabCount: pages.length });
+  const state = formatState(frames, { tabIndex: index, tabCount: pages.length });
+  return silent.length ? `${state}\n(embedded content from ${silent.slice(0, 5).join(", ")} did not answer and is not listed)` : state;
 }
 
 export type PageFacts = { url: string; signature: string; errors: string[]; heading: string; text: string };
