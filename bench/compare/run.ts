@@ -162,8 +162,9 @@ async function one(armName: string, task: Task, n: number): Promise<void> {
 }
 
 const arms = arg("arms", "ours,before,playwright,devtools,browser-use").split(",");
+// --tasks takes names, or "seen" / "unseen" for one of the two sets (without the widget page).
 const names = arg("tasks", "").split(",").filter(Boolean);
-const tasks = TASKS.filter((t) => !names.length || names.includes(t.name));
+const tasks = TASKS.filter((t) => !names.length || names.includes(t.name) || (t.name !== "widgets" && names.includes(t.unseen ? "unseen" : "seen")));
 // Interleaved, so a slow spell at the provider hits every tool alike.
 const queue = Array.from({ length: Number(arg("runs", "1")) }, (_, n) => tasks.flatMap((t) => arms.map((a) => () => one(a, t, n + 1)))).flat();
 await Promise.all(Array.from({ length: Number(arg("jobs", "4")) }, async () => { for (let next = queue.shift(); next; next = queue.shift()) await next(); }));
