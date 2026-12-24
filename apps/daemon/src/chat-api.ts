@@ -79,7 +79,7 @@ export async function chatResponse(body: Record<string, unknown>, send: (body: R
   if (!message) throw new Error(`${String(body.model)}: the reply had no message`);
   const calls = message.tool_calls ?? [];
   const id = `chat_${randomUUID()}`;
-  conversations.set(id, [...history, { role: "assistant", content: message.content ?? "", ...(calls.length ? { tool_calls: calls } : {}) }]);
+  conversations.set(id, [...history, { role: "assistant", content: message.content || (calls.length ? "" : "(empty)"), ...(calls.length ? { tool_calls: calls } : {}) }]);
   if (previous) conversations.delete(previous);
   while (conversations.size > KEEP) conversations.delete(conversations.keys().next().value!);
 

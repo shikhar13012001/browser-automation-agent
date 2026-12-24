@@ -26,6 +26,8 @@
 
 - Two runs on one machine no longer share a folder and a port, which mixed up their bug reports.
 - Element numbers are never reused within a session. A number read on one page can't press something on the next.
+- An empty reply from a model no longer ends a task as if it were done.
+- Different bugs with similar titles are no longer merged in the report.
 
 ### Removed
 - Page dumps and screenshots left over from debugging, and three one-off probe scripts. They remain in the Git history.

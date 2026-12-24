@@ -211,6 +211,7 @@ export async function runDirect(
   const limit = maxSteps();
   let output = "";
   let lookedBack = false;
+  let nudged = false;
 
   for (let step = 0; ; step++) {
     const overTime = Date.now() - started > MAX_RUN_MS;
@@ -251,6 +252,12 @@ export async function runDirect(
       input = [{ role: "user", content: [{ type: "input_text", text: "Before you finish, go through what you saw from the start: every sum, count, filter result, name and message. Is there anything that was wrong and that you have not filed with report_bug? If so, go back to where the page shows it and file it now, one after the other. If not, give your final answer again." }] }];
       continue;
     }
+    // Small models now and then send nothing at all in the middle of a task. That is not an answer.
+    if (!calls.length && !words && !lastStep && !nudged) {
+      nudged = true;
+      input = [{ role: "user", content: [{ type: "input_text", text: "Your last reply was empty. Carry on with the task, or give your final answer if it is done." }] }];
+      continue;
+    }
     if (!calls.length || lastStep) {
       output = words;
       break;
@@ -286,6 +293,7 @@ export async function runDirect(
   if (testing) await tool.call("testing", { on: false });
 
   if (!output && d.input + d.cacheRead + d.output === 0) throw new Error(`${model} returned an empty response`);
+  if (!output && !testing) output = "NEEDS_ATTENTION: the model stopped without saying whether the task is done. Check the page.";
   const cost = costOf(modelID, d);
   return {
     output,
