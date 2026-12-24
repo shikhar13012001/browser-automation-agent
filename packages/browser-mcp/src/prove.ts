@@ -12,13 +12,15 @@ import { replayFlow } from "./replay.js";
 // Bug reports with evidence: taking one down, and checking one again on a fresh page. No model here.
 
 const CLICKS = new Set(["click", "click_text", "click_at", "press"]);
-let filed: string[] = [];
+let filed = new Set<string>();
+let count = 0;
 let on = false;
 
 export function setTesting(testing: boolean): void {
   on = testing;
   setLeaveField(testing);
-  filed = [];
+  filed = new Set();
+  count = 0;
 }
 
 // What the page says, both as text and as the agent sees it (labels and values of controls).
@@ -69,18 +71,19 @@ export async function fileReport(input: Finding & Evidence): Promise<string> {
   // For a matter of taste the quote is a bonus: without it, it is still a remark.
   if (wrong && rest.category !== "content" && OPINION.has(rest.category ?? "")) return file(rest, seen);
   if (wrong) return `Not filed: ${wrong}.${evidence.shows ? ` The closest it says is:\n${closest(evidence.shows, seen.text)}\n` : " "}Quote what the page in front of you shows, or drop the report if you were mistaken.`;
-  const key = JSON.stringify([evidence, seen.url.split(/[?#]/)[0]]);
-  if (checkable && filed.includes(key)) return "Already filed.";
-  filed.push(key);
   return file({ ...rest, ...(checkable ? { evidence } : {}) }, seen);
 }
 
 function file(f: Finding, seen: Seen): string {
+  // Near the end some models file their whole list once more.
+  const keys = [normText(f.title ?? ""), ...(f.evidence ? [JSON.stringify([f.evidence, seen.url.split(/[?#]/)[0]])] : [])];
+  if (keys.some((k) => filed.has(k))) return "Already filed. No need to mention it again.";
+  keys.forEach((k) => filed.add(k));
   const finding: Finding = { ...f, url: seen.url, heading: seen.heading, at: Date.now() };
   const to = workerFile("findings.jsonl");
   mkdirSync(dirname(to), { recursive: true });
   appendFileSync(to, JSON.stringify(finding) + "\n", { mode: 0o600 });
-  return `Filed as #${filed.length}. It will be checked by repeating your steps on a fresh page. Carry on testing.`;
+  return `Filed as #${++count}. It will be checked by repeating your steps on a fresh page. Carry on testing.`;
 }
 
 export type Probe = {
