@@ -1,0 +1,10 @@
+node_modules
+**/node_modules
+.git
+**/.env*
+!**/.env.example
+context
+resumes
+.data
+qa-report
+**/.next

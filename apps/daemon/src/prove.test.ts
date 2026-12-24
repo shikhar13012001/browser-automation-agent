@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FlowStep } from "@intent-agent/protocol/flow";
 import { buildPrompt } from "./markers.js";
-import { shorten } from "./prove.js";
+import { neverSeen, shorten } from "./prove.js";
 
 const steps = (names: string): FlowStep[] => [...names].map((label) => ({ do: label === "o" ? "open" : "click", target: { kind: "button", label } }));
 const names = (s: FlowStep[]) => s.map((x) => x.target!.label).join("");
@@ -29,4 +29,15 @@ test("nothing is dropped when every step matters, or when there is nothing to dr
 test("only testers with the tool are told to file bugs", () => {
   assert.match(buildPrompt("x", { mode: "qa" }), /report_bug/);
   assert.doesNotMatch(buildPrompt("x", { mode: "qa", plain: true }), /report_bug/);
+});
+
+test("words that were never on a page are named", () => {
+  const entries = [
+    { type: "page" as const, at: 1, page: { url: "", heading: "", text: "Night Trains\n£120.00", errors: [], dialogs: [] } },
+    { type: "step" as const, at: 2, step: { do: "fill" as const, value: "ana+shows@example.com" } },
+    { type: "page" as const, at: 9, page: { url: "", heading: "", text: "Midnight Revue", errors: [], dialogs: [] } },
+  ];
+  assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "Midnight Revue" } }, entries), ["Midnight Revue"]);
+  assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "Night Trains" } }, entries), []);
+  assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "ana+shows@example.com" } }, entries), []);
 });

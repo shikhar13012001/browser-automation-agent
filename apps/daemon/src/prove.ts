@@ -1,4 +1,4 @@
-import { describeEvidence, hasEvidence, type Finding, type Proof } from "@intent-agent/protocol/finding";
+import { describeEvidence, hasEvidence, linesOf, quoted, type Finding, type Proof } from "@intent-agent/protocol/finding";
 import { buildFlow, describeStep, withStart, type Flow, type FlowStep, type RecordEntry } from "@intent-agent/protocol/flow";
 import { playwrightTest } from "@intent-agent/protocol/playwright";
 import type { OnEvent, Usage } from "./agent.js";
@@ -47,11 +47,19 @@ Reply with JSON only: {"verdict": "bug" | "not_a_bug" | "unsure", "why": "one se
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
-export async function review(model: string, f: Finding, steps: FlowStep[], p: Pick<Probe, "before" | "after">, about = ""): Promise<{ bug: boolean; why: string; usage: Usage }> {
+// "Missing" is true of anything a tester made up. Whether the words were ever on a page or typed in is
+// something code knows, and the reviewer can weigh.
+export function neverSeen(f: Finding, entries: RecordEntry[]): string[] {
+  const text = entries.filter((e) => !f.at || e.at <= f.at).map((e) => (e.type === "page" ? e.page.text : (e.step.value ?? ""))).join("\n");
+  return linesOf(f.evidence?.missing ?? "").filter((l) => !quoted(l, text));
+}
+
+export async function review(model: string, f: Finding, steps: FlowStep[], p: Pick<Probe, "before" | "after">, about = "", unseen: string[] = []): Promise<{ bug: boolean; why: string; usage: Usage }> {
   const question = [
     about && `The product: ${about}`,
     `Steps:\n${steps.map((s, i) => `${i + 1}. ${describeStep(s)}`).join("\n")}`,
     `Confirmed after the last step: ${describeEvidence(f.evidence!)}.`,
+    unseen.length && `No page in this run ever showed ${unseen.map((l) => `"${l}"`).join(" or ")}, and nobody typed it. If the page before the last step gives no reason to expect it, the tester made it up.`,
     `The tester says a correct product would do this instead: ${f.expected ?? "(not said)"}`,
     `The page before the last step:\n${clip(p.before, 2500) || "(none)"}`,
     `The page after it:\n${clip(p.after, 3500)}`,
@@ -95,6 +103,7 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
     if (!hasEvidence(f.evidence)) return finish({ verdict: "opinion", why: "nothing in it can be checked by a program", replays: none });
     const recorded = buildFlow(o.entries.filter((e) => !f.at || e.at <= f.at));
     if (!recorded) return finish({ verdict: "unproven", why: "no steps were recorded", replays: none });
+    const unseen = neverSeen(f, o.entries);
     const whole: Flow = { ...withStart(recorded), checks: [] };
     const probe = async (steps: FlowStep[], extra: object = {}): Promise<Probe> => {
       replays++;
@@ -121,7 +130,7 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
     let verdict: Proof["verdict"] = "proven";
     let why = "";
     if (o.review !== false) {
-      const r = await review(o.model, f, steps, first, o.about);
+      const r = await review(o.model, f, steps, first, o.about, unseen);
       calls++;
       addUsage(usage, r.usage);
       why = r.why;
@@ -142,7 +151,7 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
       if (short.length < all && last) {
         // A step can matter without changing the page: "add to cart, and the cart still says 0" also
         // says 0 when nothing was added. If the short version no longer reads as a bug, keep the long one.
-        const r = o.review === false ? undefined : await review(o.model, f, short, last, o.about);
+        const r = o.review === false ? undefined : await review(o.model, f, short, last, o.about, unseen);
         if (r) {
           calls++;
           addUsage(usage, r.usage);
