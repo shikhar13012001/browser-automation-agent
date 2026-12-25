@@ -12,6 +12,9 @@ export const EFFORT = arg("effort", "low");
 const PER_MINUTE = Number(arg("rpm", "30"));
 // Waiting for the provider happens in here, so the caller must not lose patience meanwhile.
 process.env.INTENT_AGENT_STEP_TIMEOUT_MS ??= String(20 * 60_000);
+// Nor may the clock end a run: 25 minutes is a normal limit, but not when most of them were spent waiting.
+// The number of steps is the limit here.
+process.env.INTENT_AGENT_MAX_RUN_MS ??= String(6 * 3600_000);
 const key = process.env.MODEL_KEY_FILE ? readFileSync(process.env.MODEL_KEY_FILE, "utf8").trim() : (process.env.MODEL_KEY ?? "");
 
 export type Meter = { calls: number; input: number; cached: number; output: number; first: number; waited: number; modelMs: number; peak: number; errors: string[]; asking: number; lost: number };
