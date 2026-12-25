@@ -90,3 +90,10 @@ const RECOVERABLE = /not connected|econnrefused|econnreset|socket hang up|transp
 export function isRecoverableToolFailure(text: string): boolean {
   return RECOVERABLE.test(text);
 }
+
+// The findings in a tester's last answer that it did not file while it was testing.
+export function notFiled<T extends { title?: string }>(listed: T[] | undefined, filed: (string | undefined)[]): T[] {
+  const plain = (s = "") => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const done = new Set(filed.map(plain));
+  return Array.isArray(listed) ? listed.filter((f) => f && typeof f.title === "string" && !done.has(plain(f.title))) : [];
+}

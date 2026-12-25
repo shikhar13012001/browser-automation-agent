@@ -1,7 +1,7 @@
 import type { Finding } from "@intent-agent/protocol/finding";
 import type { RecordEntry } from "@intent-agent/protocol/flow";
 import { runTask, type OnEvent, type Usage } from "./agent.js";
-import { buildPrompt, extractJson } from "./markers.js";
+import { buildPrompt, extractJson, notFiled } from "./markers.js";
 import { clearRecording, readFindings, readRecording } from "./recording.js";
 import { proveFindings, type ProveOptions } from "./prove.js";
 
@@ -37,7 +37,8 @@ export async function explore(o: { url: string; goal: string; about?: string; pe
     error = err instanceof Error ? err.message : String(err);
   }
   const remarks = (extractJson(output) ?? {}) as Remarks;
-  const findings = [...(await readFindings(o.worker)), ...(remarks.findings ?? [])];
+  const filed = await readFindings(o.worker);
+  const findings = [...filed, ...notFiled(remarks.findings, filed.map((f) => f.title))];
   const entries = await readRecording(o.worker);
   await clearRecording(o.worker);
   return { persona: o.persona?.name ?? "tester", findings, entries, summary: remarks.summary ?? "", usage, seconds: Math.round((Date.now() - started) / 1000), ...(error ? { error } : {}) };

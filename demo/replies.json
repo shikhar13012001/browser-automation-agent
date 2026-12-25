@@ -1735,5 +1735,175 @@
     "reasoning_tokens": 6466
    }
   }
+ },
+ "a034910c2c6a27f4:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"verdict\": \"bug\", \"why\": \"The page shows a different email address than the one the user entered, contradicting what the user entered by dropping \\\"+user\\\" from test+user@example.com.\"}"
+  },
+  "usage": {
+   "prompt_tokens": 743,
+   "completion_tokens": 387,
+   "total_tokens": 1130,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 340
+   }
+  }
+ },
+ "c4dfd30dcc162cdd:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"verdict\": \"bug\", \"why\": The fee line is labeled 5% but £26.40 on a £330 subtotal is 8%, so the page contradicts itself and is misleading.}"
+  },
+  "usage": {
+   "prompt_tokens": 858,
+   "completion_tokens": 1134,
+   "total_tokens": 1992,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1085
+   }
+  }
+ },
+ "64e6d9c65302045e:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"verdict\": \"bug\", \"why\": The confirmation contradicts what the user entered by showing theatre.fan@example.co.uk instead of theatre.fan+booking123@example.co.uk.\"}"
+  },
+  "usage": {
+   "prompt_tokens": 903,
+   "completion_tokens": 581,
+   "total_tokens": 1484,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 538
+   }
+  }
+ },
+ "8c401aebeacb231c:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"corrected\":\"We sent 3 tickets to theatre.fan+booking123@example.co.uk.\",\"evidence\":\"gone\",\"shows\":\"\",\"missing\":\"\"}"
+  },
+  "usage": {
+   "prompt_tokens": 809,
+   "completion_tokens": 2769,
+   "total_tokens": 3578,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 2730
+   }
+  }
+ },
+ "585ed7b8285cf08d:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"verdict\": \"bug\", \"why\": The confirmation contradicts what the user entered by showing test@example.com instead of test+user@example.com.}"
+  },
+  "usage": {
+   "prompt_tokens": 736,
+   "completion_tokens": 504,
+   "total_tokens": 1240,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 471
+   }
+  }
+ },
+ "06c606585a0dac8d:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"verdict\": \"bug\", \"why\": \"The page labels the charge as a 5% booking fee but applies £26.40 to a £330 subtotal, which is 8%, contradicting itself and misleading the user.\"}"
+  },
+  "usage": {
+   "prompt_tokens": 837,
+   "completion_tokens": 1395,
+   "total_tokens": 2232,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1339
+   }
+  }
+ },
+ "9edd6e9c3f371e6b:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"verdict\": \"bug\", \"why\": \"The tester selected \"Price\" in Sort by, but the page still lists events out of ascending price order, so it does not do what the chosen option says.\"}"
+  },
+  "usage": {
+   "prompt_tokens": 1252,
+   "completion_tokens": 1281,
+   "total_tokens": 2533,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1234
+   }
+  }
+ },
+ "d906a63893352031:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"verdict\": \"bug\", \"why\": The confirmation contradicts the email the user entered by showing theatre.fan@example.co.uk instead of theatre.fan+booking123@example.co.uk, which the rules define as a defect.}"
+  },
+  "usage": {
+   "prompt_tokens": 814,
+   "completion_tokens": 495,
+   "total_tokens": 1309,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 444
+   }
+  }
+ },
+ "763a813c8748cab5:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"verdict\": \"not_a_bug\", \"why\": The tester chose \"All\" for the City filter, so showing every event is correct; the expectation about Leeds-only filtering concerns a choice that was never made.\"}"
+  },
+  "usage": {
+   "prompt_tokens": 1213,
+   "completion_tokens": 2376,
+   "total_tokens": 3589,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 2328
+   }
+  }
+ },
+ "48d01c566951a2dd:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"verdict\": \"bug\", \"why\": Choosing “Sort by Price” left the events in non-price order (£105, £120, £38, £45, £60, £9), so the page does not do what the selected option says.\"}"
+  },
+  "usage": {
+   "prompt_tokens": 922,
+   "completion_tokens": 932,
+   "total_tokens": 1854,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 867
+   }
+  }
  }
 }

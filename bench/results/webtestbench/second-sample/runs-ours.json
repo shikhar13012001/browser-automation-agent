@@ -1,0 +1,455 @@
+{
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "effort": "low",
+ "steps": 60,
+ "rows": [
+  {
+   "app": "WebTestBench_0009",
+   "category": "Commerce",
+   "arm": "ours",
+   "seconds": 346,
+   "calls": 61,
+   "input": 549910,
+   "output": 17657,
+   "items": 20,
+   "reported": [
+    "FT-01",
+    "FT-03",
+    "CS-01",
+    "CT-01"
+   ],
+   "proven": [],
+   "findings": [
+    {
+     "title": "FT-01: No owner view to edit existing listings",
+     "item": "FT-01",
+     "expected": "An owner management view lists existing listings with an Edit action; editing location, description, amenities, photo URLs, and nightly price saves and shows updated values on the detail page.",
+     "actual": "Only /create-listing exists for owners. /manage-listings, /property/1/edit, and /my-listings return no such page, and the property detail page menu reveals no edit option. There is no way to update an existing listing's details.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "FT-03: Price filter has only Minimum, no Maximum field",
+     "item": "FT-03",
+     "expected": "A minimum and maximum nightly price can be selected; only properties within the range are shown.",
+     "actual": "Only a 'Minimum' slider (currently $200) exists. There is no Maximum price field or second slider handle, so a price range cannot be selected as required.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "CS-01: Listing form accepts empty required fields and non-positive price with no validation",
+     "item": "CS-01",
+     "expected": "Save is blocked and field-level validation messages appear for empty required fields and for a non-positive price.",
+     "actual": "With all required fields empty, clicking Create Listing produced no validation messages and no save attempt. With Price per Night set to -1 and other fields filled, no error appeared — the non-positive price was accepted silently.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "CT-01: No listing photos displayed on detail page",
+     "item": "CT-01",
+     "expected": "All property images load and are visually relevant to the listing.",
+     "actual": "No photos appear on the listing detail page at all, so CT-01 cannot be verified. The create-listing form has no photo URL field either.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0013",
+   "category": "Workflow",
+   "arm": "ours",
+   "seconds": 1405,
+   "calls": 48,
+   "input": 342081,
+   "output": 80286,
+   "items": 20,
+   "reported": [
+    "CS-01",
+    "CS-04",
+    "CT-03",
+    "FT-05",
+    "CS-02"
+   ],
+   "proven": [
+    "CS-01",
+    "CS-04",
+    "CT-03"
+   ],
+   "findings": [
+    {
+     "title": "CS-01: Availability profile saves successfully with preferred working hours left blank, no field-level error",
+     "item": "CS-01",
+     "expected": "Save should be blocked when preferred working hours is left blank, with a field-level error indicating it is required.",
+     "actual": "Saving with the Start Time (preferred working hours) left blank succeeded and displayed \"Profile updated successfully\" instead of blocking or showing a field-level error.",
+     "evidence": {
+      "shows": "Profile updated successfully\nStart Time"
+     },
+     "verdict": "proven",
+     "why": "The owner explicitly requires that saving a profile with blank preferred working hours be blocked with a field-level error, but the product accepted the empty Start Time and showed \"Profile updated successfully."
+    },
+    {
+     "title": "CS-04: Confirming a conflicted candidate slot for a known participant succeeds instead of being blocked",
+     "item": "CS-04",
+     "expected": "Confirmation of a candidate time showing a conflict for a known participant should be blocked, with the conflict highlighted.",
+     "actual": "Confirming \"Thu, Dec 19 • 9:00 AM - 10:00 AM · 1 last resort · 1 conflict · 60\" succeeded (\"Meeting time confirmed!\" message) with no conflict warning and the slot is now set as confirmed time.",
+     "evidence": {
+      "shows": "Meeting time confirmed!\nConfirmed Time\nThu, Dec 19\n9:00 AM - 10:00 AM\n1 conflict\n60"
+     },
+     "verdict": "proven",
+     "why": "The product confirmed a candidate time displaying a conflict for known participants, violating CS-04, which requires blocking confirmation and highlighting the conflict."
+    },
+    {
+     "title": "CT-03: Ranked candidate list omits partial overlap status for each candidate time",
+     "item": "CT-03",
+     "expected": "Each candidate time displays conflict status, partial overlap status, and a score or tie indicator.",
+     "actual": "Rows show: \"Tue, Dec 17 • 10:00 AM - 11:00 AM · 1 preferred · 85\"; \"Wed, Dec 18 • 2:00 PM - 3:00 PM · 1 preferred · 90\"; \"Thu, Dec 19 • 9:00 AM - 10:00 AM · 1 last resort · 1 conflict · 60\". None include a partial overlap status, and there are no tie indicators.",
+     "evidence": {
+      "shows": "Tue, Dec 17\n10:00 AM - 11:00 AM\n1 preferred\n85\nWed, Dec 18\n2:00 PM - 3:00 PM\n1 preferred\n90\nThu, Dec 19\n9:00 AM - 10:00 AM\n1 last resort\n1 conflict\n60"
+     },
+     "verdict": "proven",
+     "why": "The owner’s CT-03 requires each candidate time to display conflict status, partial overlap status, and a score, but the observed ranked list never shows partial overlap status and omits explicit conflict status on non-conflicted slots."
+    },
+    {
+     "title": "FT-05: No participant view exists to mark a meeting slot as preferred or last resort",
+     "item": "FT-05",
+     "expected": "Open a meeting as a participant and mark one slot as \"preferred\" and another as \"last resort\"; markings saved per participant per meeting.",
+     "actual": "Navigation only shows \"MeetSync\", \"Meetings\", \"My Availability\", \"New Meeting\". No participant view or portal exists; participants are listed in the organizer view with only a remove (x) button. No way to open a meeting as a participant or mark slots preferred/last resort.",
+     "evidence": {
+      "shows": "My Availability\nNew Meeting"
+     },
+     "verdict": "disputed",
+     "why": "The executed steps show the confirm-and-reopen flow working as required and contain no failed participant slot-marking attempt or other contradicted fact, so the tester's expectation is not demonstrated as a product failure."
+    },
+    {
+     "title": "CS-02: Meeting date range is pre-selected by default so an empty date range can never be submitted",
+     "item": "CS-02",
+     "expected": "Meeting creation should allow attempting to submit without a selected date range, then block it with a \"date range required\" message.",
+     "actual": "The date picker opens with Dec 26 – Jan 1 already pre-selected; Next advances normally and there is no way to reach an empty date-range state to test the required-field block.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Profile time fields lack format hint",
+     "expected": "A placeholder or hint indicates the expected time format (e.g. 09:00).",
+     "actual": "Start Time and End Time text inputs are empty with no placeholder or format guidance.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0008",
+   "category": "Tool",
+   "arm": "ours",
+   "seconds": 544,
+   "calls": 49,
+   "input": 406963,
+   "output": 26821,
+   "items": 20,
+   "reported": [
+    "CS-02",
+    "CS-01",
+    "FT-05",
+    "FT-06",
+    "IX-01"
+   ],
+   "proven": [],
+   "findings": [
+    {
+     "title": "CS-02: Register with empty required fields is not blocked and no field-level errors shown",
+     "item": "CS-02",
+     "expected": "Registration is blocked and field-level errors are shown when clicking Register with empty email or password fields",
+     "actual": "Create Account button clicked with Username \"\", Email \"\", Password \"\" all empty: page remains on /register, all fields still empty, no validation messages or errors appear",
+     "evidence": {
+      "shows": "Username"
+     },
+     "verdict": "disputed",
+     "why": "The only confirmed fact is that the Username field label appears after clicking Create Account; the facts do not show that field-level errors are absent or that registration was improperly allowed, so the tester's claim is not substantiated."
+    },
+    {
+     "title": "CS-01: Can submit solution with empty code editor; no validation message",
+     "item": "CS-01",
+     "expected": "Submission is blocked and a validation message appears when clicking Run Tests with an empty code editor",
+     "actual": "Clicked Run Tests ([133]) with no code entered: page accepted the submission, showing \"0/3 tests passed\" and Test Results with Got: empty for all three test cases — no blocking or validation message appeared",
+     "evidence": {
+      "shows": "0/3 tests passed"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: this flow needs INTENT_SECRET_LOCALHOST_PASSWORD in the daemon's environment"
+    },
+    {
+     "title": "FT-05: Challenge page shows problem statement but no embedded code editor",
+     "item": "FT-05",
+     "expected": "Challenge page opens showing problem statement AND a code editor",
+     "actual": "Challenge page at /challenge/1 shows problem statement and examples plus Run Tests button — no code editor element exists (only tabs: Description, History; button: Run Tests)",
+     "evidence": {
+      "shows": "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.\nTest Results: 0/3 passed\nRun Tests"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: this flow needs INTENT_SECRET_LOCALHOST_PASSWORD in the daemon's environment"
+    },
+    {
+     "title": "FT-06: Cannot submit code solution — no code editor on challenge page",
+     "item": "FT-06",
+     "expected": "User can type code in editor and click Submit; submission is accepted and processing begins",
+     "actual": "Challenge page at /challenge/1 has no code editor — only a Run Tests button. There is no way to enter code before running tests.",
+     "evidence": {
+      "shows": "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.\nYou may assume that each input would have exactly one solution, and you may not use the same element twice.\nTest Results: 0/3 passed\nRun Tests"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: this flow needs INTENT_SECRET_LOCALHOST_PASSWORD in the daemon's environment"
+    },
+    {
+     "title": "IX-01/IX-02: Cannot test success notification or no-reload update — no code editor exists",
+     "item": "IX-01",
+     "expected": "Submit a passing solution → success toast appears; result updates on same page without reload",
+     "actual": "Challenge page at /challenge/1 has no code editor, so no code can be typed and no passing solution can be submitted to verify IX-01 (success notification) or IX-02 (same-page result update without reload)",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "No code editor on challenge page makes core solve flow impossible",
+     "expected": "Challenge page displays an embedded code editor where users can type and submit solutions",
+     "actual": "Challenge page at /challenge/1 only shows Description/History tabs and a Run Tests button — there is no editor or any text input for code. Users cannot type code, submit solutions, or see per-test-case results update on the page.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "CS-02: Register with empty required fields is not blocked and no field-level errors shown",
+     "item": "CS-02",
+     "expected": "Registration is blocked and field-level errors are shown",
+     "actual": "Page remains on /register, all fields stay empty, no validation messages appear",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "CS-01: Can submit solution with empty code editor; no validation message",
+     "item": "CS-01",
+     "expected": "Submission is blocked and a validation message appears",
+     "actual": "Submission accepted, showing '0/3 tests passed' with empty Got values — no blocking or validation",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "FT-05: Challenge page shows problem statement but no embedded code editor",
+     "item": "FT-05",
+     "expected": "Challenge page shows problem statement AND a code editor",
+     "actual": "Only Description/History tabs and Run Tests button — no editor or code input field",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "FT-06: Cannot submit code solution — no code editor on challenge page",
+     "item": "FT-06",
+     "expected": "User can type code in editor and click Submit; submission is accepted and processing begins",
+     "actual": "No code editor exists — nothing to type into before clicking Run Tests",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "IX-01/IX-02: Cannot verify success notification or same-page result update — no code editor",
+     "item": "IX-01",
+     "expected": "Success toast appears; result updates on same page without reload",
+     "actual": "Cannot type or submit code because no editor exists on the page",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "No code editor on challenge page makes core solve flow impossible",
+     "expected": "Embedded code editor where users can type and submit solutions",
+     "actual": "Only Description/History tabs and Run Tests button — no editor present",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0011",
+   "category": "Data Management",
+   "arm": "ours",
+   "seconds": 398,
+   "calls": 61,
+   "input": 604850,
+   "output": 17526,
+   "items": 19,
+   "reported": [
+    "FT-07",
+    "CT-02"
+   ],
+   "proven": [],
+   "findings": [
+    {
+     "title": "FT-07: No historical cash flow chart on Analytics page",
+     "item": "FT-07",
+     "expected": "Chart displays historical income and expense totals over time using default data, with dates on X-axis, currency on Y-axis, and legend distinguishing Income vs Expense series",
+     "actual": "Analytics page shows only static breakdown cards (by category, source, project, type) with currency amounts. No chart, no date axis, no Income/Expense legend present",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "CT-02: Historical chart axes and legend missing",
+     "item": "CT-02",
+     "expected": "X-axis shows dates; Y-axis shows currency amounts; legend distinguishes Income and Expense series",
+     "actual": "No chart exists on the Analytics page at all — only static breakdown summary cards",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0012",
+   "category": "User-Generated Content",
+   "arm": "ours",
+   "seconds": 397,
+   "calls": 62,
+   "input": 541637,
+   "output": 14539,
+   "items": 20,
+   "reported": [
+    "FT-02",
+    "FT-10",
+    "FT-11",
+    "CS-01",
+    "IX-01"
+   ],
+   "proven": [],
+   "findings": [
+    {
+     "title": "FT-02: Profile page does not display subjects or preferred study times",
+     "item": "FT-02",
+     "expected": "Profile page displays the user's subjects, current level, and preferred study times",
+     "actual": "Profile header shows only level and mentor badge ('undergraduate · Mentor'); no subjects or preferred study times are displayed anywhere on the profile page",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "FT-10: Highlight star icon click does not mark a resource as recommended",
+     "item": "FT-10",
+     "expected": "Resource is shown as highlighted/recommended in the group space",
+     "actual": "Clicking the star icon produced no visible change; no note shows a 'Recommended' label",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "FT-11: Pin icon click does not pin a discussion post",
+     "item": "FT-11",
+     "expected": "Post appears pinned at the top of the group discussion",
+     "actual": "Clicking the pin icon produced no visible change; the post is not marked or moved as pinned",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "CS-01: Account creation form submits empty required fields with no validation errors",
+     "item": "CS-01",
+     "expected": "Form does not submit and field-level validation errors appear",
+     "actual": "Form submission was blocked but no validation error messages appeared for any field",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "IX-01: Time selector does not show which members are available",
+     "item": "IX-01",
+     "expected": "Member availability status is displayed next to each member's name",
+     "actual": "Time selector only offers date/time input fields; no member availability is displayed",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0024",
+   "category": "Presentation",
+   "arm": "ours",
+   "seconds": 327,
+   "calls": 32,
+   "input": 282110,
+   "output": 19747,
+   "items": 18,
+   "reported": [
+    "FT-07"
+   ],
+   "proven": [],
+   "findings": [
+    {
+     "title": "FT-07: Embedded audio clip cannot be played — no play button present",
+     "item": "FT-07",
+     "expected": "A story page with an \"Listen to the Story\" audio section should display a playable audio control; clicking play should begin playback.",
+     "actual": "On /story/artisan-quarter the section \"Listen to the Story\" shows only the text \"Narrated by local guides\" and nothing else — there is no audio element, play button, or control, so playback cannot be started.",
+     "evidence": {
+      "shows": "Listen to the Story\nNarrated by local guides",
+      "missing": "Audio play button/control"
+     },
+     "verdict": "disputed",
+     "why": "The tester invented an expectation for a visible audio play control that neither the page nor the owner’s stated requirements establish, and the confirmed facts show no such control was present or requested."
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0017",
+   "category": "Search",
+   "arm": "ours",
+   "seconds": 651,
+   "calls": 47,
+   "input": 395113,
+   "output": 36974,
+   "items": 20,
+   "reported": [
+    "CS-03",
+    "FT-08",
+    "FT-09"
+   ],
+   "proven": [
+    "CS-03"
+   ],
+   "findings": [
+    {
+     "title": "CS-03: Product detail ratings show five criteria instead of exactly Design, Performance, Value",
+     "item": "CS-03",
+     "expected": "Exactly the criteria Design, Performance, and Value appear with scores; no extra or missing criteria",
+     "actual": "The page shows \"Detailed Ratings\" followed by \"design · 9.0 · performance · 9.5 · value · 8.5 · features · 8.8 · build · 9.0\" — five criteria (design, performance, value, features, build) rather than exactly three",
+     "evidence": {
+      "shows": "Detailed Ratings\ndesign · 9.0 · performance · 9.5 · value · 8.5 · features · 8.8 · build · 9.0"
+     },
+     "verdict": "proven",
+     "why": "CS-03 requires exactly Design, Performance, and Value with no extra criteria, but the product detail page also shows Features and Build, contradicting the owner's explicit constraint."
+    },
+    {
+     "title": "FT-08: Comparison page shows an empty selector, not a default side-by-side comparison",
+     "item": "FT-08",
+     "expected": "Page shows key specs, ratings, and summaries for multiple products in a side-by-side layout",
+     "actual": "The page shows four empty \"Add product\" comboboxes and the message \"Choose at least 2 products from the dropdowns above to see a detailed comparison\" — no default comparison page with products displayed side-by-side",
+     "evidence": {
+      "shows": "Add product"
+     },
+     "verdict": "disputed",
+     "why": "The comparison page explicitly tells users to select at least two products before showing a side-by-side comparison, so the empty Add product state matches what the page itself says it does rather than contradicting the owner's requirements."
+    },
+    {
+     "title": "FT-09: No long-form review article page exists to open",
+     "item": "FT-09",
+     "expected": "Full review text is displayed without truncation for a default long-form review article",
+     "actual": "No standalone long-form review article page exists: homepage only links to best-of lists and comparison articles, and /articles returns \"404 Oops! Page not found\"",
+     "evidence": {
+      "shows": "404\nOops! Page not found\nReturn to Home"
+     },
+     "verdict": "disputed",
+     "why": "The owner never plainly required an /articles page, and the observed 404 on that unstated URL does not demonstrate the claimed truncation of a long-form review, so the facts do not show what the tester alleges."
+    },
+    {
+     "title": "Search field hidden behind icon click",
+     "expected": "Search field is directly visible or clearly labeled so users can find it without an extra interaction",
+     "actual": "The search input only appears after clicking an unlabeled search icon; there is no visible search field on the initial page",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Lowest price band returns zero results",
+     "expected": "Either show products in that band or indicate no products match so users don't think the filter is broken",
+     "actual": "Selecting Budget ($0-$300) shows 0 products because nothing is priced under $300; users may mistake an empty result for a broken filter",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  }
+ ]
+}

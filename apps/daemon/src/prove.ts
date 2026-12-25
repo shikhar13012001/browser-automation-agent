@@ -1,5 +1,5 @@
 import { describeEvidence, hasEvidence, linesOf, quoted, readings, type Evidence, type Finding, type Proof } from "@intent-agent/protocol/finding";
-import { buildFlow, describeStep, withStart, type Flow, type FlowStep, type RecordEntry } from "@intent-agent/protocol/flow";
+import { buildFlow, describeStep, hasSecret, withStart, type Flow, type FlowStep, type RecordEntry } from "@intent-agent/protocol/flow";
 import { playwrightTest } from "@intent-agent/protocol/playwright";
 import type { OnEvent, Usage } from "./agent.js";
 import { askModel } from "./model-api.js";
@@ -47,9 +47,10 @@ export type ProveOptions = {
 
 const REVIEWER = `You review bug reports for a web product. A program has just repeated the steps below on a fresh page and confirmed the facts, so take them as true. Decide whether a sensible product team would call this a defect.
 
-It is a defect when the product contradicts what the user entered, contradicts itself (a total that does not add up, a count that is off, a filter showing what it should hide), loses data, ignores a click, says something untrue or misleading, or does not do what its owner's words below plainly say it must do.
+It is a defect when the product contradicts what the user entered, contradicts itself (a total that does not add up, a count that is off, a filter showing what it should hide), loses data, ignores a click, does not do what the option chosen in the steps says (sorted by price, and the prices are in no order), says something untrue or misleading, or does not do what its owner's words below plainly say it must do.
 It is not a defect when the product does what its own page says it does, rightly refuses bad input, or only words or orders things differently from what the tester expected; when the expectation is a guess about a rule that neither the page nor its owner states; or when the facts do not show what the tester says. Check arithmetic yourself.
-When the report is that something is not shown, first ask whether these steps gave the product a reason to show it. A warning, status or message about a case is not missing while that case has not come up: with 40 in stock there is no low-stock warning to show, even if the owner lists one. It is missing when the case is there on the page, or when it belongs there always, such as a price or a total.
+When the report is that a warning, status or label is not shown, first ask whether these steps gave the product a reason to show it. It is not missing while the case it is for has not come up: with 40 in stock there is no low-stock warning to show, even if the owner lists one. It is missing when the case is there on the page, or when it belongs there always, such as a price or a total. This says nothing about wrong values, lost input or a wrong order.
+Judge only the fault that the tester's expectation is about. If the page has a different fault, this report is still not a defect.
 
 Reply with JSON only: {"verdict": "bug" | "not_a_bug" | "unsure", "why": "one sentence"}`;
 
@@ -71,6 +72,16 @@ const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s
 export function neverSeen(f: Finding, entries: RecordEntry[]): string[] {
   const text = entries.filter((e) => !f.at || e.at <= f.at).map((e) => (e.type === "page" ? e.page.text : (e.step.value ?? ""))).join("\n");
   return linesOf(f.evidence?.missing ?? "").filter((l) => !quoted(l, text));
+}
+
+// "ana+1@example.com (the email entered)": the address was typed, the note is the tester's. With it the text
+// is missing from every page, also from a correct one.
+export function withoutNote(f: Finding, entries: RecordEntry[]): Evidence {
+  const missing = f.evidence!.missing;
+  const bare = missing?.replace(/\s*\([^()\n]*\)\s*$/, "").trim();
+  if (!bare || bare === missing || !neverSeen(f, entries).length) return f.evidence!;
+  const cleaned = { ...f.evidence, missing: bare };
+  return neverSeen({ ...f, evidence: cleaned }, entries).length ? f.evidence! : cleaned;
 }
 
 export async function review(model: string, f: Finding, steps: FlowStep[], p: Pick<Probe, "before" | "after">, { about = "", goal = "" } = {}, unseen: string[] = []): Promise<{ bug: boolean; why: string; usage: Usage }> {
@@ -212,8 +223,10 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
     if (!hasEvidence(f.evidence)) return finish({ verdict: "opinion", why: "nothing in it can be checked by a program", replays: none });
     const recorded = buildFlow(o.entries.filter((e) => !f.at || e.at <= f.at));
     if (!recorded) return finish({ verdict: "unproven", why: "no steps were recorded", replays: none });
+    const asFiled = f.evidence;
+    let evidence = withoutNote(f, o.entries);
+    f = { ...f, evidence };
     const unseen = neverSeen(f, o.entries);
-    let evidence: Evidence = f.evidence;
     const whole: Flow = { ...withStart(recorded), checks: [] };
     const probe = async (steps: FlowStep[], extra: object = {}): Promise<Probe> => {
       replays++;
@@ -309,9 +322,16 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
     }
     const shot = o.shotFile?.(n);
     const picture = shot ? await probe(steps, { shot }) : undefined;
-    if (evidence !== f.evidence) replaced.set(n, evidence);
+    if (evidence !== asFiled) replaced.set(n, evidence);
     return finish({ verdict, why, replays: { seen, tried: REPLAYS }, flow: { ...whole, steps }, steps: { found: all, kept: steps.length }, ...(picture?.seen ? { screenshot: shot } : {}) });
   };
+
+  // The first worker is the tester's own. The others need the passwords it made up to repeat its steps.
+  const withPasswords = o.entries.some((e) => e.type === "step" && hasSecret(e.step.value));
+  if (withPasswords && o.workers.length > 1) {
+    const typed = await browserTool(o.workers[0]).call("passwords", {});
+    if (typed.startsWith("{")) await Promise.all(o.workers.slice(1).map((w) => browserTool(w).call("passwords", { set: JSON.parse(typed) as object })));
+  }
 
   const queue = found.map((f, n) => ({ f, n }));
   await Promise.all(
@@ -327,5 +347,6 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
       }
     }),
   );
+  if (withPasswords) await Promise.all(o.workers.map((w) => browserTool(w).call("passwords", { set: {} })));
   return { findings: out, usage, calls, replays };
 }

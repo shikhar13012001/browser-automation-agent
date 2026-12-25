@@ -1,0 +1,104 @@
+{
+  "overall": {
+    "precision": 0.4524,
+    "recall": 0.2095,
+    "f1": 0.2757,
+    "coverage": 0.4754,
+    "count": 7
+  },
+  "overall_no_missing": {
+    "precision": 0.4524,
+    "recall": 0.2095,
+    "f1": 0.2757,
+    "coverage": 0.4754,
+    "count": 7
+  },
+  "avg_num_pred_item": 19.5714,
+  "by_category": {
+    "Presentation": {
+      "precision": 1.0,
+      "recall": 0.25,
+      "f1": 0.4,
+      "coverage": 0.4091,
+      "count": 1
+    },
+    "Search": {
+      "precision": 0.3333,
+      "recall": 0.1667,
+      "f1": 0.2222,
+      "coverage": 0.5556,
+      "count": 1
+    },
+    "Tool": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "coverage": 0.5263,
+      "count": 1
+    },
+    "Commerce": {
+      "precision": 0.6667,
+      "recall": 0.25,
+      "f1": 0.3636,
+      "coverage": 0.5294,
+      "count": 1
+    },
+    "Data Management": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "coverage": 0.4667,
+      "count": 1
+    },
+    "Workflow": {
+      "precision": 0.5,
+      "recall": 0.4,
+      "f1": 0.4444,
+      "coverage": 0.4286,
+      "count": 1
+    },
+    "User-Generated Content": {
+      "precision": 0.6667,
+      "recall": 0.4,
+      "f1": 0.5,
+      "coverage": 0.4118,
+      "count": 1
+    }
+  },
+  "by_class": {
+    "functionality": {
+      "precision": 0.5238,
+      "recall": 0.35,
+      "f1": 0.3939,
+      "coverage": 0.7169,
+      "count": 63
+    },
+    "constraint": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "coverage": 0.1714,
+      "count": 27
+    },
+    "interaction": {
+      "precision": 0.3333,
+      "recall": 0.1111,
+      "f1": 0.1667,
+      "coverage": 0.1833,
+      "count": 15
+    },
+    "content": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "coverage": 0.2778,
+      "count": 17
+    }
+  },
+  "counts": {
+    "total": 7,
+    "scored": 7,
+    "missing_result": 0,
+    "scored_no_missing": 7
+  }
+}

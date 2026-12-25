@@ -103,7 +103,7 @@ The same setup as the first table, with the evidence check in it: one tester, tw
 
 **The sample was fixed before the first run:** the first app of each of the seven categories, leaving out app 1, which the adapter was built with. Both testers get the same checklist, written once by the model, the same model and at most 60 steps. The score comes from the benchmark's own program, unchanged.
 
-**Main model** (Nemotron 3.5 Super, 120B), 7 apps, one run each:
+**Main model** (Nemotron 3.5 Super, 120B), first sample, 7 apps, one run each:
 
 | | precision | recall | F1 | input tokens per app |
 |---|---|---|---|---|
@@ -114,12 +114,28 @@ The same setup as the first table, with the evidence check in it: one tester, tw
 
 - **This project lost.** Counted over all seven apps, it found 5 of the 22 broken items that could be scored, with 10 wrong reports. Playwright MCP found 14 of 22, with 31 wrong ones. Both are right about as often when they report something. This project used well under half the tokens.
 - **Nothing was proven, and the cause was in the tool, not in the apps.** On the first four apps, 10 of 16 reports failed because their steps could not be replayed: buttons without a name, and links in a page header that the recorder had forgotten. Most of the others were thrown out because "the page never states" a rule. The tester had that rule on its checklist, and the reviewer was never shown the checklist.
-- **All three are fixed since**, each with a test. The table is from before those fixes and stays as it is. A second sample, the next app of every category, is running with them.
-- **The second sample has already shown a wrong proof.** A report said a list "omits partial overlap status", and it came out as proven, but no meeting in that app overlapped partly, so there was nothing to show. The reviewer now has a rule for that. On eight made-up products (`bench/missing-check.ts`, asked three times each) it accepted 2 of 12 such reports, both about the same invoice list, and all 12 real omissions; before the rule it accepted 2 of the first 3 such reports. The second sample keeps running without this rule, so its table will include the wrong proof.
+- **All three are fixed since**, each with a test. The table is from before those fixes and stays as it is.
 - Four of this project's seven runs and six of the other's used up all 60 steps, so more steps might change both.
 - An earlier attempt with this model was thrown away, because a 25-minute clock had ended runs that were waiting for the provider.
 
-**Small model** (Nemotron 3 Nano Omni, 30B), 7 apps, one run each:
+**Main model, second sample**, the next app of every category, with those fixes, 7 apps, one run each:
+
+| | precision | recall | F1 | input tokens per app |
+|---|---|---|---|---|
+| This project, everything it reports | 45% | 21% | 28% | 446k |
+| This project, proven reports only | 7% | 3% | 4% | 446k |
+| Playwright MCP with the benchmark's prompt | 35% | 31% | 32% | 1,840k |
+| *Marking every item as broken, without looking* | 37% | 56% | 44% | 0 |
+
+- **It still finds less.** Over all seven apps it found 8 of the 35 broken items that could be scored, with 10 wrong reports. Playwright MCP found 15 of 35, with 29 wrong ones. This project was right more often and used a quarter of the tokens. Neither beat the last row on F1.
+- **Proven has to mean right, and here it did not.** Four reports were proven: one right, two wrong, one with nothing in the people's list to compare it with.
+  - One said a list "omits partial overlap status". No meeting in that app overlapped partly, so there was nothing to show. This was the reviewer's mistake.
+  - One said a product shows five ratings instead of exactly three. The owner had asked for ratings "for example design, performance, value"; the checklist, which the model wrote, had made "exactly" of it. The proof was true to the checklist, and the checklist was wrong.
+- **Most finds never got as far as a proof.** 23 of 35 entries came without evidence. The tester wrote down what failed and only filed it at the end, when the page was gone or the steps had run out. Three more could not be repeated because the tester had made up a password to register, and the recorder doesn't write passwords down.
+- **These are changed since, and no sample has been run with the changes:** the tester is told to file while it still has ten steps, and is asked once about bugs it only lists; passwords made up while testing are kept in memory until the proof is done; and the reviewer asks whether a missing warning had any reason to be there (`bench/missing-check.ts`). Whether that helps on new apps is open.
+- The first start of this sample produced nothing: six apps had not been downloaded and one checklist came back empty. The runs also reached the two-hour limit of the machine they ran on. Finished apps were kept, unfinished ones were started again from the beginning.
+
+**Small model** (Nemotron 3 Nano Omni, 30B), first sample, one run each:
 
 | | precision | recall | F1 | input tokens per app |
 |---|---|---|---|---|
@@ -130,7 +146,7 @@ The same setup as the first table, with the evidence check in it: one tester, tw
 - **This project's tester is useless with a model this small.** It reported one broken item on seven apps, a missing registration page, and the people's list has no item for that, so it doesn't count either way. It has to see a fault, quote it and file it, and the small model rarely gets that far.
 - **The other result is no better than not looking.** It marked 115 of 134 items as broken. In this benchmark an item that isn't ticked counts as broken, so an unfinished checklist scores. That is why the last row is there.
 
-**Read with care:** seven apps of 100 and one run each. The published scores come from other models and from the testers' own checklists, so they can't be set beside these. The same model wrote the checklists and matched them to the people's lists. About half of the people's items were matched, and only those count. Pictures from unsplash.com were blocked here, for both testers.
+**Read with care:** fourteen apps of 100 and one run each. The published scores come from other models and from the testers' own checklists, so they can't be set beside these. The same model wrote the checklists and matched them to the people's lists. About half of the people's items were matched, and only those count. Pictures from unsplash.com were blocked here, for both testers.
 
 ## Compared with other browser tools
 
@@ -228,7 +244,7 @@ These run in CI in about two minutes, in a real headless Chrome (`npm run test:b
 
 ## What none of this shows
 
-- **How it does on the other 93 apps of WebTestBench.** Open. It takes a day or more at this provider's limits.
+- **How it does on the other 86 apps of WebTestBench.** Open. It takes a day or more at this provider's limits.
 - **How it does on a real product, over time.** Open. That takes a team that uses it on its own product, not another benchmark.
 - **How it compares with commercial AI testers.** Out of scope. They need paid accounts, change without notice, and publish no results that could be repeated.
 - **Whether a different reviewer helps.** Open. Tester, reviewer and judge are the same model here, so they share blind spots. A smaller model from the same maker is not the answer: it got the evidence question wrong more often.

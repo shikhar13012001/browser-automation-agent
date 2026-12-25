@@ -2,6 +2,7 @@ import {
   describeStep, fillVars, flowSecrets, flowVars, hasSecret, matches, normText, samePage, secretEnvName,
   type FailureKind, type Flow, type FlowCheck, type FlowStep, type Locator, type ReplayResult, type Vars,
 } from "@intent-agent/protocol/flow";
+import { typedPassword } from "./recorder.js";
 import { DEPENDENT, runOne, STALE, type Action, type Verb } from "./actions.js";
 import { RetryableError, StopBatch } from "./click.js";
 import {
@@ -95,7 +96,7 @@ export async function replayFlow(flow: Flow, vars: Vars, opts: ReplayOptions = {
   findMs = opts.findMs ?? DEFAULT_FIND_MS;
   judge = opts.judge ?? true;
   let done = opts.from ?? 0;
-  const secret = (n: string) => process.env[secretEnvName(n)];
+  const secret = (n: string) => typedPassword(n) ?? process.env[secretEnvName(n)];
   // Secrets go into the page and nowhere else: not into events, reasons or the dashboard.
   const secrets = flowSecrets(flow).map(secret).filter((v): v is string => !!v);
   const hide = (s: string) => secrets.reduce((t, v) => t.replaceAll(v, "•••"), s);

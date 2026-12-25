@@ -5,7 +5,7 @@ import { test } from "node:test";
 import type { FlowStep } from "@intent-agent/protocol/flow";
 import { setConfigLayer } from "./config.js";
 import { buildPrompt } from "./markers.js";
-import { deadClick, neverSeen, onlyAName, overruled, readQuoteCheck, readVerdict, review, shorten, usable } from "./prove.js";
+import { deadClick, neverSeen, onlyAName, overruled, readQuoteCheck, readVerdict, review, shorten, usable, withoutNote } from "./prove.js";
 
 const steps = (names: string): FlowStep[] => [...names].map((label) => ({ do: label === "o" ? "open" : "click", target: { kind: "button", label } }));
 const names = (s: FlowStep[]) => s.map((x) => x.target!.label).join("");
@@ -43,6 +43,17 @@ test("words that were never on a page are named", () => {
   assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "Midnight Revue" } }, entries), ["Midnight Revue"]);
   assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "Night Trains" } }, entries), []);
   assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "ana+shows@example.com" } }, entries), []);
+});
+
+test("a tester's note after something that was typed is not part of the quote", () => {
+  const entries = [
+    { type: "step" as const, at: 2, step: { do: "fill" as const, value: "ana+shows@example.com" } },
+    { type: "page" as const, at: 3, page: { url: "", heading: "", text: "Basket (2 items)", errors: [], dialogs: [] } },
+  ];
+  const clean = (missing: string) => withoutNote({ evidence: { missing, shows: "x" } }, entries);
+  assert.deepEqual(clean("ana+shows@example.com (the email actually entered)"), { missing: "ana+shows@example.com", shows: "x" });
+  assert.equal(clean("Basket (2 items)").missing, "Basket (2 items)");
+  assert.equal(clean("Total (3 items)").missing, "Total (3 items)");
 });
 
 test("a verdict is read even from broken JSON", () => {

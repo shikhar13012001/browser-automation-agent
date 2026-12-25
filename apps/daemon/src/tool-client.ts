@@ -10,7 +10,7 @@ const TOOL_ENTRY = join(REPO_ROOT, "packages", "browser-mcp", "src", "index.ts")
 const CALL_TIMEOUT_MS = 5 * 60_000;
 
 // Tools the daemon uses itself. A model is never offered these.
-const CONTROL_TOOLS = new Set(["replay", "guard", "testing", "probe", "session"]);
+const CONTROL_TOOLS = new Set(["replay", "guard", "testing", "probe", "passwords", "session"]);
 
 // Workers whose tool must refuse irreversible clicks. Kept here so the rule survives the tool process
 // dying and being restarted halfway through a repair.

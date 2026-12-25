@@ -3,7 +3,7 @@ import { directProvider, splitModel } from "./config.js";
 import { readFile } from "node:fs/promises";
 import type { Flow, ReplayReport, ReplayResult, Vars } from "@intent-agent/protocol/flow";
 import { MODEL_CHAIN, runTask, type RunEventKind, type Usage } from "./agent.js";
-import { buildPrompt, extractApproval, extractAttention, extractJson, type TaskMode } from "./markers.js";
+import { buildPrompt, extractApproval, extractAttention, extractJson, notFiled, type TaskMode } from "./markers.js";
 import { findLatestScreenshot, sendAttentionEmail } from "./notify.js";
 import { ensureChrome } from "./chrome.js";
 import type { Finding } from "@intent-agent/protocol/finding";
@@ -193,7 +193,7 @@ async function runFlowTask(task: CloudTask, worker: string): Promise<void> {
 // runs on this machine or INTENT_QA_REPEAT=1 says it is a test copy.
 async function proveInPlace(task: CloudTask, worker: string, model: string, report: { findings?: Finding[] } | undefined): Promise<{ report: { findings?: Finding[] }; usage?: Usage }> {
   const filed = await readFindings(worker);
-  const remarks = report?.findings ?? [];
+  const remarks = notFiled(report?.findings, filed.map((f) => f.title));
   if (!filed.length || !directProvider(splitModel(model)[0])?.key) return { report: { ...report, findings: [...filed, ...remarks] } };
   const entries = await readRecording(worker);
   const local = (url?: string) => !!url && URL.canParse(url) && /^(localhost|127\.|\[::1\]|.*\.(local|test|localhost)$)/.test(new URL(url).hostname);

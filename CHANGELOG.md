@@ -28,6 +28,10 @@
 - `bench/run.ts` reads the expected name, email, phone and profile from `BENCH_*` variables.
 
 ### Fixed
+- Bugs behind a made-up password can be proven: what a tester types into a password field is kept in memory until the proof is done, and still written nowhere.
+- Testers no longer save their reports for the end, when nothing can be checked any more: ten steps before the limit they are told to file, and once more about bugs they only list.
+- A tester's note after a quoted value ("... (the email entered)") is dropped. With it the text was missing from a correct page too.
+- The reviewer judges the fault that is reported, not another one it notices on the same page.
 - The reviewer no longer accepts "the warning is missing" when nothing on the page called for the warning. `bench/missing-check.ts` asks it about eight made-up products.
 - **A tester could sign everyone out.** After a failed click the tool forgot the names of links in the page header, so "Sign out" was no longer recognised. For the same reason such clicks could not be replayed, and the bugs found after them were not proven.
 - Buttons and fields without a name are replayed by icon and place ("2 of 3"), and only while there are as many as before. The model now sees the icon's name.

@@ -6,7 +6,7 @@ import { dirname } from "node:path";
 import { setLeaveField } from "./fields.js";
 import { getPage, inFreshContext, pageFacts, readState, screenshotBase64, snapshot } from "./browser.js";
 import { workerFile } from "./paths.js";
-import { latest } from "./recorder.js";
+import { keepPasswords, latest } from "./recorder.js";
 import { replayFlow } from "./replay.js";
 
 // Bug reports with evidence: taking one down, and checking one again on a fresh page. No model here.
@@ -19,6 +19,7 @@ let on = false;
 export function setTesting(testing: boolean): void {
   on = testing;
   setLeaveField(testing);
+  keepPasswords(testing);
   filed = new Set();
   count = 0;
 }

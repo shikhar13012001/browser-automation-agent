@@ -73,7 +73,7 @@ Honest labels, strongest first. None of it is claimed as a first: I searched and
 
 | Benchmark | Fit |
 |---|---|
-| GUITAR-Bench, WebTestBench | Closest to this project. I found no code release for GUITAR-Bench. A sample of 7 of WebTestBench's 100 apps has been run, see [EVALUATIONS](EVALUATIONS.md#somebody-elses-benchmark-webtestbench) |
+| GUITAR-Bench, WebTestBench | Closest to this project. I found no code release for GUITAR-Bench. 14 of WebTestBench's 100 apps have been run, see [EVALUATIONS](EVALUATIONS.md#somebody-elses-benchmark-webtestbench) |
 | [WebArena-Verified](https://github.com/ServiceNow/webarena-verified) | Good for errands: 812 tasks with deterministic checks. Needs several heavy site images; not run here |
 | Online-Mind2Web | Live sites, scored by a judge model. Results move with the sites; not run here |
 
