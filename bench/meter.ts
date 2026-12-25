@@ -38,16 +38,17 @@ export async function relay(req: IncomingMessage, res: ServerResponse, run: stri
   const came = Date.now();
   if (!m.first) m.first = came;
   m.asking++;
-  let gone = false;
+  let gone = 0;
   res.once("close", () => {
     m.asking--;
-    gone = !res.writableEnded;
+    if (!res.writableEnded) gone = Date.now();
   });
   for (let attempt = 0; ; attempt++) {
     await turn();
     // Whoever asked has given up. Asking on would only take turns from the others.
     if (gone) {
-      m.waited += Date.now() - came;
+      // Only until then: from there on it may be waiting for its next request already.
+      m.waited += gone - came;
       m.lost++;
       return;
     }

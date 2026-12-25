@@ -7,7 +7,7 @@ What was planned, what is done, and what is next. Updated with each larger chang
 | P0 | Fix what was unsafe or wrong: approvals enforced in the tool, lost last characters, unstable replays, personal data in scripts | Done |
 | P1 | Something anyone can run: root scripts, lint, types, tests, CI, a demo without a key | Done |
 | P2 | Bugs that prove themselves: evidence, two repeats, blind review, shortening, exported tests | Done |
-| P3 | Measure it: 28 planted bugs, twin scoring, held-out products, comparison with other tools | Done for one main model; see the limits in [EVALUATIONS](EVALUATIONS.md) |
+| P3 | Measure it: 42 planted bugs, twin scoring, held-out products, comparison with other tools | Done for one main model; see the limits in [EVALUATIONS](EVALUATIONS.md) |
 | P4 | Personas side by side, compared with one tester given the same budget | Done: a draw. Both found 8 of 14 bugs |
 | P5 | Documents: architecture, research, multi-agent guide, evaluation, demo | Done |
 
@@ -16,6 +16,8 @@ What was planned, what is done, and what is next. Updated with each larger chang
 1. **A real product, for a month.** One team, their real app, and a count of which proven reports they fixed. Nothing here can replace that.
 2. **A different model as reviewer.** It shares the tester's blind spots today.
 3. **Memory across runs**, limited to what has been proven before, so known bugs are recognised and fixed ones are re-checked first.
+
+4. **Bugs filed too late.** A tester sometimes files a bug after it has moved on, and then the recorded steps end on a page that no longer shows it. The reviewer rightly refuses those, so a real bug is lost: in the demo, the city filter. Checking the evidence after each earlier step would find the moment it was true.
 
 ## Not planned
 
