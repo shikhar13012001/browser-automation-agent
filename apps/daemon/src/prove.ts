@@ -2,7 +2,7 @@ import { describeEvidence, hasEvidence, linesOf, quoted, readings, type Evidence
 import { buildFlow, describeStep, withStart, type Flow, type FlowStep, type RecordEntry } from "@intent-agent/protocol/flow";
 import { playwrightTest } from "@intent-agent/protocol/playwright";
 import type { OnEvent, Usage } from "./agent.js";
-import { askModel } from "./direct.js";
+import { askModel } from "./model-api.js";
 import { extractJson } from "./markers.js";
 import { browserTool } from "./tool-client.js";
 

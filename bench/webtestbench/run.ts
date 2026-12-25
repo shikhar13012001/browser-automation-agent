@@ -46,7 +46,7 @@ const door = createServer((req, res) => {
   void relay(req, res, run).catch((e) => res.writableEnded || res.writeHead(500).end(String(e)));
 }).listen(PORT, "127.0.0.1");
 const { setConfigLayer } = await import("../../apps/daemon/src/config.js");
-const { askModel } = await import("../../apps/daemon/src/direct.js");
+const { askModel } = await import("../../apps/daemon/src/model-api.js");
 const { runTask } = await import("../../apps/daemon/src/agent.js");
 const { proveFindings } = await import("../../apps/daemon/src/prove.js");
 const { explore } = await import("../../apps/daemon/src/test-product.js");

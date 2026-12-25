@@ -3,7 +3,7 @@ import { samePage, normText, withStart, type Flow } from "@intent-agent/protocol
 import { appendFileSync, mkdirSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { setLeaveField } from "./actions.js";
+import { setLeaveField } from "./fields.js";
 import { getPage, inFreshContext, pageFacts, readState, screenshotBase64, snapshot } from "./browser.js";
 import { workerFile } from "./paths.js";
 import { latest } from "./recorder.js";

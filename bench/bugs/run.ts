@@ -27,7 +27,7 @@ meters.set("bugs", newMeter());
 
 const { setConfigLayer } = await import("../../apps/daemon/src/config.js");
 setConfigLayer({ provider: { bench: { options: { baseURL: `http://localhost:${PORT + 2}`, apiKey: "none", directEngine: true } } }, agent: { browser: { maxSteps: Number(arg("steps", "45")) } } });
-const { askModel } = await import("../../apps/daemon/src/direct.js");
+const { askModel } = await import("../../apps/daemon/src/model-api.js");
 const { extractJson } = await import("../../apps/daemon/src/markers.js");
 const { proveFindings } = await import("../../apps/daemon/src/prove.js");
 const { explore, PERSONAS } = await import("../../apps/daemon/src/test-product.js");

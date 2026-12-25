@@ -22,7 +22,6 @@ What was planned, what is done, and what is next. Updated with each larger chang
 
 ## Known debt
 
-- `apps/daemon/src/direct.ts` speaks two model APIs in one file; the Responses part should be split out like the chat part was.
-- `packages/browser-mcp/src/actions.ts` is long. It is well covered by the widget checks, which is why it was left alone.
+- There are two model loops: the daemon's own (`direct.ts`) and OpenCode for providers it doesn't know. Dropping OpenCode would lose those providers.
 - Prices per model are a table in the code and go stale; `INTENT_AGENT_PRICES` overrides it.
 - The dashboard has one password, not accounts.

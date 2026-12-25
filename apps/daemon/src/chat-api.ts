@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { ApiResponse } from "./direct.js";
+import type { ApiResponse } from "./model-api.js";
 
 // Most providers other than OpenAI (NVIDIA, Groq, OpenRouter, a local server) offer the older chat
 // completions API. It keeps nothing between requests, so the conversation lives here and is sent in
