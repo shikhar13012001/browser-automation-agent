@@ -15,11 +15,49 @@ What was measured, how, and what it does not show. Every table can be rebuilt fr
 | Only with several bugs on at once | right, but credited to no single bug |
 | Nowhere | a judge model decides, from the list of planted bugs |
 
-The plain tester gives no evidence, so all its reports go to the judge, which errs in its favour if at all. How often the judge agrees with the pages is given below.
+The plain tester gives no evidence, so all its reports go to the judge. That makes the strict column the fairer one for comparing it with the others. How often the judge agrees with the pages is given below.
 
 **Same conditions.** One model at low reasoning effort for testers, reviewer and judge. At most 45 steps for a tester.
 
-*The held-out runs are still in progress. This section will hold their results, whatever they are.*
+### Results
+
+Nemotron 3.5 Super (120B), 20 runs. On the pages with bugs, for each of the two held-out products: the old tester twice, the full one three times, and one team of three personas. On the bug-free pages: each tester once per product. Remarks of taste ("no search box") appear in a report but are not counted as bugs.
+
+| reports shown | right | right, strict | bugs found | reports per bug-free page | input tokens |
+|---|---|---|---|---|---|
+| plain tester (before): every claim | 63% (5/8) | 63% (5/8) | 18% (5/28) | 0.00 | 47k |
+| one tester: everything reported | 85% (17/20) | 75% (15/20) | 36% (15/42) | 0.50 | 214k |
+| one tester: + happened again twice | 85% (17/20) | 75% (15/20) | 36% (15/42) | 0.50 | 214k |
+| one tester: + reviewer agrees | 89% (16/18) | 78% (14/18) | 33% (14/42) | 0.00 | 214k |
+| the same tester 3 times: proven | 89% (16/18) | 78% (14/18) | 57% (8/14) | 0.00 | 642k |
+| three personas: everything reported | 95% (19/20) | 85% (17/20) | 64% (9/14) | - | 570k |
+| three personas: + happened again twice | 100% (19/19) | 89% (17/19) | 64% (9/14) | - | 570k |
+| three personas: + reviewer agrees | 100% (18/18) | 89% (16/18) | 57% (8/14) | - | 570k |
+
+*Right* follows the rule above, which was set before the runs. *Right, strict* also needs the judge's agreement when the evidence takes several bugs at once, because such steps may simply not fit the clean page. *Bugs found* is out of 7 for each product and run, and *input tokens* is per product.
+
+**What this supports**
+
+- **Proven reports are right more often**: 34 of 36 by the rule and 30 of 36 on the strict reading, against 5 of 8 claims of the old tester. Eight claims are few, so take the size of the gap as rough.
+- **Nothing was proven on the bug-free pages.** Two runs is little, but it is the test that matters most.
+- **Asking for evidence did most of the work.** A tester that has to quote the page found nearly twice as many bugs per run (33% against 18%) and claimed fewer false ones. The replays and the review were built to do that filtering, and had little left to do.
+
+**What it doesn't**
+
+- **Two "proven" reports don't prove what they say.** Both describe a real planted bug, a due date 60 days away and a delete button that removes the wrong line. But the text they quote ("Net 30 days", "Delete line 1") is on a correct page too, so their exported tests would keep failing after a fix. The reviewer is asked whether it is a bug, not whether the quote shows it. That is the first thing to fix. It hasn't been changed yet, because these products are no longer unseen and the fix could not be measured fairly.
+- **The reviewer has not earned its place yet.** It threw out three reports of real bugs, and on a bug-free page one wish that should not have been filed as checkable.
+- **Personas did not beat repetition.** Three personas and the same tester three times both found 8 of 14 bugs, for 570k and 642k tokens. The personas' proven reports were all right and the repeated tester's 16 of 18, but one team per product can't show that this is more than luck.
+- **Proven is not diagnosed.** One proven report says the clinic rejects plus signs in email addresses. The page does show the wrong message, but the cause is an empty phone number.
+- **It costs more**: between four and five times the old tester's input tokens for one tester, about twelve times for a team.
+- **Shortening does little here**: 15.6 steps become 13.0 on average. Most of these bugs need much of the journey, and it stops after 16 tries.
+
+Read by hand, all 36 proven reports point at a planted bug.
+
+**In fairness to the old tester:** one of its runs described a real bug in prose instead of the JSON it was asked for, and scored nothing. Another blamed the email field for the missing phone number and was scored as wrong, while the same mistake by a persona was credited, because its evidence led to the right bug. On a bug-free page it made one false claim that isn't counted, because it called it a matter of taste.
+
+**The judge** agreed with the pages on 17 of the 23 reports the pages can decide, which is why the pages come first.
+
+**With the small model** (Nemotron 3 Nano Omni, 30B) an earlier version found no planted bug at all in its first runs. Testing needs a stronger model than filling in forms does.
 
 
 ## Compared with other browser tools

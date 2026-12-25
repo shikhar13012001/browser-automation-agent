@@ -49,7 +49,9 @@ Only the testers and the reviewer are models. The independent testers would mult
 
 **Personas say what to do, not who to be.** "You are a busy parent" changes the tone of a report. "Change your mind: go back, edit, remove one of several things" changes which pages and states get visited, and so which bugs can be met.
 
-**The honest baseline** for three personas is not one tester. It is the same tester run three times, for the same money. `bench/bugs/run.ts` measures both, and [EVALUATIONS](EVALUATIONS.md) has the result.
+**The honest baseline** for three personas is not one tester. It is the same tester run three times, for the same money. `bench/bugs/run.ts` measures both.
+
+**The result: a draw.** On the two held-out products, three personas and the same tester three times each found 8 of 14 bugs, with 570k and 642k input tokens. All 18 of the personas' proven reports were right, and 16 of the other's 18, which is too little to call. So the gain comes from looking more than once, not from the roles. Personas stay the default because they cost no more and word their reports from a user's point of view, not because they were shown to be better. Details in [EVALUATIONS](EVALUATIONS.md).
 
 ## Failure modes, and where each is handled
 

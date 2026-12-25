@@ -11,10 +11,13 @@ import { createServer } from "node:http";
 type Message = { role: string; content?: unknown };
 type Reply = { message: unknown; usage: unknown };
 
+// The prompt names the day and the time zone, which would tie the recording to where and when it was made.
+const TODAY = /\n*Today is [^\n]*\(time zone [^)\n]*\)\./;
+
 export function keyOf(messages: Message[]): string {
   const first = messages.filter((m) => m.role === "system" || m.role === "user").slice(0, 2);
   const turn = messages.filter((m) => m.role === "assistant").length;
-  return `${createHash("sha256").update(JSON.stringify(first.map((m) => m.content))).digest("hex").slice(0, 16)}:${turn}`;
+  return `${createHash("sha256").update(JSON.stringify(first.map((m) => String(m.content).replace(TODAY, "")))).digest("hex").slice(0, 16)}:${turn}`;
 }
 
 // `send` asks a real model for the replies the file does not have yet, and adds them.

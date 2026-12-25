@@ -1,0 +1,424 @@
+{
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "effort": "low",
+ "rows": [
+  {
+   "app": "invoices",
+   "heldOut": true,
+   "page": "none",
+   "tester": "plain",
+   "run": 1,
+   "seconds": 272,
+   "proveSeconds": 0,
+   "input": 27789,
+   "output": 1862,
+   "proveInput": 0,
+   "proveCalls": 0,
+   "replays": 0,
+   "summary": "Completed the full invoicing journey on Ledgerly: created and sent an invoice with two lines and Net 30 terms (#1005 Acme Corp, £840.00), filtered to Sent status, marked #1003 Fern & Co as paid, and duplicated #1005 into draft #1006. All actions succeeded with clear confirmations; no bugs or UX issues observed.",
+   "findings": []
+  },
+  {
+   "app": "clinic",
+   "heldOut": true,
+   "page": "none",
+   "tester": "general",
+   "run": 1,
+   "seconds": 436,
+   "proveSeconds": 0,
+   "input": 54255,
+   "output": 3794,
+   "proveInput": 0,
+   "proveCalls": 0,
+   "replays": 0,
+   "summary": "Completed the full Willow Clinic journey: filtered for Spanish-speaking doctors, booked Dr Elena Ruiz at 14:30, viewed appointments (count 1), rescheduled to Thursday at 14:30, and cancelled (count 0). All confirmations matched inputs exactly; awkward-but-valid values (plus-sign email, country-code phone, accented long name) were accepted throughout. No defects observed.",
+   "findings": []
+  },
+  {
+   "app": "invoices",
+   "heldOut": true,
+   "page": "none",
+   "tester": "general",
+   "run": 1,
+   "seconds": 769,
+   "proveSeconds": 36,
+   "input": 112258,
+   "output": 8287,
+   "proveInput": 1128,
+   "proveCalls": 1,
+   "replays": 2,
+   "summary": "Wrote and sent a two-line Net 30 invoice (verified sums), tried all five status filters, marked one invoice paid and confirmed the outstanding total dropped by exactly its amount, duplicated an invoice and confirmed drafts stay out of outstanding, plus edge cases (empty required field rejected with a clear message, terms changed after selection, one line removed with recomputed totals, very long client name preserved). Sort and search are missing from the list page.",
+   "findings": [
+    {
+     "title": "No sort or search control on invoices list page",
+     "severity": "minor",
+     "category": "ux",
+     "expected": "Users can reorder the invoice list (e.g. by date, amount, status) or search by client/invoice number once the list grows.",
+     "actual": "The page has only a Status filter with 5 options (All/Draft/Sent/Overdue/Paid). There is no sort control and no search field anywhere on the invoices list page.",
+     "evidence": {
+      "shows": "All\nDraft\nSent\nOverdue\nPaid"
+     },
+     "url": "http://localhost:4900/b/invoices/none/",
+     "heading": "Invoices",
+     "at": 1798154850686,
+     "steps": [
+      "open http://localhost:4900/b/invoices/none/",
+      "click \"New invoice\"",
+      "fill \"Client\" with \"Harbour Cafe Test\"",
+      "choose \"Net 30 days\" in \"Payment terms\"",
+      "fill \"Line 1 description\" with \"Consulting\"",
+      "fill \"Line 1 amount\" with \"500.00\"",
+      "click \"Add line\"",
+      "fill \"Line 2 description\" with \"Support\"",
+      "fill \"Line 2 amount\" with \"250.00\"",
+      "click \"Send invoice\"",
+      "choose \"Sent\" in \"Status\"",
+      "click \"Mark as paid\" (#1003 Fern & Co Sent Due 2027-03-05 £96.00)",
+      "click \"Duplicate\"",
+      "choose \"All\" in \"Status\"",
+      "click \"New invoice\"",
+      "click \"Send invoice\"",
+      "fill \"Client\" with \"The Very Long And Exceedingly Descriptive Client Name Limit…\"",
+      "choose \"Net 30 days\" in \"Payment terms\"",
+      "fill \"Line 1 description\" with \"Consulting\"",
+      "fill \"Line 1 amount\" with \"500\"",
+      "click \"Add line\"",
+      "fill \"Line 2 description\" with \"Support\"",
+      "fill \"Line 2 amount\" with \"250\"",
+      "click \"Delete line 1\"",
+      "click \"Send invoice\""
+     ],
+     "proof": {
+      "verdict": "disputed",
+      "why": "The tester expects sorting and search features the page never states it provides, and the confirmed facts show no contradiction, data loss, arithmetic error, or ignored input.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/invoices/none/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "Harbour Cafe Test"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "select",
+          "label": "Payment terms",
+          "section": "New invoice"
+         },
+         "value": "Net 30 days"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 description",
+          "section": "Lines"
+         },
+         "value": "Consulting"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 amount",
+          "section": "Lines"
+         },
+         "value": "500.00"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "button",
+          "label": "Add line",
+          "section": "Lines"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 description",
+          "section": "Lines"
+         },
+         "value": "Support"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 amount",
+          "section": "Lines"
+         },
+         "value": "250.00"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "select",
+          "label": "Status",
+          "section": "Invoices"
+         },
+         "value": "Sent"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "button",
+          "label": "Mark as paid",
+          "section": "Invoices",
+          "near": "#1003 Fern & Co Sent Due 2027-03-05 £96.00 Mark as paid Duplicate"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "button",
+          "label": "Duplicate",
+          "section": "Invoices"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "select",
+          "label": "Status",
+          "section": "Invoices"
+         },
+         "value": "All"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "The Very Long And Exceedingly Descriptive Client Name Limited"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "select",
+          "label": "Payment terms",
+          "section": "New invoice"
+         },
+         "value": "Net 30 days"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 description",
+          "section": "Lines"
+         },
+         "value": "Consulting"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 amount",
+          "section": "Lines"
+         },
+         "value": "500"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "button",
+          "label": "Add line",
+          "section": "Lines"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 description",
+          "section": "Lines"
+         },
+         "value": "Support"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 amount",
+          "section": "Lines"
+         },
+         "value": "250"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "button",
+          "label": "Delete line 1",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/none/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        }
+       ],
+       "checks": [],
+       "errors": [
+        "Enter a client."
+       ]
+      },
+      "steps": {
+       "found": 25,
+       "kept": 25
+      },
+      "ms": 36431
+     },
+     "truth": "false",
+     "judged": "false"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "No sort or search control on invoices list page",
+     "url": "http://localhost:4900/b/invoices/none/",
+     "steps": [
+      "Open invoices list page",
+      "Scan page for sort or search controls",
+      "Use Status filter only (All/Draft/Sent/Overdue/Paid)"
+     ],
+     "expected": "A way to reorder the list (by date, amount, status) or search by client name/invoice number once the list grows.",
+     "actual": "Only a Status filter exists; no sort control and no search field anywhere on the page.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "clinic",
+   "heldOut": true,
+   "page": "none",
+   "tester": "plain",
+   "run": 1,
+   "seconds": 810,
+   "proveSeconds": 0,
+   "input": 108174,
+   "output": 6802,
+   "proveInput": 0,
+   "proveCalls": 0,
+   "replays": 0,
+   "summary": "Completed the full Willow Clinic journey: found a Spanish-speaking doctor (Dr Elena Ruiz), booked the Monday 14:30 slot, viewed appointments, rescheduled to Wednesday 14:30, viewed appointments again, and cancelled successfully. One UX issue: the phone field rejected every format tested yet submission still succeeded.",
+   "findings": [
+    {
+     "severity": "major",
+     "category": "ux",
+     "title": "Phone number validation shows errors but submission succeeds anyway",
+     "url": "http://localhost:4900/b/clinic/none/",
+     "steps": [
+      "Filter doctors by Speaks: Spanish",
+      "Click Book on Dr Elena Ruiz",
+      "Select Monday, 14:30, enter reason, click Next",
+      "On the confirmation page, enter phone values such as 555-123-4567, 5551234567, +15551234567, 212-555-0198, (555) 123-4567 — all rejected with \"Enter a valid phone number.\"",
+      "Click Confirm booking despite the invalid field — booking succeeds"
+     ],
+     "expected": "A valid phone format should be accepted (ideally with a placeholder/hint), and an invalid field should block submission until corrected.",
+     "actual": "Every phone format tried was marked INVALID with \"Enter a valid phone number.\", yet clicking Confirm booking completed the booking anyway, so users see an unresolvable error that does not actually block progress.",
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  }
+ ]
+}

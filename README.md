@@ -33,7 +33,16 @@ flowchart LR
 
 ## Results
 
-<!-- results-bugs -->
+**Bugs found on two products that were kept out of development** (14 planted bugs, 20 runs, one mid-size open model):
+
+| | reports that were right | bugs found per run | proven on bug-free pages |
+|---|---|---|---|
+| Before: a tester that just reports | 5 of 8 | 18% | – |
+| One tester, proven reports only | 16 of 18 | 33% | 0 |
+| Three personas, proven reports only | 18 of 18 | 57% | not run |
+| The same tester three times | 16 of 18 | 57% | 0 |
+
+It costs four to five times the tokens of the old tester. Personas found no more than simple repetition did. The two wrong ones are real bugs with evidence that doesn't show them, and are the next thing to fix. A stricter way of counting gives 30 of 36 for the proven reports together.
 
 **Against other browser tools.** The same 14 everyday tasks, model and limits for all five, scored by what the site's server received:
 
@@ -90,6 +99,7 @@ You need Node.js 22 and Chrome.
 
 ## Limits
 
+- Two of 36 proven reports in the benchmark quoted something a correct page shows too. A test exported from such a report keeps failing after the fix, so read the quote before you rely on the test.
 - It proves that something happens and that a reviewer calls it a defect. The reviewer is the same model in a fresh conversation, so the two share blind spots, and neither can know a rule nobody told it.
 - Bugs that need timing, two users at once or a slow network usually don't repeat, and end up as "not repeated".
 - What is drawn on a canvas, and colours or overlaps, are mostly invisible to it. It reads the page, not the picture.
