@@ -7,7 +7,7 @@ npm ci
 npm run lint
 npm run typecheck
 npm test
-npm run test:browser   # about 90 s, in a real headless Chrome
+npm run test:browser   # about two minutes, in a real headless Chrome
 npm run demo           # the whole product, with recorded model replies
 ```
 

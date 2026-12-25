@@ -120,15 +120,17 @@ Nemotron 3 Nano Omni (30B), low effort, two rounds of the same 14 tasks, after t
 
 ## Checks without a model
 
-These run in CI in about 90 seconds, in a real headless Chrome (`npm run test:browser`).
+These run in CI in about two minutes, in a real headless Chrome (`npm run test:browser`).
 
 | Check | What it shows | Result |
 |---|---|---|
-| Planted bugs (4 products) | Each of the 28 bugs shows with its switch on, and not on the clean page | 28 of 28 |
-| Exported tests | Each bug's exported Playwright test fails on the buggy page and passes on the clean one | 28 of 28 |
+| Planted bugs (6 products) | Each of the 42 bugs shows with its switch on, and not on the clean page | 42 of 42 |
+| Exported tests | Each bug's exported Playwright test fails on the buggy page and passes on the clean one | 42 of 42 |
 | Controls | 29 kinds of widget: portaled dropdowns, iframes, shadow DOM, date pickers, masks | 29 of 29 |
 | Reading | Small pages that each hide one thing a person would see at a glance | 18 of 19; closed shadow roots are not readable |
 | Record and replay | Record, replay, repair, approval and safety on a job application | pass |
+| Behind a login | Signed in once by hand, every clean browser starts signed in; testers can't sign out; a session that ended is noticed | pass |
+| Dashboard | On one machine without accounts: login, private files, one task to one of four workers, everything kept after a restart | pass |
 
 ## What none of this shows
 

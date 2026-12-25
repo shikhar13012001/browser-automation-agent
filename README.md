@@ -29,7 +29,9 @@ flowchart LR
   R -->|not seen| U[Not repeated]
   R -->|seen| V["Reviewer (model): sees steps<br/>and facts, not the tester's reasoning"]
   V -->|"product is right"| D[Disputed]
-  V -->|defect| S["Drop needless steps (code)"]
+  V -->|defect| Q{"Would a corrected page<br/>still show the evidence?"}
+  Q -->|"yes, nothing better"| W[Weak]
+  Q -->|no| S["Drop needless steps (code)"]
   S --> P["Proven: steps, screenshot,<br/>Playwright test"]
 ```
 

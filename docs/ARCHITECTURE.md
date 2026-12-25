@@ -14,7 +14,7 @@ flowchart TB
   subgraph daemon[apps/daemon]
     POLL["Poller<br/>claims a task, watchdog, fallback models"]
     TEAM["Test run<br/>test-product.ts"]
-    LOOP["Model loop<br/>direct.ts"]
+    LOOP["Model loop<br/>direct.ts, model-api.ts"]
     PROVE["Prover<br/>prove.ts"]
   end
   MCP["Browser tool, an MCP server<br/>packages/browser-mcp"]
@@ -66,6 +66,9 @@ sequenceDiagram
   P->>R: steps, confirmed facts, page before and after
   Note over R: never sees the tester's reasoning
   R-->>P: bug or not a bug, and why
+  P->>R: would a corrected page still show this evidence?
+  R-->>P: gone, or stays (with a better quote)
+  Note over P: a better quote is checked on the page, repeated twice and asked about again
   loop at most 16 tries or 60 s
     P->>B: the same steps with some left out
   end
@@ -75,12 +78,15 @@ sequenceDiagram
 
 Evidence is one of four things code can check: the page **shows** a text it should not, a text is **missing**, a **field holds** a wrong value, or the last click had **no effect**. Anything else a tester notices is kept as a remark and never counted as a bug.
 
-| Verdict | Happened again twice | Reviewer |
-|---|---|---|
-| `proven` | yes | calls it a defect |
-| `disputed` | yes | thinks the product is right |
-| `unproven` | no | not asked |
-| `opinion` | nothing to check | not asked |
+| Verdict | Happened again twice | Reviewer | Would a corrected page still show the evidence? |
+|---|---|---|---|
+| `proven` | yes | calls it a defect | no |
+| `weak` | yes | calls it a defect | yes, and no better quote was found |
+| `disputed` | yes | thinks the product is right | not asked |
+| `unproven` | no | not asked | not asked |
+| `opinion` | nothing to check | not asked | not asked |
+
+A `weak` report is shown with its steps but gets no exported test, because that test would keep failing after the fix. Code overrules the model where it can: a quote that is part of the corrected text, or only the name of a button the tester pressed, stays whatever the model says. A click that does nothing needs no quote and skips the question.
 
 ## An errand, from the dashboard
 
