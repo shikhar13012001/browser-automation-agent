@@ -32,6 +32,7 @@ ${p.test ? `<details><summary>Playwright test that fails until this is fixed</su
 
 const REST: [string, string, (f: Finding) => string][] = [
   ["disputed", "It does happen, but the second opinion is that the product is right", (f) => f.proof?.why ?? ""],
+  ["weak", "It happens and may be a bug, but the evidence would look the same on a correct page", (f) => f.proof?.why ?? ""],
   ["unproven", "Reported, but it did not happen again", (f) => f.proof?.why ?? ""],
   ["opinion", "Remarks a program can't check", (f) => f.actual ?? ""],
 ];

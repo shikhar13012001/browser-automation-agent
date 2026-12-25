@@ -4,7 +4,7 @@ What was measured, how, and what it does not show. Every table can be rebuilt fr
 
 ## Finding bugs
 
-**Products.** Four invented single-page products, each with seven bugs that can be switched on one by one (`bench/bugs/apps.ts`): a ticket shop, a contact book, an invoicing tool and a clinic's booking page. The bugs are the kind a unit test misses: a fee labelled 5% and charged at 8%, "Remove" taking out the wrong row, "Cancel" saving anyway. The shop and the contact book were used while building. **The invoicing tool and the clinic were held out**: they were not used to improve anything, and the results below come from the code as it stood at commit `6899fb3`. Three earlier attempts at this benchmark were stopped within minutes, because a run on the shop had shown a fault. Those partial runs were deleted, and no change was made because of what they showed.
+**Products.** Six invented single-page products, each with seven bugs that can be switched on one by one (`bench/bugs/apps.ts`): a ticket shop, a contact book, an invoicing tool, a clinic's booking page, a library and a timesheet. The first four existed when the results below were made; the last two were added for [the evidence test](#does-the-evidence-decide-it). The bugs are the kind a unit test misses: a fee labelled 5% and charged at 8%, "Remove" taking out the wrong row, "Cancel" saving anyway. The shop and the contact book were used while building. **The invoicing tool and the clinic were held out**: they were not used to improve anything, and the results below come from the code as it stood at commit `6899fb3`. Three earlier attempts at this benchmark were stopped within minutes, because a run on the shop had shown a fault. Those partial runs were deleted, and no change was made because of what they showed.
 
 **Scoring without reading the report.** A judge model that decides whether a report "matches" a bug can be talked into it by good wording. So each report's steps and evidence are repeated on twins of the page:
 
@@ -44,8 +44,8 @@ Nemotron 3.5 Super (120B), 20 runs. On the pages with bugs, for each of the two 
 
 **What it doesn't**
 
-- **Two "proven" reports don't prove what they say.** Both describe a real planted bug, a due date 60 days away and a delete button that removes the wrong line. But the text they quote ("Net 30 days", "Delete line 1") is on a correct page too, so their exported tests would keep failing after a fix. The reviewer is asked whether it is a bug, not whether the quote shows it. That is the first thing to fix. It hasn't been changed yet, because these products are no longer unseen and the fix could not be measured fairly.
-- **The reviewer has not earned its place yet.** It threw out three reports of real bugs, and on a bug-free page one wish that should not have been filed as checkable.
+- **Two "proven" reports don't prove what they say.** Both describe a real planted bug, a due date 60 days away and a delete button that removes the wrong line. But the text they quote ("Net 30 days", "Delete line 1") is on a correct page too, so their exported tests would keep failing after a fix. The reviewer was asked whether it is a bug, not whether the quote shows it. This has since been fixed, see [the evidence test](#does-the-evidence-decide-it). The table above is from before the fix.
+- **The reviewer has not earned its place.** It threw out three reports of real bugs, and on a bug-free page one wish that should not have been filed as checkable. [The later run](#the-whole-pipeline-on-the-library-and-the-timesheet) says the same.
 - **Personas did not beat repetition.** Three personas and the same tester three times both found 8 of 14 bugs, for 570k and 642k tokens. The personas' proven reports were all right and the repeated tester's 16 of 18, but one team per product can't show that this is more than luck.
 - **Proven is not diagnosed.** One proven report says the clinic rejects plus signs in email addresses. The page does show the wrong message, but the cause is an empty phone number.
 - **It costs more**: between four and five times the old tester's input tokens for one tester, about twelve times for a team.
@@ -53,12 +53,69 @@ Nemotron 3.5 Super (120B), 20 runs. On the pages with bugs, for each of the two 
 
 Read by hand, all 36 proven reports point at a planted bug.
 
+**Three of the 20 runs were cut short.** A run may last 25 minutes, and time spent waiting for a busy provider counted towards that. It hit two of the single tester's runs and one persona, all on the invoicing tool, so they may have found less than they could have. It was noticed only later, and the benchmarks no longer have that limit.
+
 **In fairness to the old tester:** one of its runs described a real bug in prose instead of the JSON it was asked for, and scored nothing. Another blamed the email field for the missing phone number and was scored as wrong, while the same mistake by a persona was credited, because its evidence led to the right bug. On a bug-free page it made one false claim that isn't counted, because it called it a matter of taste.
 
 **The judge** agreed with the pages on 17 of the 23 reports the pages can decide, which is why the pages come first.
 
+### Does the evidence decide it?
+
+Now a second question follows the review: would a page without the bug still show this evidence? If so, the quote is replaced by one that would be gone, or the report is called *weak* and gets no exported test.
+
+To measure only that step, every planted bug is reported twice by a script (`bench/bugs/quotes.ts`): once with evidence that shows the bug, and once with a line that the buggy page **and** its clean twin both show. The first should stay proven. The second should be given a quote that tells the two pages apart, or be called weak. The clean page decides whether a new quote does, not the model.
+
+| | good evidence kept | useless evidence caught | of those, given a better quote |
+|---|---|---|---|
+| **Library and timesheet, never used while building**, main model | 14 of 14 | 14 of 14 | 7 |
+| The same, small model (30B) | 12 of 14 | 13 of 14 | 4 |
+
+All 14 useless quotes happened again twice in a clean browser, so without this step each would have counted as proven as soon as the reviewer agreed that the bug is one.
+
+- **What was tuned, and on what.** The first version was tried on the four older products and got 48 of 52 finished cases right. Its misses led to three rules in code: a quote that is part of the corrected text stays, so does the name of a button the tester pressed, and a click that does nothing needs no quote. The version measured above was committed before the first run on the two new products.
+- **One interrupted run.** A first run on the new products was stopped after 11 cases, because abandoned requests were blocking the queue to the provider. It had 10 right; in the eleventh the provider never answered. It is kept in `quotes-held-out-interrupted.json`, and the run above started again from zero.
+- **These quotes are made by a rule**, and are often plainer than the ones a tester gets wrong. The next section shows the whole pipeline.
+
+### The whole pipeline on the library and the timesheet
+
+The same setup as the first table, with the evidence check in it: one tester, two runs on each page with bugs and two on each bug-free page.
+
+| reports shown | right | bugs found | reports per bug-free page |
+|---|---|---|---|
+| everything reported | 8 of 8 | 25% (7/28) | 0.00 |
+| + happened again twice | 8 of 8 | 25% (7/28) | 0.00 |
+| + reviewer agrees | 7 of 7 | 21% (6/28) | 0.00 |
+| + evidence decides it (proven) | 3 of 3 | 11% (3/28) | 0.00 |
+
+- **Every proven report is right, but the evidence check was far too strict.** Four of seven real bugs were called weak. Only one of the four quotes really was useless.
+- **Two of them were a mistake in my own rule.** Both reports say that "Cancel hold" does nothing, and quote the button's name. The rule was that a button's name proves nothing. Now, when the button was the last thing clicked and the page didn't change, code uses that as the evidence.
+- **One was an unfinished answer.** The model used up its allowance thinking, twice. The second try now gets three times the room.
+- **After these two fixes, the same eight reports were proven again: seven of eight came out as proven**, each with evidence that is gone on the bug-free page. The eighth is the useless quote. That shows the mistakes are fixed. It is not a new result: these products are no longer unseen, and no other tester runs were made. `bench/bugs/reprove.ts`, `reproved-held-out-2.json`.
+- **The reviewer contradicts itself.** It refused "a long note is cut off" the first time and accepted the same report the second time. On the four products kept out of development it has thrown out four real bugs and stopped one wish.
+- **Runs that don't count.** Two rounds were not usable, and both are kept. In the first, a tester "proved" a bug on the bug-free library: a book billed as ten days late before it was due. It was right. The page had fixed dates in it, and nobody had planted that. The dates now count from the current day (`bugs-held-out-2-stopped.json`). In the second, four of the eight runs were ended by the 25-minute clock while they waited for the provider. Those four were done again, whatever they had found (`bugs-held-out-2-cut.json`; the table with them in it had 5 of 5 proven reports right and 18% found).
+
 **With the small model** (Nemotron 3 Nano Omni, 30B) an earlier version found no planted bug at all in its first runs. Testing needs a stronger model than filling in forms does.
 
+
+## Somebody else's benchmark: WebTestBench
+
+[WebTestBench](https://arxiv.org/abs/2603.25226) holds 100 web apps written by AI, each with a checklist that people went through and marked. A tester gets the app and finds out what is broken. `bench/webtestbench/run.ts` runs it with this project's tester and with the benchmark's own approach, a tester with Playwright MCP and the benchmark's prompt.
+
+**The sample was fixed before the first run:** the first app of each of the seven categories, leaving out app 1, which the adapter was built with. Both testers get the same checklist, written once by the model, the same model and at most 60 steps. The score comes from the benchmark's own program, unchanged.
+
+**Small model** (Nemotron 3 Nano Omni, 30B), 7 apps, one run each:
+
+| | precision | recall | F1 | input tokens per app |
+|---|---|---|---|---|
+| This project, everything it reports | 0% | 0% | 0% | 511k |
+| Playwright MCP with the benchmark's prompt | 32% | 40% | 35% | 1,021k |
+| *Marking every item as broken, without looking* | 29% | 45% | 34% | 0 |
+
+- **This project's tester is useless with a model this small.** It reported one broken item on seven apps, a missing registration page, and the people's list has no item for that, so it doesn't count either way. It has to see a fault, quote it and file it, and the small model rarely gets that far.
+- **The other result is no better than not looking.** It marked 115 of 134 items as broken. In this benchmark an item that isn't ticked counts as broken, so an unfinished checklist scores. That is why the last row is there.
+- The main model is still running. Its table will follow.
+
+**Read with care:** seven apps of 100 and one run each. The published scores come from other models and from the testers' own checklists, so they can't be set beside these. The same model wrote the checklists and matched them to the people's lists. 48% of the people's items were matched, and only those count. Pictures from unsplash.com were blocked here, for both testers.
 
 ## Compared with other browser tools
 
@@ -92,6 +149,8 @@ Nemotron 3.5 Super (120B), low effort, one round of 14 tasks. "Before" is this p
 
 **One failure of ours is outside the tables.** On "compare plans" it pressed "Start trial" on two plans. The task isn't counted because browser-use's run of it was lost. The cause was in the tool: element numbers restarted on every page, so `[2]` was "Start trial" on both plan pages. Numbers are now never reused within a session. That fix came after this round, so the tables above describe the version before it.
 
+**Checked again after the later changes** (sign-in, evidence check, the split of the engine and the browser actions into modules): 14 of 14, one run each, median 3 model calls and 10.4k input tokens. Four of the 14 had to be started twice, because the provider had answered none or one of their requests within ten minutes; no run that got its answers failed. The provider was so busy that day that the times say nothing, and no other tool was run. Files: `everyday-after-first.json` and `everyday-after.json`.
+
 ### Small model
 
 Nemotron 3 Nano Omni (30B), low effort, two rounds of the same 14 tasks, after the element-number fix. 140 runs, none left out.
@@ -120,22 +179,27 @@ Nemotron 3 Nano Omni (30B), low effort, two rounds of the same 14 tasks, after t
 
 ## Checks without a model
 
-These run in CI in about 90 seconds, in a real headless Chrome (`npm run test:browser`).
+These run in CI in about two minutes, in a real headless Chrome (`npm run test:browser`).
 
 | Check | What it shows | Result |
 |---|---|---|
-| Planted bugs (4 products) | Each of the 28 bugs shows with its switch on, and not on the clean page | 28 of 28 |
-| Exported tests | Each bug's exported Playwright test fails on the buggy page and passes on the clean one | 28 of 28 |
+| Planted bugs (6 products) | Each of the 42 bugs shows with its switch on, and not on the clean page | 42 of 42 |
+| Exported tests | Each bug's exported Playwright test fails on the buggy page and passes on the clean one | 42 of 42 |
 | Controls | 29 kinds of widget: portaled dropdowns, iframes, shadow DOM, date pickers, masks | 29 of 29 |
 | Reading | Small pages that each hide one thing a person would see at a glance | 18 of 19; closed shadow roots are not readable |
 | Record and replay | Record, replay, repair, approval and safety on a job application | pass |
+| Behind a login | Signed in once by hand, every clean browser starts signed in; testers can't sign out; a session that ended is noticed | pass |
+| Dashboard | On one machine without accounts: login, private files, one task to one of four workers, everything kept after a restart | pass |
+
+**One hour without a break.** `bench/soak.ts` repeats the proof of every planted bug, on its buggy page and on the clean one, 84 cases in turn with two at a time. In 60 minutes that was 2,199 proofs with no wrong answer. Chrome stayed at about 1.3 GB with 3 tabs open, the browser tools went from 228 MB after five minutes to 240 MB, and no process was left over. One machine, one hour, no model: it says that the browser part doesn't leak, not that a provider stays up.
 
 ## What none of this shows
 
-- **How it does on a real product.** Every product here was written for this project. Real ones are larger, slower and messier.
-- **How it compares with commercial AI testers.** They publish no results that could be repeated, and none was run.
-- **Whether a different reviewer helps.** Tester, reviewer and judge are the same model here, so they share blind spots.
-- **Anything about other providers.** All new live runs used two open models from one provider, at low reasoning effort.
+- **How it does on the other 93 apps of WebTestBench.** Open. It takes a day or more at this provider's limits.
+- **How it does on a real product, over time.** Open. That takes a team that uses it on its own product, not another benchmark.
+- **How it compares with commercial AI testers.** Out of scope. They need paid accounts, change without notice, and publish no results that could be repeated.
+- **Whether a different reviewer helps.** Open. Tester, reviewer and judge are the same model here, so they share blind spots. A smaller model from the same maker is not the answer: it got the evidence question wrong more often.
+- **Anything about other providers.** Open, needs a second paid key. All new live runs used two open models from one provider, at low reasoning effort.
 - **Small differences.** With this many runs, a gap of one or two results is noise.
 
 ## Earlier measurements

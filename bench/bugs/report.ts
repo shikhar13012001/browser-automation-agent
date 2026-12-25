@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { hasEvidence, type Finding } from "../../packages/protocol/src/finding.js";
 import { APPS } from "./apps.js";
 
-type Scored = Finding & { truth?: string; judged?: string };
+type Scored = Finding & { truth?: string; filedTruth?: string; judged?: string };
 type Row = { app: string; heldOut: boolean; page: string; tester: string; run: number; seconds: number; proveSeconds: number; input: number; proveInput: number; findings: Scored[]; error?: string };
 
 // What the pages themselves say where they can, else the judge.
@@ -19,13 +19,20 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.l
 // Which reports a reader would be shown.
 const STAGES: Record<string, (f: Scored) => boolean> = {
   "everything reported": isBug,
-  "+ happened again twice": (f) => isBug(f) && (f.proof?.verdict === "proven" || f.proof?.verdict === "disputed"),
-  "+ reviewer agrees": (f) => isBug(f) && f.proof?.verdict === "proven",
+  "+ happened again twice": (f) => isBug(f) && ["proven", "disputed", "weak"].includes(f.proof?.verdict ?? ""),
+  "+ reviewer agrees": (f) => isBug(f) && ["proven", "weak"].includes(f.proof?.verdict ?? ""),
+  "+ evidence decides it (proven)": (f) => isBug(f) && f.proof?.verdict === "proven",
 };
 
+// Up to the last stage a report is scored by the tester's own quote, so one set of runs shows what replacing
+// weak quotes is worth.
+const asFiled = (f: Scored): Scored => (f.filedTruth ? { ...f, truth: f.filedTruth } : f);
+const LAST = Object.keys(STAGES).at(-1)!;
+
 function line(name: string, rows: Row[][], keep: (f: Scored) => boolean): string {
+  const see = keep === STAGES[LAST] ? (f: Scored) => f : asFiled;
   // One entry of `rows` is one team: its reports are read together.
-  const teams = rows.map((team) => ({ app: team[0].app, page: team[0].page, kept: team.flatMap((r) => r.findings.filter(keep)) }));
+  const teams = rows.map((team) => ({ app: team[0].app, page: team[0].page, kept: team.flatMap((r) => r.findings.filter(keep).map(see)) }));
   const buggy = teams.filter((t) => t.page === "all");
   const clean = teams.filter((t) => t.page === "none");
   const kept = buggy.flatMap((t) => t.kept);
@@ -51,7 +58,7 @@ export function report(files: string[]): string {
     const lines = [
       ...(alone("plain").length ? [line("plain tester (before): every claim", alone("plain"), isBug)] : []),
       ...Object.entries(STAGES).map(([n, keep]) => line(`one tester: ${n}`, alone("general"), keep)),
-      ...(three.some((t) => t.length > 1) ? [line(`the same tester ${Math.max(...three.map((t) => t.length))} times: proven`, three, STAGES["+ reviewer agrees"])] : []),
+      ...(three.some((t) => t.length > 1) ? [line(`the same tester ${Math.max(...three.map((t) => t.length))} times: proven`, three, STAGES[LAST])] : []),
       ...(rows.some((r) => r.tester === "editor") ? Object.entries(STAGES).map(([n, keep]) => line(`three personas: ${n}`, teamOf((r) => ["newcomer", "editor", "breaker"].includes(r.tester)), keep)) : []),
     ];
     parts.push(`${held ? "Held-out products" : "Products used while building"} (${[...new Set(rows.map((r) => r.app))].join(", ")})\n\n| reports shown | right | right, strict | bugs found | reports per bug-free page | input tokens |\n|---|---|---|---|---|---|\n${lines.join("\n")}`);

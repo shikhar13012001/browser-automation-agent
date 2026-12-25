@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DeviceStatus } from "@/components/device-status";
 import { BatchPanel } from "@/components/batch-panel";
 import { FlowPanel } from "@/components/flow-panel";
+import { SignOut } from "@/components/sign-out";
 import { PromptBox, type RunOptions } from "@/components/prompt-box";
 import { TaskHistory } from "@/components/task-history";
 import { RunView } from "@/components/run-view";
@@ -101,7 +102,10 @@ export default function Home() {
   return (
     <main className="mx-auto max-w-2xl space-y-8 px-4 py-10 sm:py-16">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Intent Agent</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-semibold tracking-tight">Intent Agent</h1>
+          <SignOut />
+        </div>
         <DeviceStatus devices={devices} now={now} />
       </div>
 

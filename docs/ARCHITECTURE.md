@@ -14,7 +14,7 @@ flowchart TB
   subgraph daemon[apps/daemon]
     POLL["Poller<br/>claims a task, watchdog, fallback models"]
     TEAM["Test run<br/>test-product.ts"]
-    LOOP["Model loop<br/>direct.ts"]
+    LOOP["Model loop<br/>direct.ts, model-api.ts"]
     PROVE["Prover<br/>prove.ts"]
   end
   MCP["Browser tool, an MCP server<br/>packages/browser-mcp"]
@@ -66,6 +66,9 @@ sequenceDiagram
   P->>R: steps, confirmed facts, page before and after
   Note over R: never sees the tester's reasoning
   R-->>P: bug or not a bug, and why
+  P->>R: would a corrected page still show this evidence?
+  R-->>P: gone, or stays (with a better quote)
+  Note over P: a better quote is checked on the page, repeated twice and asked about again
   loop at most 16 tries or 60 s
     P->>B: the same steps with some left out
   end
@@ -75,12 +78,15 @@ sequenceDiagram
 
 Evidence is one of four things code can check: the page **shows** a text it should not, a text is **missing**, a **field holds** a wrong value, or the last click had **no effect**. Anything else a tester notices is kept as a remark and never counted as a bug.
 
-| Verdict | Happened again twice | Reviewer |
-|---|---|---|
-| `proven` | yes | calls it a defect |
-| `disputed` | yes | thinks the product is right |
-| `unproven` | no | not asked |
-| `opinion` | nothing to check | not asked |
+| Verdict | Happened again twice | Reviewer | Would a corrected page still show the evidence? |
+|---|---|---|---|
+| `proven` | yes | calls it a defect | no |
+| `weak` | yes | calls it a defect | yes, and no better quote was found |
+| `disputed` | yes | thinks the product is right | not asked |
+| `unproven` | no | not asked | not asked |
+| `opinion` | nothing to check | not asked | not asked |
+
+A `weak` report is shown with its steps but gets no exported test, because that test would keep failing after the fix. Code overrules the model where it can: a quote that is part of the corrected text, or only the name of a button the tester pressed, stays whatever the model says. A click that does nothing needs no quote and skips the question.
 
 ## An errand, from the dashboard
 
@@ -94,8 +100,10 @@ Evidence is one of four things code can check: the page **shows** a text it shou
 
 - **Page text is data.** It can reach the model, so the prompt says so; more importantly, the guard on final buttons, the upload folder list and the evidence checks are code, and no page text can switch them off.
 - **The reviewer model is not trusted to establish facts**, only to judge them. It is told what happened by the replay, not by the tester. When a report says words are missing that no page ever showed and nobody typed, code tells the reviewer so.
-- **Uploads** go to Vercel Blob at public addresses with random names, because both the daemon and the model fetch them. Don't attach anything confidential.
+- **Attached files and screenshots** are served by the dashboard to signed-in people only. The daemon downloads them with its own login and hands the content to the model, so there is no address to leak. Anything but a picture is a download, so an uploaded HTML page can't run as part of the dashboard.
+- **The dashboard's login** is one password. The cookie is a signed token that expires, and a hosted dashboard without a password refuses to open.
 - **The dashboard has one shared secret.** It is a single-user tool.
+- **A saved sign-in is a key.** It is written to a file only its owner can read, given to clean browser contexts directly, and never returned by a tool a model can call. The browser tool refuses to sign out while it is in use, because one tester's sign-out would end every other tester's session and every later replay.
 - **Testing changes data.** `npm run qa` sends forms and deletes things and then does it again for every report, so point it at a copy.
 
 ## Decisions
@@ -114,7 +122,7 @@ Evidence is one of four things code can check: the page **shows** a text it shou
 
 **7. Testers share nothing.** See [MULTI_AGENT_GUIDE](MULTI_AGENT_GUIDE.md).
 
-**8. An exported test repeats the wrong state, then asserts it is gone.** It fails today and passes when the bug is fixed, so it can go straight into a suite. Each of the 28 planted bugs is checked for exactly that.
+**8. An exported test repeats the wrong state, then asserts it is gone.** It fails today and passes when the bug is fixed, so it can go straight into a suite. Each of the 42 planted bugs is checked for exactly that.
 
 ## What changed, and what is left
 
@@ -125,4 +133,4 @@ Evidence is one of four things code can check: the page **shows** a text it shou
 | One tester | Any number of personas, each in its own browser context |
 | No CI, no root scripts | `npm run lint`, `typecheck`, `test`, `test:browser`, and a workflow that runs them |
 
-Not done: signing in before a test run from the command line (use a URL that is already signed in, or put the login in the journey), testers that remember earlier runs, and picking a cheaper model for easy steps. None of these is claimed anywhere as a feature.
+Not done: testers that remember earlier runs, and picking a cheaper model for easy steps. None of these is claimed anywhere as a feature.

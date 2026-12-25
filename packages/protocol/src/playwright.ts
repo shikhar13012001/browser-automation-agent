@@ -69,7 +69,8 @@ const row = (page: Page, text: RegExp, name: string) =>
 };`,
 };
 
-export function playwrightTest(f: Finding): string | undefined {
+// signedIn: the steps were recorded with a saved session. The test takes it from QA_SESSION and never holds it.
+export function playwrightTest(f: Finding, signedIn = false): string | undefined {
   const flow = f.proof?.flow;
   const e = f.evidence;
   if (!flow || !e) return undefined;
@@ -95,7 +96,7 @@ export function playwrightTest(f: Finding): string | undefined {
   const comment = (label: string, s?: string) => (s ? `// ${label}: ${s.replace(/\s+/g, " ")}\n` : "");
   return `import { ${types.join(", ")} } from "@playwright/test";
 
-${used.length ? `${used.join("\n\n")}\n\n` : ""}${comment("Expected", f.expected)}${comment("Actual", f.actual)}test(${js(f.title ?? "bug")}, async ({ page }) => {
+${used.length ? `${used.join("\n\n")}\n\n` : ""}${signedIn ? "// Needs a signed-in state: QA_SESSION is the path of a Playwright storageState file.\ntest.use({ storageState: process.env.QA_SESSION });\n\n" : ""}${comment("Expected", f.expected)}${comment("Actual", f.actual)}test(${js(f.title ?? "bug")}, async ({ page }) => {
 ${code.split("\n").map((l) => `  ${l}`).join("\n")}
 });
 `;

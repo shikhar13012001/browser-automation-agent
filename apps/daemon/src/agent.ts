@@ -1,3 +1,4 @@
+import { readData } from "./attachments.js";
 import { readdir, readFile } from "node:fs/promises";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -443,9 +444,9 @@ async function runOnce(
 
   const fileParts: FilePartInput[] = attachments.map((url) => ({
     type: "file",
-    url,
-    mime: mimeFromUrl(url),
-    filename: url.split("/").pop(),
+    url: url.startsWith("data:") ? readData(url).url : url,
+    mime: url.startsWith("data:") ? readData(url).mime : mimeFromUrl(url),
+    filename: url.startsWith("data:") ? readData(url).name : url.split("/").pop(),
   }));
   const textPart: TextPartInput = { type: "text", text: promptText };
 

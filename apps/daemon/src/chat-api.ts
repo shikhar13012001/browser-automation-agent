@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { ApiResponse } from "./direct.js";
+import type { ApiResponse } from "./model-api.js";
 
 // Most providers other than OpenAI (NVIDIA, Groq, OpenRouter, a local server) offer the older chat
 // completions API. It keeps nothing between requests, so the conversation lives here and is sent in
@@ -8,7 +8,7 @@ import type { ApiResponse } from "./direct.js";
 
 type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
 type Message = { role: "system" | "user" | "assistant" | "tool"; content: unknown; tool_calls?: ToolCall[]; tool_call_id?: string };
-type InputItem = { type?: string; role?: string; call_id?: string; output?: string; content?: { type: string; text?: string; image_url?: string; file_url?: string }[] };
+type InputItem = { type?: string; role?: string; call_id?: string; output?: string; content?: { type: string; text?: string; image_url?: string; file_url?: string; filename?: string }[] };
 
 // Conversations a follow-up task may continue. They don't survive a daemon restart; the engine then
 // starts a new one, as it does when a conversation stored by OpenAI has expired.
@@ -25,7 +25,7 @@ function toMessages(input: InputItem[]): Message[] {
   return input.map((i): Message => {
     if (i.type === "function_call_output") return { role: "tool", tool_call_id: i.call_id, content: i.output ?? "" };
     const parts = (i.content ?? []).map((c) =>
-      c.type === "input_image" ? { type: "image_url", image_url: { url: c.image_url } } : { type: "text", text: c.type === "input_file" ? `Attached file: ${c.file_url}` : (c.text ?? "") },
+      c.type === "input_image" ? { type: "image_url", image_url: { url: c.image_url } } : { type: "text", text: c.type === "input_file" ? `Attached file: ${c.file_url ?? `${c.filename} (this model cannot open it)`}` : (c.text ?? "") },
     );
     // Plain text where possible: some servers reject lists of parts for models without vision.
     return { role: "user", content: parts.every((p) => p.type === "text") ? parts.map((p) => ("text" in p ? p.text : "")).join("\n") : parts };
@@ -72,7 +72,7 @@ export async function chatResponse(body: Record<string, unknown>, send: (body: R
     ...(tools?.length ? { tools: tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } })) } : {}),
     ...(body.tool_choice ? { tool_choice: body.tool_choice } : {}),
     ...(effort ? { reasoning_effort: effort } : {}),
-    max_tokens: 8192,
+    max_tokens: typeof body.max_output_tokens === "number" ? body.max_output_tokens : 8192,
   })) as ChatBody;
 
   const message = reply.choices?.[0]?.message;

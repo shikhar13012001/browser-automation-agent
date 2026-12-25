@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { put } from "@vercel/blob";
+import { keep, newFileName } from "@/lib/files";
 
 export async function POST(req: NextRequest) {
   const form = await req.formData().catch(() => null);
@@ -7,11 +7,12 @@ export async function POST(req: NextRequest) {
   if (!file || !(file instanceof File)) {
     return NextResponse.json({ error: "file is required (multipart/form-data)" }, { status: 400 });
   }
-
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const storedName = `${crypto.randomUUID()}-${safeName}`;
-
-  const blob = await put(storedName, file, { access: "public" });
-
-  return NextResponse.json({ url: blob.url, mime: file.type || "application/octet-stream", filename: file.name }, { status: 201 });
+  const name = newFileName(file.name);
+  try {
+    await keep(name, file);
+  } catch (err) {
+    console.error("[uploads] could not store the file", err);
+    return NextResponse.json({ error: "Could not store the file. It needs a private Vercel Blob store, or INTENT_DATA_DIR; see docs/DASHBOARD.md." }, { status: 500 });
+  }
+  return NextResponse.json({ url: `/api/files/${name}`, mime: file.type || "application/octet-stream", filename: file.name }, { status: 201 });
 }

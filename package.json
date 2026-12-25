@@ -1,6 +1,7 @@
 {
   "name": "intent-agent",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -12,6 +13,7 @@
   "scripts": {
     "qa": "tsx apps/daemon/src/qa.ts",
     "demo": "tsx demo/run.ts",
+    "local": "tsx scripts/local.ts",
     "dev": "npm run dev -w web",
     "daemon": "npm start -w daemon",
     "test": "npm test --workspaces --if-present",

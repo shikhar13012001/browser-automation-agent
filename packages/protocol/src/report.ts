@@ -70,7 +70,7 @@ function likeness(a: Finding, aWords: Set<string>, b: Finding, bWords: Set<strin
   return sameStep ? wording + 0.2 : wording - 0.2;
 }
 
-const PROOF: (Verdict | undefined)[] = ["proven", "disputed", "unproven", "opinion", undefined];
+const PROOF: (Verdict | undefined)[] = ["proven", "disputed", "weak", "unproven", "opinion", undefined];
 const proofRank = (v?: Verdict) => PROOF.indexOf(v);
 
 function rank(sev?: string): number {

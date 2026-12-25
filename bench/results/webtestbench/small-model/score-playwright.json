@@ -1,0 +1,104 @@
+{
+  "overall": {
+    "precision": 0.3242,
+    "recall": 0.403,
+    "f1": 0.3465,
+    "coverage": 0.4826,
+    "count": 7
+  },
+  "overall_no_missing": {
+    "precision": 0.3242,
+    "recall": 0.403,
+    "f1": 0.3465,
+    "coverage": 0.4826,
+    "count": 7
+  },
+  "avg_num_pred_item": 19.1429,
+  "by_category": {
+    "Presentation": {
+      "precision": 0.5,
+      "recall": 0.4,
+      "f1": 0.4444,
+      "coverage": 0.2778,
+      "count": 1
+    },
+    "Search": {
+      "precision": 0.125,
+      "recall": 0.3333,
+      "f1": 0.1818,
+      "coverage": 0.4706,
+      "count": 1
+    },
+    "Tool": {
+      "precision": 0.4,
+      "recall": 0.3333,
+      "f1": 0.3636,
+      "coverage": 0.6111,
+      "count": 1
+    },
+    "Commerce": {
+      "precision": 0.3,
+      "recall": 0.6,
+      "f1": 0.4,
+      "coverage": 0.5263,
+      "count": 1
+    },
+    "Data Management": {
+      "precision": 0.25,
+      "recall": 0.3333,
+      "f1": 0.2857,
+      "coverage": 0.381,
+      "count": 1
+    },
+    "Workflow": {
+      "precision": 0.4444,
+      "recall": 0.5714,
+      "f1": 0.5,
+      "coverage": 0.6667,
+      "count": 1
+    },
+    "User-Generated Content": {
+      "precision": 0.25,
+      "recall": 0.25,
+      "f1": 0.25,
+      "coverage": 0.4444,
+      "count": 1
+    }
+  },
+  "by_class": {
+    "functionality": {
+      "precision": 0.4226,
+      "recall": 0.6167,
+      "f1": 0.4444,
+      "coverage": 0.6098,
+      "count": 64
+    },
+    "constraint": {
+      "precision": 0.3611,
+      "recall": 0.3333,
+      "f1": 0.3333,
+      "coverage": 0.4286,
+      "count": 26
+    },
+    "interaction": {
+      "precision": 0.4,
+      "recall": 0.3,
+      "f1": 0.3333,
+      "coverage": 0.3472,
+      "count": 18
+    },
+    "content": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "coverage": 0.5405,
+      "count": 21
+    }
+  },
+  "counts": {
+    "total": 7,
+    "scored": 7,
+    "missing_result": 0,
+    "scored_no_missing": 7
+  }
+}

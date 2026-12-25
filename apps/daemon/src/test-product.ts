@@ -23,7 +23,7 @@ type Remarks = { summary?: string; findings?: Finding[] };
 export async function explore(o: { url: string; goal: string; about?: string; persona?: Persona; worker: string; model: string; plain?: boolean; onEvent?: OnEvent }): Promise<Exploration> {
   const started = Date.now();
   await clearRecording(o.worker);
-  const task = [`Open ${o.url}`, o.about && `The product: ${o.about}`, `The journey: ${o.goal}`, o.persona && `How you test: ${o.persona.about}`, "This is a test copy: sending forms, placing orders and deleting things in it is fine."].filter(Boolean).join("\n");
+  const task = [`Open ${o.url}`, o.about && `The product: ${o.about}`, `The journey: ${o.goal}`, o.persona && `How you test: ${o.persona.about}`, process.env.INTENT_BROWSER_SESSION && "You are already signed in, with an account that other testers use at this moment too. Do not sign out, and do not change its password or email.", "This is a test copy: sending forms, placing orders and deleting things in it is fine."].filter(Boolean).join("\n");
   const none: Usage = { inputTokens: 0, outputTokens: 0, cost: 0 };
   let output = "";
   let usage = none;

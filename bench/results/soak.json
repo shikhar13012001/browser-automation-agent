@@ -1,0 +1,617 @@
+{
+ "minutes": 60,
+ "jobs": 2,
+ "wrong": [],
+ "samples": [
+  {
+   "minute": 1,
+   "proofs": 37,
+   "wrong": 0,
+   "slowest": 5419,
+   "chromeMb": 1303,
+   "chromeProcesses": 12,
+   "toolsMb": 179,
+   "tabs": 3
+  },
+  {
+   "minute": 2,
+   "proofs": 71,
+   "wrong": 0,
+   "slowest": 7600,
+   "chromeMb": 1289,
+   "chromeProcesses": 12,
+   "toolsMb": 195,
+   "tabs": 3
+  },
+  {
+   "minute": 3,
+   "proofs": 110,
+   "wrong": 0,
+   "slowest": 5203,
+   "chromeMb": 1309,
+   "chromeProcesses": 12,
+   "toolsMb": 197,
+   "tabs": 3
+  },
+  {
+   "minute": 4,
+   "proofs": 144,
+   "wrong": 0,
+   "slowest": 7500,
+   "chromeMb": 1312,
+   "chromeProcesses": 12,
+   "toolsMb": 227,
+   "tabs": 3
+  },
+  {
+   "minute": 5,
+   "proofs": 183,
+   "wrong": 0,
+   "slowest": 5233,
+   "chromeMb": 1326,
+   "chromeProcesses": 12,
+   "toolsMb": 228,
+   "tabs": 3
+  },
+  {
+   "minute": 6,
+   "proofs": 219,
+   "wrong": 0,
+   "slowest": 7387,
+   "chromeMb": 1303,
+   "chromeProcesses": 12,
+   "toolsMb": 230,
+   "tabs": 3
+  },
+  {
+   "minute": 7,
+   "proofs": 258,
+   "wrong": 0,
+   "slowest": 6033,
+   "chromeMb": 1315,
+   "chromeProcesses": 12,
+   "toolsMb": 234,
+   "tabs": 3
+  },
+  {
+   "minute": 8,
+   "proofs": 295,
+   "wrong": 0,
+   "slowest": 5341,
+   "chromeMb": 1396,
+   "chromeProcesses": 13,
+   "toolsMb": 235,
+   "tabs": 3
+  },
+  {
+   "minute": 9,
+   "proofs": 331,
+   "wrong": 0,
+   "slowest": 7403,
+   "chromeMb": 1306,
+   "chromeProcesses": 12,
+   "toolsMb": 235,
+   "tabs": 3
+  },
+  {
+   "minute": 10,
+   "proofs": 370,
+   "wrong": 0,
+   "slowest": 5142,
+   "chromeMb": 1322,
+   "chromeProcesses": 12,
+   "toolsMb": 235,
+   "tabs": 3
+  },
+  {
+   "minute": 11,
+   "proofs": 405,
+   "wrong": 0,
+   "slowest": 7470,
+   "chromeMb": 1289,
+   "chromeProcesses": 12,
+   "toolsMb": 235,
+   "tabs": 3
+  },
+  {
+   "minute": 12,
+   "proofs": 443,
+   "wrong": 0,
+   "slowest": 5199,
+   "chromeMb": 1311,
+   "chromeProcesses": 12,
+   "toolsMb": 235,
+   "tabs": 3
+  },
+  {
+   "minute": 13,
+   "proofs": 477,
+   "wrong": 0,
+   "slowest": 7372,
+   "chromeMb": 1314,
+   "chromeProcesses": 12,
+   "toolsMb": 235,
+   "tabs": 3
+  },
+  {
+   "minute": 14,
+   "proofs": 517,
+   "wrong": 0,
+   "slowest": 5294,
+   "chromeMb": 1325,
+   "chromeProcesses": 12,
+   "toolsMb": 235,
+   "tabs": 3
+  },
+  {
+   "minute": 15,
+   "proofs": 553,
+   "wrong": 0,
+   "slowest": 5308,
+   "chromeMb": 1310,
+   "chromeProcesses": 12,
+   "toolsMb": 236,
+   "tabs": 3
+  },
+  {
+   "minute": 16,
+   "proofs": 591,
+   "wrong": 0,
+   "slowest": 7525,
+   "chromeMb": 1126,
+   "chromeProcesses": 12,
+   "toolsMb": 236,
+   "tabs": 3
+  },
+  {
+   "minute": 17,
+   "proofs": 627,
+   "wrong": 0,
+   "slowest": 5386,
+   "chromeMb": 1414,
+   "chromeProcesses": 13,
+   "toolsMb": 236,
+   "tabs": 3
+  },
+  {
+   "minute": 18,
+   "proofs": 662,
+   "wrong": 0,
+   "slowest": 7460,
+   "chromeMb": 1315,
+   "chromeProcesses": 12,
+   "toolsMb": 236,
+   "tabs": 3
+  },
+  {
+   "minute": 19,
+   "proofs": 699,
+   "wrong": 0,
+   "slowest": 5332,
+   "chromeMb": 1300,
+   "chromeProcesses": 12,
+   "toolsMb": 236,
+   "tabs": 3
+  },
+  {
+   "minute": 20,
+   "proofs": 732,
+   "wrong": 0,
+   "slowest": 7726,
+   "chromeMb": 1313,
+   "chromeProcesses": 12,
+   "toolsMb": 236,
+   "tabs": 3
+  },
+  {
+   "minute": 21,
+   "proofs": 770,
+   "wrong": 0,
+   "slowest": 5515,
+   "chromeMb": 1321,
+   "chromeProcesses": 12,
+   "toolsMb": 236,
+   "tabs": 3
+  },
+  {
+   "minute": 22,
+   "proofs": 805,
+   "wrong": 0,
+   "slowest": 5346,
+   "chromeMb": 1314,
+   "chromeProcesses": 12,
+   "toolsMb": 236,
+   "tabs": 3
+  },
+  {
+   "minute": 23,
+   "proofs": 842,
+   "wrong": 0,
+   "slowest": 7602,
+   "chromeMb": 1313,
+   "chromeProcesses": 12,
+   "toolsMb": 236,
+   "tabs": 3
+  },
+  {
+   "minute": 24,
+   "proofs": 879,
+   "wrong": 0,
+   "slowest": 5239,
+   "chromeMb": 1421,
+   "chromeProcesses": 13,
+   "toolsMb": 237,
+   "tabs": 3
+  },
+  {
+   "minute": 25,
+   "proofs": 914,
+   "wrong": 0,
+   "slowest": 7553,
+   "chromeMb": 1316,
+   "chromeProcesses": 12,
+   "toolsMb": 237,
+   "tabs": 3
+  },
+  {
+   "minute": 26,
+   "proofs": 951,
+   "wrong": 0,
+   "slowest": 5279,
+   "chromeMb": 1345,
+   "chromeProcesses": 12,
+   "toolsMb": 237,
+   "tabs": 3
+  },
+  {
+   "minute": 27,
+   "proofs": 985,
+   "wrong": 0,
+   "slowest": 7458,
+   "chromeMb": 1327,
+   "chromeProcesses": 12,
+   "toolsMb": 237,
+   "tabs": 3
+  },
+  {
+   "minute": 28,
+   "proofs": 1024,
+   "wrong": 0,
+   "slowest": 5281,
+   "chromeMb": 1010,
+   "chromeProcesses": 9,
+   "toolsMb": 238,
+   "tabs": 3
+  },
+  {
+   "minute": 29,
+   "proofs": 1059,
+   "wrong": 0,
+   "slowest": 7515,
+   "chromeMb": 1213,
+   "chromeProcesses": 12,
+   "toolsMb": 237,
+   "tabs": 3
+  },
+  {
+   "minute": 30,
+   "proofs": 1095,
+   "wrong": 0,
+   "slowest": 6136,
+   "chromeMb": 1405,
+   "chromeProcesses": 13,
+   "toolsMb": 238,
+   "tabs": 3
+  },
+  {
+   "minute": 31,
+   "proofs": 1133,
+   "wrong": 0,
+   "slowest": 5520,
+   "chromeMb": 1318,
+   "chromeProcesses": 12,
+   "toolsMb": 237,
+   "tabs": 3
+  },
+  {
+   "minute": 32,
+   "proofs": 1169,
+   "wrong": 0,
+   "slowest": 7501,
+   "chromeMb": 1300,
+   "chromeProcesses": 12,
+   "toolsMb": 238,
+   "tabs": 3
+  },
+  {
+   "minute": 33,
+   "proofs": 1206,
+   "wrong": 0,
+   "slowest": 5235,
+   "chromeMb": 1329,
+   "chromeProcesses": 12,
+   "toolsMb": 238,
+   "tabs": 3
+  },
+  {
+   "minute": 34,
+   "proofs": 1240,
+   "wrong": 0,
+   "slowest": 7551,
+   "chromeMb": 1325,
+   "chromeProcesses": 12,
+   "toolsMb": 238,
+   "tabs": 3
+  },
+  {
+   "minute": 35,
+   "proofs": 1279,
+   "wrong": 0,
+   "slowest": 5197,
+   "chromeMb": 1409,
+   "chromeProcesses": 13,
+   "toolsMb": 238,
+   "tabs": 3
+  },
+  {
+   "minute": 36,
+   "proofs": 1313,
+   "wrong": 0,
+   "slowest": 7489,
+   "chromeMb": 1396,
+   "chromeProcesses": 13,
+   "toolsMb": 238,
+   "tabs": 3
+  },
+  {
+   "minute": 37,
+   "proofs": 1353,
+   "wrong": 0,
+   "slowest": 5325,
+   "chromeMb": 1309,
+   "chromeProcesses": 12,
+   "toolsMb": 238,
+   "tabs": 3
+  },
+  {
+   "minute": 38,
+   "proofs": 1391,
+   "wrong": 0,
+   "slowest": 5291,
+   "chromeMb": 1300,
+   "chromeProcesses": 12,
+   "toolsMb": 238,
+   "tabs": 3
+  },
+  {
+   "minute": 39,
+   "proofs": 1427,
+   "wrong": 0,
+   "slowest": 7380,
+   "chromeMb": 1293,
+   "chromeProcesses": 12,
+   "toolsMb": 238,
+   "tabs": 3
+  },
+  {
+   "minute": 40,
+   "proofs": 1465,
+   "wrong": 0,
+   "slowest": 5248,
+   "chromeMb": 1335,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 41,
+   "proofs": 1499,
+   "wrong": 0,
+   "slowest": 7428,
+   "chromeMb": 1324,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 42,
+   "proofs": 1538,
+   "wrong": 0,
+   "slowest": 5268,
+   "chromeMb": 1282,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 43,
+   "proofs": 1571,
+   "wrong": 0,
+   "slowest": 7613,
+   "chromeMb": 1334,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 44,
+   "proofs": 1610,
+   "wrong": 0,
+   "slowest": 5369,
+   "chromeMb": 1328,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 45,
+   "proofs": 1645,
+   "wrong": 0,
+   "slowest": 5372,
+   "chromeMb": 1400,
+   "chromeProcesses": 13,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 46,
+   "proofs": 1683,
+   "wrong": 0,
+   "slowest": 7488,
+   "chromeMb": 1410,
+   "chromeProcesses": 13,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 47,
+   "proofs": 1721,
+   "wrong": 0,
+   "slowest": 5199,
+   "chromeMb": 1316,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 48,
+   "proofs": 1757,
+   "wrong": 0,
+   "slowest": 7546,
+   "chromeMb": 1288,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 49,
+   "proofs": 1794,
+   "wrong": 0,
+   "slowest": 5239,
+   "chromeMb": 1338,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 50,
+   "proofs": 1828,
+   "wrong": 0,
+   "slowest": 7536,
+   "chromeMb": 1321,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 51,
+   "proofs": 1867,
+   "wrong": 0,
+   "slowest": 5253,
+   "chromeMb": 1292,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 52,
+   "proofs": 1901,
+   "wrong": 0,
+   "slowest": 7565,
+   "chromeMb": 1170,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 53,
+   "proofs": 1939,
+   "wrong": 0,
+   "slowest": 5433,
+   "chromeMb": 1322,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 54,
+   "proofs": 1977,
+   "wrong": 0,
+   "slowest": 4940,
+   "chromeMb": 1305,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 55,
+   "proofs": 2011,
+   "wrong": 0,
+   "slowest": 7504,
+   "chromeMb": 1330,
+   "chromeProcesses": 12,
+   "toolsMb": 240,
+   "tabs": 3
+  },
+  {
+   "minute": 56,
+   "proofs": 2050,
+   "wrong": 0,
+   "slowest": 5261,
+   "chromeMb": 1327,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 57,
+   "proofs": 2084,
+   "wrong": 0,
+   "slowest": 7519,
+   "chromeMb": 1306,
+   "chromeProcesses": 12,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 58,
+   "proofs": 2124,
+   "wrong": 0,
+   "slowest": 5161,
+   "chromeMb": 1079,
+   "chromeProcesses": 11,
+   "toolsMb": 239,
+   "tabs": 3
+  },
+  {
+   "minute": 59,
+   "proofs": 2157,
+   "wrong": 0,
+   "slowest": 7446,
+   "chromeMb": 1316,
+   "chromeProcesses": 12,
+   "toolsMb": 240,
+   "tabs": 3
+  },
+  {
+   "minute": 60,
+   "proofs": 2197,
+   "wrong": 0,
+   "slowest": 5150,
+   "chromeMb": 1325,
+   "chromeProcesses": 12,
+   "toolsMb": 240,
+   "tabs": 3
+  },
+  {
+   "minute": 60,
+   "proofs": 2199,
+   "wrong": 0,
+   "slowest": 4438,
+   "chromeMb": 771,
+   "chromeProcesses": 9,
+   "toolsMb": 240,
+   "tabs": 1
+  }
+ ]
+}

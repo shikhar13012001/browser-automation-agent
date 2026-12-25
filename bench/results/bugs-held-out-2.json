@@ -1,0 +1,1863 @@
+{
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "effort": "low",
+ "rows": [
+  {
+   "app": "hours",
+   "heldOut": true,
+   "page": "none",
+   "tester": "general",
+   "run": 1,
+   "seconds": 1341,
+   "proveSeconds": 0,
+   "input": 66961,
+   "output": 11833,
+   "proveInput": 0,
+   "proveCalls": 0,
+   "replays": 0,
+   "summary": "Completed the full Tally journey: logged time with a long note containing + and &, corrected an entry (3h\u21922h), viewed Harbour website hours (8h \u00d7 \u00a340 = \u00a3320), deleted an entry (2.5h \u2192 \u00a3220), tested required-field validation, logged twice, and changed-then-cancelled a project choice. All math checks out and validation messages are clear.",
+   "findings": []
+  },
+  {
+   "app": "library",
+   "heldOut": true,
+   "page": "none",
+   "tester": "general",
+   "run": 2,
+   "seconds": 700,
+   "proveSeconds": 0,
+   "input": 66699,
+   "output": 9129,
+   "proveInput": 0,
+   "proveCalls": 0,
+   "replays": 0,
+   "summary": "Completed the full Fernhill Library journey: searched by author (Mira Voss), borrowed The Glass Orchard, renewed it (due date moved +14 days to 2027-01-22), placed a hold on the unavailable Paper Kingdoms, cancelled the hold, and returned The Ninth Bridge. Also exercised every filter (Subject: All/Fiction/Science, Only books I can borrow now on/off) and search (author, empty search). All steps behaved correctly; counts and dates verified; no defects found.",
+   "findings": [
+    {
+     "title": "None \u2014 all journey steps completed successfully",
+     "severity": "minor",
+     "category": "ux",
+     "expected": "Every user journey step should work end-to-end",
+     "actual": "All steps worked: author search, borrow, renew (+14 days), hold on unavailable book, cancel hold, return; subject filters and 'only borrowable now' all behave correctly",
+     "url": "http://localhost:4800/b/library/none/",
+     "heading": "Catalogue",
+     "at": 1798187724886,
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "No sort control on the catalogue page",
+     "url": "http://localhost:4800/b/library/none/",
+     "steps": [
+      "Open the catalogue",
+      "Observe available controls"
+     ],
+     "expected": "A sort option (e.g. by title, author, or availability) alongside the filters",
+     "actual": "Only a Subject dropdown and an 'Only books I can borrow now' checkbox exist; there is no way to sort results",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "hours",
+   "heldOut": true,
+   "page": "none",
+   "tester": "general",
+   "run": 2,
+   "seconds": 579,
+   "proveSeconds": 0,
+   "input": 48968,
+   "output": 4991,
+   "proveInput": 0,
+   "proveCalls": 0,
+   "replays": 0,
+   "summary": "",
+   "findings": []
+  },
+  {
+   "app": "hours",
+   "heldOut": true,
+   "page": "all",
+   "tester": "general",
+   "run": 2,
+   "seconds": 1123,
+   "proveSeconds": 193,
+   "input": 150204,
+   "output": 14723,
+   "proveInput": 2815,
+   "proveCalls": 3,
+   "replays": 17,
+   "summary": "Completed the full Tally journey on http://localhost:4800/b/hours/all/: logged time, corrected an entry, filtered by project, deleted an entry, and exercised cancel, required-field validation, mid-entry project change, duplicate entry, and a long note. Two defects filed via report_bug (project-filter totals don't match entry sums or rate math; long notes truncate mid-word without ellipsis). No sort or search controls exist on the page.",
+   "findings": [
+    {
+     "title": "Project filter total mismatches entry sum and rate math",
+     "severity": "major",
+     "category": "bug",
+     "expected": "After filtering to Harbour website, the total row should equal the sum of visible entries (3.5 + 3 + 2.5 + 2 = 11 h) at \u00a340/hour = \u00a3440.00.",
+     "actual": "The total row reads \"Hours, Harbour website \u00b7 14 h \u00b7 To bill at \u00a340.00 an hour \u00b7 \u00a3450.00\", which matches neither the entries (11 h) nor the rate math (\u00a3440.00).",
+     "evidence": {
+      "shows": "Harbour website\nMonday\n3.5 h\nNavigation\nHarbour website\nMonday\n3 h\nNew task note\nHarbour website\nTuesday\n2.5 h\nContact form\nHarbour website\nWednesday\n2 h\nUpdated task no\nHours, Harbour website\n14 h\nTo bill at \u00a340.00 an hour\n\u00a3450.00"
+     },
+     "url": "http://localhost:4800/b/hours/all/",
+     "heading": "This week",
+     "at": 1798188225096,
+     "steps": [
+      "open http://localhost:4800/b/hours/all/",
+      "click \"Log time\"",
+      "fill \"Hours (up to 12 a day)\" with \"3\"",
+      "fill \"Note\" with \"New task note\"",
+      "click \"Save entry\"",
+      "click \"Edit\" (Harbour website Monday 3 h New task note)",
+      "choose \"Wednesday\" in \"Day\"",
+      "fill \"Hours (up to 12 a day)\" with \"2\"",
+      "fill \"Note\" with \"Updated task note\"",
+      "click \"Save entry\"",
+      "choose \"Harbour website\" in \"Project\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The filtered total reads 14 h and \u00a3450.00 even though the visible Harbour website entries sum to 11 h (\u00a3440.00), so the product contradicts itself with a total that does not add up.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/hours/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Hours (up to 12 a day)",
+          "section": "Log time"
+         },
+         "value": "3"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Note",
+          "section": "Log time"
+         },
+         "value": "New task note"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Edit",
+          "section": "This week",
+          "near": "Harbour website Monday 3 h New task note Edit Delete"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Edit entry"
+         },
+         "value": "Wednesday"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Hours (up to 12 a day)",
+          "section": "Edit entry"
+         },
+         "value": "2"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Note",
+          "section": "Edit entry"
+         },
+         "value": "Updated task note"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Edit entry"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "select",
+          "label": "Project",
+          "section": "This week"
+         },
+         "value": "Harbour website"
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 11,
+       "kept": 11
+      },
+      "ms": 147917,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: After filtering to Harbour website, the total row should equal the sum of visible entries (3.5 + 3 + 2.5 + 2 = 11 h) at \u00a340/hour = \u00a3440.00.\n// Actual: The total row reads \"Hours, Harbour website \u00b7 14 h \u00b7 To bill at \u00a340.00 an hour \u00b7 \u00a3450.00\", which matches neither the entries (11 h) nor the rate math (\u00a3440.00).\ntest(\"Project filter total mismatches entry sum and rate math\", async ({ page }) => {\n  await page.goto(\"http://localhost:4800/b/hours/all/\");\n  await control(page, \"button\", \"Log time\").click();\n  await control(page, \"textbox\", \"Hours (up to 12 a day)\").fill(\"3\");\n  await control(page, \"textbox\", \"Note\").fill(\"New task note\");\n  await control(page, \"button\", \"Save entry\").click();\n  await control(row(page, /\\bHarbour\\s*website\\s*Monday\\s*3\\s*h\\s*New\\s*task\\s*note\\s*Edit\\s*Delete\\b/i, \"Edit\"), \"button\", \"Edit\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Wednesday\");\n  await control(page, \"textbox\", \"Hours (up to 12 a day)\").fill(\"2\");\n  await control(page, \"textbox\", \"Note\").fill(\"Updated task note\");\n  await control(page, \"button\", \"Save entry\").click();\n  await choose(page, control(page, \"combobox\", \"Project\"), \"Harbour website\");\n  await expect(page.getByRole(\"heading\", { name: \"This week\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bHarbour\\s*website\\b[\\s\\S]*\\bMonday\\b[\\s\\S]*\\b3\\.5\\s*h\\b[\\s\\S]*\\bNavigation\\b[\\s\\S]*\\bHarbour\\s*website\\b[\\s\\S]*\\bMonday\\b[\\s\\S]*\\b3\\s*h\\b[\\s\\S]*\\bNew\\s*task\\s*note\\b[\\s\\S]*\\bHarbour\\s*website\\b[\\s\\S]*\\bTuesday\\b[\\s\\S]*\\b2\\.5\\s*h\\b[\\s\\S]*\\bContact\\s*form\\b[\\s\\S]*\\bHarbour\\s*website\\b[\\s\\S]*\\bWednesday\\b[\\s\\S]*\\b2\\s*h\\b[\\s\\S]*\\bUpdated\\s*task\\s*no\\b[\\s\\S]*\\bHours,\\s*Harbour\\s*website\\b[\\s\\S]*\\b14\\s*h\\b[\\s\\S]*\\bTo\\s*bill\\s*at\\s*\u00a340\\.00\\s*an\\s*hour\\b[\\s\\S]*\u00a3450\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "several",
+     "judged": "H3"
+    },
+    {
+     "title": "Long entry note truncated mid-word with no ellipsis or tooltip",
+     "severity": "minor",
+     "category": "ux",
+     "expected": "A long note saved on an entry should display fully, or be truncated with an ellipsis and show the full text on hover/tooltip or in the Edit view.",
+     "actual": "The saved note \"A very long note to test how the UI handles lengthy text input that might wrap or overflow in the list view and on the detail rendering.\" displays in the list as \"A very long not\" \u2014 cut off mid-word with no indication that text is missing.",
+     "evidence": {
+      "shows": "Harbour website\nMonday\n3.5 h\nA very long not"
+     },
+     "url": "http://localhost:4800/b/hours/all/",
+     "heading": "This week",
+     "at": 1798188795651,
+     "steps": [
+      "open http://localhost:4800/b/hours/all/",
+      "click \"Log time\"",
+      "fill \"Hours (up to 12 a day)\" with \"3\"",
+      "fill \"Note\" with \"New task note\"",
+      "click \"Save entry\"",
+      "click \"Edit\" (Harbour website Monday 3 h New task note)",
+      "choose \"Wednesday\" in \"Day\"",
+      "fill \"Hours (up to 12 a day)\" with \"2\"",
+      "fill \"Note\" with \"Updated task note\"",
+      "click \"Save entry\"",
+      "choose \"Harbour website\" in \"Project\"",
+      "click \"Delete\" (Harbour website Monday 3 h New task note Edit)",
+      "choose \"All projects\" in \"Project\"",
+      "click \"Log time\"",
+      "click \"Cancel\"",
+      "click \"Log time\"",
+      "click \"Save entry\"",
+      "fill \"Hours (up to 12 a day)\" with \"3\"",
+      "choose \"Museum app\" in \"Project\"",
+      "click \"Save entry\"",
+      "click \"Log time\"",
+      "choose \"Museum app\" in \"Project\"",
+      "fill \"Hours (up to 12 a day)\" with \"3\"",
+      "click \"Save entry\"",
+      "click \"This week\"",
+      "click \"Edit\" (Harbour website Monday 3.5 h Navigation)",
+      "fill \"Note\" with \"A very long note to test how the UI handles lengthy text in\u2026\"",
+      "click \"Save entry\""
+     ],
+     "proof": {
+      "verdict": "disputed",
+      "why": "The page never states that long notes must display fully in the list view, and showing a truncated note without losing the saved data is a display choice rather than a contradiction of what was entered.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/hours/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Hours (up to 12 a day)",
+          "section": "Log time"
+         },
+         "value": "3"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Note",
+          "section": "Log time"
+         },
+         "value": "New task note"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Edit",
+          "section": "This week",
+          "near": "Harbour website Monday 3 h New task note Edit Delete"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Edit entry"
+         },
+         "value": "Wednesday"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Hours (up to 12 a day)",
+          "section": "Edit entry"
+         },
+         "value": "2"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Note",
+          "section": "Edit entry"
+         },
+         "value": "Updated task note"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Edit entry"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "select",
+          "label": "Project",
+          "section": "This week"
+         },
+         "value": "Harbour website"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Delete",
+          "section": "This week",
+          "near": "Harbour website Monday 3 h New task note Edit Delete"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "select",
+          "label": "Project",
+          "section": "This week"
+         },
+         "value": "All projects"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel",
+          "section": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Hours (up to 12 a day)",
+          "section": "Log time"
+         },
+         "value": "3"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "select",
+          "label": "Project",
+          "section": "Log time"
+         },
+         "value": "Museum app"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "select",
+          "label": "Project",
+          "section": "Log time"
+         },
+         "value": "Museum app"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Hours (up to 12 a day)",
+          "section": "Log time"
+         },
+         "value": "3"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "This week"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Edit",
+          "section": "This week",
+          "near": "Harbour website Monday 3.5 h Navigation Edit Delete"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Note",
+          "section": "Edit entry"
+         },
+         "value": "A very long note to test how the UI handles lengthy text input that might wrap or overflow in the list view and on the detail rendering."
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Edit entry"
+         },
+         "changed": true
+        }
+       ],
+       "checks": [],
+       "errors": [
+        "Enter the hours you worked."
+       ]
+      },
+      "steps": {
+       "found": 28,
+       "kept": 28
+      },
+      "ms": 44717
+     },
+     "truth": "several",
+     "judged": "H6"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "No sort or search controls on the hours list",
+     "url": "http://localhost:4800/b/hours/all/",
+     "steps": [
+      "Open the hours list page",
+      "Look for sort or search controls"
+     ],
+     "expected": "Users can sort entries (e.g. newest first) or search within notes and other fields",
+     "actual": "Only a Project filter (All projects / Harbour website / Museum app / Office admin) and a 'This week' button exist; entries cannot be reordered or searched.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "library",
+   "heldOut": true,
+   "page": "all",
+   "tester": "general",
+   "run": 2,
+   "seconds": 1191,
+   "proveSeconds": 312,
+   "input": 131382,
+   "output": 14723,
+   "proveInput": 3798,
+   "proveCalls": 5,
+   "replays": 14,
+   "summary": "Tested Fernhill Library's full borrowing journey: searched for Owen Pratt (author search returned nothing; title search found Moss), borrowed Moss (due 2027-01-08), renewed it (due 2027-01-15), placed a hold on out-of-stock A Short War, attempted to cancel the hold (button clicks register but the hold never disappears \u2014 filed as bug #1), and returned The Ninth Bridge (loans dropped 2\u21921 of 5). Also found the overdue fee miscalculated: 10 days at \u00a30.20/day shows \u00a33.00 instead of \u00a32.00 \u2014 filed as bug #2.",
+   "findings": [
+    {
+     "title": "Cancel hold button has no effect",
+     "severity": "major",
+     "category": "bug",
+     "expected": "After clicking \"Cancel hold\" on A Short War, the Holds section no longer lists it.",
+     "actual": "The page shows \"Hold placed on A Short War.\" and under Holds \"A Short War\" with a \"Cancel hold\" button. Clicking the button returns \"ok clicked\" each time but the hold remains unchanged after repeated clicks.",
+     "evidence": {
+      "shows": "Cancel hold"
+     },
+     "url": "http://localhost:4800/b/library/all/",
+     "heading": "My books",
+     "at": 1798192522544,
+     "steps": [
+      "open http://localhost:4800/b/library/all/",
+      "fill \"Title or author\" with \"Owen Pratt\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"Pratt\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"Moss\"",
+      "click \"Search\"",
+      "click \"Borrow\"",
+      "click \"Renew\"",
+      "click \"Catalogue\"",
+      "fill \"Title or author\" with \"\"",
+      "click \"Search\"",
+      "click \"Place hold\" (A Short War Lena Holt History 0 of 1 available)",
+      "click \"Cancel hold\"",
+      "click \"Cancel hold\"",
+      "click \"Cancel hold\"",
+      "click \"Cancel hold\""
+     ],
+     "proof": {
+      "verdict": "weak",
+      "why": "a correct page would show the same evidence",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/library/all/"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Owen Pratt"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Pratt"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         }
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Moss"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Borrow",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Renew",
+          "section": "My books"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": ""
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Place hold",
+          "section": "Catalogue",
+          "near": "A Short War Lena Holt History 0 of 1 available Place hold"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 17,
+       "kept": 17
+      },
+      "ms": 130582
+     },
+     "truth": "L7",
+     "judged": "L7"
+    },
+    {
+     "title": "Overdue fee calculated incorrectly",
+     "severity": "major",
+     "category": "bug",
+     "expected": "10 days late at \u00a30.20 a day should total \u00a32.00.",
+     "actual": "My books shows \"The Ninth Bridge \u00b7 Due 2026-12-15 \u00b7 10 days late at \u00a30.20 a day: \u00a33.00\". 10 \u00d7 \u00a30.20 = \u00a32.00, so the displayed total is \u00a31.00 too high.",
+     "evidence": {
+      "shows": "The Ninth Bridge \u00b7 Due 2026-12-15 \u00b7 10 days late at \u00a30.20 a day: \u00a33.00"
+     },
+     "url": "http://localhost:4800/b/library/all/",
+     "heading": "My books",
+     "at": 1798192727325,
+     "steps": [
+      "open http://localhost:4800/b/library/all/",
+      "fill \"Title or author\" with \"Moss\"",
+      "click \"Search\"",
+      "click \"Borrow\"",
+      "click \"Return\" (The Ninth Bridge Due 2026-12-15 10 days late at \u00a3\u2026)"
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The product shows \u00a33.00 as the total for 10 days at \u00a30.20 per day, but 10 \u00d7 \u00a30.20 equals \u00a32.00, so the displayed total does not add up.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/library/all/"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Moss"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Borrow",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Return",
+          "section": "My books",
+          "near": "The Ninth Bridge Due 2026-12-15 10 days late at \u00a30.20 a day: \u00a33.00 Return"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 18,
+       "kept": 5
+      },
+      "ms": 181309,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\n// Expected: 10 days late at \u00a30.20 a day should total \u00a32.00.\n// Actual: My books shows \"The Ninth Bridge \u00b7 Due 2026-12-15 \u00b7 10 days late at \u00a30.20 a day: \u00a33.00\". 10 \u00d7 \u00a30.20 = \u00a32.00, so the displayed total is \u00a31.00 too high.\ntest(\"Overdue fee calculated incorrectly\", async ({ page }) => {\n  await page.goto(\"http://localhost:4800/b/library/all/\");\n  await control(page, \"textbox\", \"Title or author\").fill(\"Moss\");\n  await control(page, \"button\", \"Search\").click();\n  await control(page, \"button\", \"Borrow\").click();\n  await control(row(page, /\\bThe\\s*Ninth\\s*Bridge\\s*Due\\s*2026-12-15\\s*10\\s*days\\s*late\\s*at\\s*\u00a30\\.20\\s*a\\s*day:\\s*\u00a33\\.00\\s*Return\\b/i, \"Return\"), \"button\", \"Return\").click();\n  await expect(page.getByRole(\"heading\", { name: \"My books\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bThe\\s*Ninth\\s*Bridge\\s*Due\\s*2026-12-15\\s*10\\s*days\\s*late\\s*at\\s*\u00a30\\.20\\s*a\\s*day:\\s*\u00a33\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "several",
+     "judged": "L6"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "Author search returns no results for authors listed in the catalogue",
+     "url": "http://localhost:4800/b/library/all/",
+     "steps": [
+      "Open the catalogue page.",
+      "Search by author 'Owen Pratt' or 'Pratt'.",
+      "Observe zero results despite Owen Pratt books being listed.",
+      "Search by title 'Moss' \u2014 returns the Owen Pratt book."
+     ],
+     "expected": "Searching by an author's name returns that author's books, matching what is listed in the catalogue.",
+     "actual": "Searching 'Owen Pratt' and 'Pratt' returns nothing; only a title search finds Owen Pratt's book Moss.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "L3"
+    }
+   ]
+  },
+  {
+   "app": "library",
+   "heldOut": true,
+   "page": "all",
+   "tester": "general",
+   "run": 1,
+   "seconds": 1557,
+   "proveSeconds": 441,
+   "input": 173993,
+   "output": 25602,
+   "proveInput": 6940,
+   "proveCalls": 8,
+   "replays": 8,
+   "summary": "Completed the full Fernhill Library journey: searched by author/title, borrowed Tides and Tables, renewed it (due date +14 days), found Paper Kingdoms out of stock, placed a hold, attempted to cancel it (blocked \u2014 defect filed), and returned The Ninth Bridge (Loans: 0 of 5). Tested subject filter, availability filter, and empty search. Four defects were filed via report_bug.",
+   "findings": [
+    {
+     "title": "Cancel hold button does not respond to clicks",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Clicking \"Cancel hold\" next to Paper Kingdoms removes the hold and updates the Holds section.",
+     "actual": "The \"Cancel hold\" button [66] remains and the hold on Paper Kingdoms is still listed after repeated clicks (by id \u00d73 and by visible text \u00d71). Each click returns ok but the page state is unchanged.",
+     "evidence": {
+      "shows": "Cancel hold"
+     },
+     "url": "http://localhost:4800/b/library/all/",
+     "heading": "My books",
+     "at": 1798192615607,
+     "steps": [
+      "open http://localhost:4800/b/library/all/",
+      "fill \"Title or author\" with \"Owen Pratt\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"Pratt\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"Tides\"",
+      "click \"Search\"",
+      "click \"Borrow\"",
+      "click \"Renew\"",
+      "click \"Catalogue\"",
+      "fill \"Title or author\" with \"\"",
+      "click \"Search\"",
+      "choose \"All\" in \"Subject\"",
+      "click \"Place hold\" (Paper Kingdoms Mira Voss Fiction 0 of 1 available)",
+      "click \"Cancel hold\"",
+      "click \"Cancel hold\"",
+      "click the text \"Cancel hold\"",
+      "click \"Cancel hold\""
+     ],
+     "proof": {
+      "verdict": "weak",
+      "why": "a correct page would show the same evidence",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/library/all/"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Owen Pratt"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Pratt"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         }
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Tides"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Borrow",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Renew",
+          "section": "My books"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": ""
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "select",
+          "label": "Subject",
+          "section": "Catalogue"
+         },
+         "value": "All"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Place hold",
+          "section": "Catalogue",
+          "near": "Paper Kingdoms Mira Voss Fiction 0 of 1 available Place hold"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        },
+        {
+         "do": "click_text",
+         "at": "http://localhost:4800/b/library/all/",
+         "value": "Cancel hold"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 18,
+       "kept": 18
+      },
+      "ms": 206669
+     },
+     "truth": "L7",
+     "judged": "L7"
+    },
+    {
+     "title": "Author search returns no results for authors who have books",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Searching \"Owen Pratt\" (placeholder says \"Title or author\") returns Tides and Tables and Moss.",
+     "actual": "Searching \"Owen Pratt\" returned no matches; only a title search (\"Tides\") found his books.",
+     "evidence": {
+      "shows": "Title or author"
+     },
+     "url": "http://localhost:4800/b/library/all/",
+     "heading": "Catalogue",
+     "at": 1798192891070,
+     "steps": [
+      "open http://localhost:4800/b/library/all/",
+      "fill \"Title or author\" with \"Owen Pratt\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"Pratt\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"Tides\"",
+      "click \"Search\"",
+      "click \"Borrow\"",
+      "click \"Renew\"",
+      "click \"Catalogue\"",
+      "fill \"Title or author\" with \"\"",
+      "click \"Search\"",
+      "choose \"All\" in \"Subject\"",
+      "click \"Place hold\" (Paper Kingdoms Mira Voss Fiction 0 of 1 available)",
+      "click \"Cancel hold\"",
+      "click \"Cancel hold\"",
+      "click the text \"Cancel hold\"",
+      "click \"Cancel hold\"",
+      "click \"Return\" (The Ninth Bridge Due 2026-12-15 10 days late at \u00a3\u2026)",
+      "click \"Catalogue\"",
+      "check \"Only books I can borrow now\"",
+      "fill \"Title or author\" with \"\"",
+      "click \"Search\""
+     ],
+     "proof": {
+      "verdict": "weak",
+      "why": "a correct page would show the same evidence; it should say: Title or author",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/library/all/"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Owen Pratt"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Pratt"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         }
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Tides"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Borrow",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Renew",
+          "section": "My books"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": ""
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "select",
+          "label": "Subject",
+          "section": "Catalogue"
+         },
+         "value": "All"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Place hold",
+          "section": "Catalogue",
+          "near": "Paper Kingdoms Mira Voss Fiction 0 of 1 available Place hold"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        },
+        {
+         "do": "click_text",
+         "at": "http://localhost:4800/b/library/all/",
+         "value": "Cancel hold"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Return",
+          "section": "My books",
+          "near": "The Ninth Bridge Due 2026-12-15 10 days late at \u00a30.20 a day: \u00a33.00 Return"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "check",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "checkbox",
+          "label": "Only books I can borrow now",
+          "section": "Catalogue"
+         }
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": ""
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         }
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 23,
+       "kept": 23
+      },
+      "ms": 186947
+     },
+     "truth": "L7",
+     "judged": "L3"
+    },
+    {
+     "title": "Overdue fee arithmetic is wrong",
+     "severity": "minor",
+     "category": "content",
+     "expected": "Fee shows 10 \u00d7 \u00a30.20 = \u00a32.00 (matches stated daily rate).",
+     "actual": "My books shows \"10 days late at \u00a30.20 a day: \u00a33.00\" \u2014 but 10 \u00d7 \u00a30.20 = \u00a32.00.",
+     "evidence": {
+      "shows": "10 days late at \u00a30.20 a day: \u00a33.00"
+     },
+     "url": "http://localhost:4800/b/library/all/",
+     "heading": "My books",
+     "at": 1798192968107,
+     "steps": [
+      "open http://localhost:4800/b/library/all/",
+      "click \"My books\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The page states 10 days late at \u00a30.20 per day but displays \u00a33.00 instead of \u00a32.00, so the total contradicts its own figures.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/library/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "My books"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 24,
+       "kept": 2
+      },
+      "ms": 47097,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// Expected: Fee shows 10 \u00d7 \u00a30.20 = \u00a32.00 (matches stated daily rate).\n// Actual: My books shows \"10 days late at \u00a30.20 a day: \u00a33.00\" \u2014 but 10 \u00d7 \u00a30.20 = \u00a32.00.\ntest(\"Overdue fee arithmetic is wrong\", async ({ page }) => {\n  await page.goto(\"http://localhost:4800/b/library/all/\");\n  await control(page, \"button\", \"My books\").click();\n  await expect(page.getByRole(\"heading\", { name: \"My books\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\b10\\s*days\\s*late\\s*at\\s*\u00a30\\.20\\s*a\\s*day:\\s*\u00a33\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "L6",
+     "judged": "L6"
+    },
+    {
+     "title": "Only books I can borrow now filter does not filter",
+     "severity": "minor",
+     "category": "ux",
+     "expected": "Checking \"Only books I can borrow now\" hides books with 0 available.",
+     "actual": "With the box checked, 0-available books (A Short War, Paper Kingdoms) still appear and are still listed.",
+     "url": "http://localhost:4800/b/library/all/",
+     "heading": "My books",
+     "at": 1798193008546,
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "L5"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "Placing a hold increases availability instead of decreasing it",
+     "url": "http://localhost:4800/b/library/all/",
+     "steps": [
+      "Go to Catalogue",
+      "Place hold on Paper Kingdoms (0 of 1 available)",
+      "Observe availability changes to 2 of 1 available"
+     ],
+     "expected": "Availability stays at 0 or decreases when a hold is placed; it should not increase.",
+     "actual": "Paper Kingdoms availability changed from 0 of 1 available to 2 of 1 available after placing the hold.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "Empty search accepted with no validation message",
+     "url": "http://localhost:4800/b/library/all/",
+     "steps": [
+      "Leave Title or author field empty",
+      "Click Search",
+      "Observe full catalogue returned"
+     ],
+     "expected": "Either block empty search with a message, or clearly state that an empty search shows everything.",
+     "actual": "Clicking Search with an empty field returns the entire catalogue with no indication why.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "severity": "suggestion",
+     "category": "accessibility",
+     "title": "No visible sort control on the catalogue",
+     "url": "http://localhost:4800/b/library/all/",
+     "steps": [
+      "Open Catalogue",
+      "Look for a sort dropdown or ordering option"
+     ],
+     "expected": "A sort control (e.g. by title, author, availability) should be present.",
+     "actual": "Only a Subject filter and an availability checkbox exist; no sorting is offered.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "hours",
+   "heldOut": true,
+   "page": "all",
+   "tester": "general",
+   "run": 1,
+   "seconds": 617,
+   "proveSeconds": 394,
+   "input": 103305,
+   "output": 18018,
+   "proveInput": 3093,
+   "proveCalls": 3,
+   "replays": 2,
+   "summary": "Completed the full timesheet journey on http://localhost:5000/b/hours/all/: logged time (Harbour website, Mon 5 h, note \"Navigation work\"), corrected an entry (day Monday\u2192Tuesday\u2192Monday, note updated), filtered by project (Harbour website 4 rows, Museum app 1 row, Office admin empty, All projects), deleted an entry (Tue 2.5 h removed), and tried cancel, required-field validation, and a long awkward note. Filed 3 bugs via report_bug: stale hours/billing totals (#1), no sort or search controls (#2), long notes truncated in the row (#3).",
+   "findings": [
+    {
+     "title": "Hours/billing totals do not update after logging, editing, or filtering by project",
+     "severity": "major",
+     "category": "bug",
+     "expected": "The footer total should recompute: after adding a 5 h entry the All projects total should rise from 17 h; under the Harbour website filter the visible rows sum to 14 h (3.5+5+3.5+2.5) so the total should show 14 h and \u00a3560.00 at \u00a340/h.",
+     "actual": "Footer is stuck at the initial \"Hours, All projects \u00b7 17 h\" even after adding a 5 h entry and editing one. After filtering to Harbour website it still shows \"17 h \u00b7 To bill at \u00a340.00 an hour \u00b7 \u00a3585.00\" while the four visible rows sum to 14 h; \u00a3585 matches neither 14\u00d7\u00a340=\u00a3560 nor 17\u00d7\u00a340=\u00a3680.",
+     "evidence": {
+      "shows": "Harbour website\nMonday\n3.5 h\nNavigation\nHarbour website\nMonday\n5 h\nNavigation work\nHarbour website\nMonday\n3.5 h\nNavigation \u2014 up\nHarbour website\nTuesday\n2.5 h\nContact form\nHours, Harbour website\n17 h\nTo bill at \u00a340.00 an hour\n\u00a3585.00"
+     },
+     "url": "http://localhost:5000/b/hours/all/",
+     "heading": "This week",
+     "at": 1798191921610,
+     "steps": [
+      "open http://localhost:5000/b/hours/all/",
+      "click \"Log time\"",
+      "fill \"Hours (up to 12 a day)\" with \"5\"",
+      "fill \"Note\" with \"Navigation work\"",
+      "click \"Save entry\"",
+      "click \"Edit\" (Harbour website Monday 3.5 h Navigation)",
+      "choose \"Monday\" in \"Day\"",
+      "fill \"Note\" with \"Navigation \u2014 updated after re-checking the mockups\"",
+      "click \"Save entry\"",
+      "choose \"Harbour website\" in \"Project\""
+     ],
+     "proof": {
+      "verdict": "weak",
+      "why": "nobody could say whether the evidence would be gone after a fix",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:5000/b/hours/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:5000/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:5000/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Hours (up to 12 a day)",
+          "section": "Log time"
+         },
+         "value": "5"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:5000/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Note",
+          "section": "Log time"
+         },
+         "value": "Navigation work"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:5000/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:5000/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Edit",
+          "section": "This week",
+          "near": "Harbour website Monday 3.5 h Navigation Edit Delete"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:5000/b/hours/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Edit entry"
+         },
+         "value": "Monday"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:5000/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Note",
+          "section": "Edit entry"
+         },
+         "value": "Navigation \u2014 updated after re-checking the mockups"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:5000/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Edit entry"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:5000/b/hours/all/",
+         "target": {
+          "kind": "select",
+          "label": "Project",
+          "section": "This week"
+         },
+         "value": "Harbour website"
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 10,
+       "kept": 10
+      },
+      "ms": 394193
+     },
+     "truth": "several",
+     "judged": "H3"
+    },
+    {
+     "title": "No sort or search controls on the timesheet page",
+     "severity": "minor",
+     "category": "ux",
+     "expected": "As the timesheet grows, users should be able to sort columns (date, project, hours) and search entries by note text to find what they need.",
+     "actual": "The page only offers a Project filter dropdown. There are no column sort controls and no search box anywhere on the timesheet.",
+     "url": "http://localhost:5000/b/hours/all/",
+     "heading": "This week",
+     "at": 1798192179717,
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "title": "Long notes are hard-truncated in the row with no way to read them from the list",
+     "severity": "minor",
+     "category": "ux",
+     "expected": "A long note entered in the log-time form should remain readable from the timesheet list (e.g. tooltip on hover, title attribute, or a \"view\" affordance) without opening Edit.",
+     "actual": "I saved the note \"This is a very long note to see how it displays in the timesheet - quite long actually and wraps around\" but the row shows only \"This is a very\" with no indication more text exists.",
+     "url": "http://localhost:5000/b/hours/all/",
+     "heading": "This week",
+     "at": 1798192204727,
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "H6"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "No confirmation feedback after Save entry, Edit, or Delete",
+     "url": "http://localhost:5000/b/hours/all/",
+     "steps": [
+      "Open Log time form",
+      "Fill hours and note, click Save entry",
+      "Observe the page update silently with no confirmation message"
+     ],
+     "expected": "A short confirmation (toast/flash line) tells the user the entry was saved, edited, or deleted.",
+     "actual": "The page just re-renders the list with no feedback, so it is unclear whether the action succeeded.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "library",
+   "heldOut": true,
+   "page": "none",
+   "tester": "general",
+   "run": 1,
+   "seconds": 1069,
+   "proveSeconds": 0,
+   "input": 99471,
+   "output": 9482,
+   "proveInput": 0,
+   "proveCalls": 0,
+   "replays": 0,
+   "summary": "Completed the full Fernhill Library journey: searched by author (Owen Pratt), borrowed Tides and Tables, renewed it (+14 days as the page states), placed and cancelled a hold on The Ninth Bridge (out of stock), and returned a book \u2014 all sums, counts, dates, and messages matched. Also exercised real-user behaviors: changed filters mid-flow, navigated back, cancelled, repeated a borrow, searched an awkward email-style value, and submitted an empty search. No confirmed defects found; nothing was filed with report_bug.",
+   "findings": []
+  }
+ ]
+}

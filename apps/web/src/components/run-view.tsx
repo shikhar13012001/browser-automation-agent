@@ -72,6 +72,7 @@ function formatUsage(task: StoredTask): string | undefined {
 const VERDICT_LABEL: Record<string, string> = {
   proven: "proven: happened again on a fresh page",
   disputed: "happens, but may be intended",
+  weak: "happens, but the evidence doesn't show it is wrong",
   unproven: "did not happen again",
   opinion: "remark",
 };
@@ -240,9 +241,11 @@ export function RunView({
         {task.attachments && task.attachments.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {task.attachments.map((url) => (
-              <Badge key={url} variant="outline" className="text-xs">
-                {url.split("/").pop()}
-              </Badge>
+              <a key={url} href={url} target="_blank" rel="noreferrer">
+                <Badge variant="outline" className="text-xs">
+                  {url.split("/").pop()!.replace(/^[0-9a-f-]{36}-/, "")}
+                </Badge>
+              </a>
             ))}
           </div>
         )}

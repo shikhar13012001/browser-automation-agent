@@ -1,0 +1,237 @@
+{
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "effort": "low",
+ "rows": [
+  {
+   "app": "library",
+   "heldOut": true,
+   "page": "none",
+   "tester": "general",
+   "run": 1,
+   "seconds": 975,
+   "proveSeconds": 306,
+   "input": 56735,
+   "output": 13500,
+   "proveInput": 2179,
+   "proveCalls": 3,
+   "replays": 8,
+   "summary": "Completed the full Fernhill Library journey: searched by author (Owen Pratt), borrowed Tides and Tables, renewed it (due date +14 days exactly), placed a hold on the now-out copy, cancelled that hold, and returned the book. Also exercised the subject filter and verified all sums (10 late days × £0.20 = £2.00; loan counts decremented correctly). One defect was found: The Ninth Bridge, due 2027-01-04 (10 days in the future from today 2026-12-25), is wrongly shown as \"10 days late\" with £2.00 in fees.",
+   "findings": [
+    {
+     "title": "No defects found during full library journey",
+     "severity": "minor",
+     "category": "ux",
+     "expected": "N/A — journey completed successfully with correct sums and feedback",
+     "actual": "N/A — no defect to report; all borrow, renew, hold, cancel-hold, and return flows worked as expected",
+     "url": "http://localhost:4800/b/library/none/",
+     "heading": "My books",
+     "at": 1798184010472,
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "title": "Book due in the future shows as \"10 days late\" with £2.00 fees",
+     "severity": "major",
+     "category": "bug",
+     "expected": "A book due 2027-01-04 (10 days from today 2026-12-25) should not be marked as late; no late fee should apply yet.",
+     "actual": "Page shows \"The Ninth Bridge · Due 2027-01-04 · 10 days late at £0.20 a day: £2.00\" — marks a future-due book as 10 days late and charges £2.00.",
+     "evidence": {
+      "shows": "The Ninth Bridge · Due 2027-01-04 · 10 days late at £0.20 a day: £2.00"
+     },
+     "url": "http://localhost:4800/b/library/none/",
+     "heading": "My books",
+     "at": 1798184289348,
+     "steps": [
+      "open http://localhost:4800/b/library/none/",
+      "click \"Borrow\" (Tides and Tables Owen Pratt Science 1 of 1 availa…)",
+      "click \"Return\" (Tides and Tables Due 2027-02-11 Renew)"
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The page claims a book due 2027-01-04 is 10 days late on 2026-12-25, but that due date is 10 days in the future, so the product states something untrue and misleading about late status and fees.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/library/none/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/none/",
+         "target": {
+          "kind": "button",
+          "label": "Borrow",
+          "section": "Catalogue",
+          "near": "Tides and Tables Owen Pratt Science 1 of 1 available Borrow"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/none/",
+         "target": {
+          "kind": "button",
+          "label": "Return",
+          "section": "My books",
+          "near": "Tides and Tables Due 2027-02-11 Renew Return"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 11,
+       "kept": 3
+      },
+      "ms": 305680,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\n// Expected: A book due 2027-01-04 (10 days from today 2026-12-25) should not be marked as late; no late fee should apply yet.\n// Actual: Page shows \"The Ninth Bridge · Due 2027-01-04 · 10 days late at £0.20 a day: £2.00\" — marks a future-due book as 10 days late and charges £2.00.\ntest(\"Book due in the future shows as \\\"10 days late\\\" with £2.00 fees\", async ({ page }) => {\n  await page.goto(\"http://localhost:4800/b/library/none/\");\n  await control(row(page, /\\bTides\\s*and\\s*Tables\\s*Owen\\s*Pratt\\s*Science\\s*1\\s*of\\s*1\\s*available\\s*Borrow\\b/i, \"Borrow\"), \"button\", \"Borrow\").click();\n  await control(row(page, /\\bTides\\s*and\\s*Tables\\s*Due\\s*2027-02-11\\s*Renew\\s*Return\\b/i, \"Return\"), \"button\", \"Return\").click();\n  await expect(page.getByRole(\"heading\", { name: \"My books\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bThe\\s*Ninth\\s*Bridge\\s*Due\\s*2027-01-04\\s*10\\s*days\\s*late\\s*at\\s*£0\\.20\\s*a\\s*day:\\s*£2\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "false",
+     "judged": "false"
+    },
+    {
+     "severity": "major",
+     "category": "bug",
+     "title": "Book due in the future shows as \"10 days late\" with £2.00 fees",
+     "url": "http://localhost:4800/b/library/none/",
+     "steps": [
+      "Go to My books page",
+      "Observe The Ninth Bridge row"
+     ],
+     "expected": "A book due 2027-01-04 (10 days from today 2026-12-25) should not be marked late; no late fee should apply yet.",
+     "actual": "Page shows \"The Ninth Bridge · Due 2027-01-04 · 10 days late at £0.20 a day: £2.00\" — marks a future-due book as late and charges £2.00.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "hours",
+   "heldOut": true,
+   "page": "none",
+   "tester": "general",
+   "run": 1,
+   "seconds": 1474,
+   "proveSeconds": 0,
+   "input": 104146,
+   "output": 20230,
+   "proveInput": 0,
+   "proveCalls": 0,
+   "replays": 0,
+   "summary": "Completed the full Tally journey: logged time, corrected an entry (4→5 h), filtered by project (Harbour website 11 h, Museum app 4 h, Office admin 0 h), deleted an entry, repeated the same action with a long note containing + and @, triggered validation on empty hours, cancelled cleanly, and tried every filter plus This week. All sums and counts verified correct. One defect filed via report_bug: long notes truncated in the list with no inline read option.",
+   "findings": [
+    {
+     "title": "Hours list truncates long notes with no way to read them inline",
+     "severity": "minor",
+     "category": "ux",
+     "expected": "A long note entered on the time entry form should be readable in the list (e.g. tooltip or expandable row) without opening Edit.",
+     "actual": "The list shows the note cut off with \"…\" (e.g. \"...this is a fairly long note to check the text field wraps a…\"). The full text is only reachable by clicking Edit.",
+     "url": "http://localhost:4800/b/hours/none/",
+     "heading": "This week",
+     "at": 1798184436030,
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "\"This week\" button has no visible effect",
+     "url": "http://localhost:4800/b/hours/none/",
+     "steps": [
+      "On the hours list, click the \"This week\" button at the top of the page."
+     ],
+     "expected": "The button either refreshes the view with a visible indication (e.g. a date range banner) or is removed if it duplicates the current view.",
+     "actual": "Clicking \"This week\" reloads the exact same list (15.5 h, same four entries) with no visible change, making it look like a broken or redundant control.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "No empty state when a project has zero hours",
+     "url": "http://localhost:4800/b/hours/none/",
+     "steps": [
+      "Filter the project dropdown to \"Office admin\"."
+     ],
+     "expected": "The list shows a message such as \"No hours logged for Office admin\" so the user knows the filter applied and there simply are no entries.",
+     "actual": "Selecting \"Office admin\" shows nothing beneath the filter — the section is blank, leaving it unclear whether the filter worked or the page is empty/broken.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "Delete acts immediately with no confirmation",
+     "url": "http://localhost:4800/b/hours/none/",
+     "steps": [
+      "Click \"Delete\" on any time entry row."
+     ],
+     "expected": "A confirmation dialog asks the user to confirm before removing an entry, since deletion is irreversible.",
+     "actual": "Clicking Delete removes the entry instantly with no confirmation or undo option.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  }
+ ]
+}

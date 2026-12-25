@@ -5,10 +5,11 @@ import { appendFileSync, mkdirSync } from "node:fs";
 import type { Evidence } from "@intent-agent/protocol/finding";
 import { parseFlow, type RecordEntry } from "@intent-agent/protocol/flow";
 import { act, setGuard, VERBS } from "./actions.js";
-import { closeTab, getPage, listTabs, openUrl, pageFacts, readState, waitWhileBusy, saveScreenshot, switchTab, setTroubleWatch, takeNotes, takeSeenDialogs } from "./browser.js";
+import { closeTab, getPage, inFreshContext, keepSession, listTabs, openUrl, pageFacts, readState, waitWhileBusy, saveScreenshot, switchTab, setTroubleWatch, takeNotes, takeSeenDialogs } from "./browser.js";
 import { recording, recordOpen, recordPage, recordUnsupported, setRecorder } from "./recorder.js";
 import { fileReport, probe, setTesting } from "./prove.js";
 import { replayFlow } from "./replay.js";
+import { checkSignOut } from "./session.js";
 import { look } from "./vision.js";
 import { diffState } from "./format.js";
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
@@ -130,6 +131,7 @@ server.registerTool(
     serial(async () => {
       recordActivity("open", `Opening ${url}`);
       try {
+        checkSignOut({ do: "open", value: url });
         await openUrl(url);
         recordOpen(url);
         await saveScreenshot(await getPage());
@@ -326,6 +328,24 @@ if (process.env.INTENT_BROWSER_CONTROL === "1") {
         recordActivity("probe", "Checking a bug report on a fresh page");
         try {
           return text(JSON.stringify(await probe({ flow: parseFlow(flow), evidence: evidence as Evidence, ...rest })));
+        } catch (e) {
+          return fail(e);
+        }
+      }),
+  );
+  server.registerTool(
+    "session",
+    { description: "Keep the sign-in of the current window in a file, or (file left empty: signed out) read a page in a clean context with a kept one.", inputSchema: { save: z.string().optional(), url: z.string().optional(), file: z.string().optional() } },
+    ({ save, url, file }) =>
+      serial(async () => {
+        try {
+          if (save) return text(JSON.stringify(await keepSession(save)));
+          return text(JSON.stringify(await inFreshContext(async () => {
+            await openUrl(url!);
+            const page = await getPage();
+            const { heading, text: words } = await pageFacts();
+            return { url: page.url(), heading, text: words.slice(0, 20_000), password: !!(await page.$("input[type=password]")) };
+          }, file ?? "")));
         } catch (e) {
           return fail(e);
         }

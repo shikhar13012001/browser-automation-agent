@@ -111,12 +111,11 @@ Emails need the `SMTP_*` variables. Without them, the events are only logged.
 
 ## Prerequisites
 
-- Node.js 20 or newer and npm
+- Node.js 22 or newer and npm
 - Google Chrome
 - The OpenCode CLI (`npm install -g opencode-ai`); the daemon's SDK starts `opencode serve` itself
 - An API key for your model, for example `OPENAI_API_KEY`
-- A Neon/Postgres database
-- Vercel Blob credentials only when file attachments are required
+- For a hosted dashboard only: a Neon/Postgres database, and a private Vercel Blob store if you attach files
 - SMTP credentials only when email alerts are required
 
 Install all workspace dependencies from the repository root:
@@ -130,7 +129,7 @@ npm install
 
 ### Web app
 
-Create `apps/web/.env.local`:
+Nothing to set for a dashboard on your own machine; see [Run locally](#run-locally). For a hosted one, create `apps/web/.env.local`:
 
 ```dotenv
 DATABASE_URL=postgresql://...
@@ -140,9 +139,11 @@ BLOB_READ_WRITE_TOKEN=vercel_blob_token_if_uploads_are_enabled
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | Neon/Postgres connection string used for tasks, devices, and run events |
-| `DASHBOARD_SECRET` | For public deployments | Protects dashboard pages and APIs with a login cookie or bearer token; auth is disabled when unset |
-| `BLOB_READ_WRITE_TOKEN` | For attachments | Lets `/api/uploads` store files in Vercel Blob |
+| `DATABASE_URL` | When hosted | Neon/Postgres connection string used for tasks, devices, and run events |
+| `INTENT_DATA_DIR` | When local | Folder for the database and the files. `npm run local` sets it to `~/.intent-agent/dashboard` |
+| `DASHBOARD_SECRET` | When hosted | The password, and the daemon's bearer token. Use a long random value. Without it there is no login, and on Vercel the dashboard refuses to open. Changing it signs everyone out |
+| `BLOB_READ_WRITE_TOKEN` | For attachments when hosted | Token of a **private** Vercel Blob store |
+| `BLOB_ACCESS` | For older stores | `public` if your store was created as a public one. Its files then keep unguessable public addresses, which the dashboard no longer gives out |
 
 The app creates missing tables, columns and indexes on first use.
 
@@ -189,6 +190,16 @@ Model options (for example `reasoningEffort` for `gpt-6-luna`) live under `provi
 
 
 ## Run locally
+
+One command starts the dashboard and the daemon, with no database, storage or hosting account:
+
+```bash
+npm run local
+```
+
+Tasks go into a Postgres that runs inside the dashboard ([PGlite](https://pglite.dev)), and files into a folder beside it, both in `~/.intent-agent/dashboard`. The dashboard listens on `127.0.0.1` only, so other computers cannot reach it. The daemon still needs a model key, see [Daemon](#daemon).
+
+To start the parts yourself, or against a hosted database:
 
 1. Start the dashboard:
 
@@ -253,6 +264,9 @@ queued -> running -> completed
 
 - Browser page content is untrusted data, not agent instruction authority.
 - The browser agent stops before consequential actions unless the task explicitly requests them.
+- The login cookie is a signed, expiring token (14 days), not the password. Signing out clears it in that browser; to end every session at once, change `DASHBOARD_SECRET`.
+- Attached files and screenshots are served by the dashboard to signed-in people only. The daemon downloads them with its own login and sends the content to the model, so no address of them leaves the dashboard.
+- There is one password for everybody. It is a dashboard for one person or a small team that trusts each other, not a multi-user service.
 - `upload` only reads files inside `INTENT_BROWSER_ALLOWED_DIRS`.
 - Keep the remote-debugging Chrome profile separate from a daily browsing profile.
 - Never commit `.env` files, personal files under `context`, resumes, uploaded files, or credentials.

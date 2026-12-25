@@ -2,7 +2,8 @@ import {
   describeStep, fillVars, flowSecrets, flowVars, hasSecret, matches, normText, samePage, secretEnvName,
   type FailureKind, type Flow, type FlowCheck, type FlowStep, type Locator, type ReplayResult, type Vars,
 } from "@intent-agent/protocol/flow";
-import { DEPENDENT, RetryableError, runOne, STALE, StopBatch, type Action, type Verb } from "./actions.js";
+import { DEPENDENT, runOne, STALE, type Action, type Verb } from "./actions.js";
+import { RetryableError, StopBatch } from "./click.js";
 import {
   flushScreenshot, getPage, openUrl, pageFacts, readState, saveScreenshot, setDialogPolicy, settle, snapshot, takeNotes, takeRefusedDialogs,
   type ItemKey, type PageFacts,

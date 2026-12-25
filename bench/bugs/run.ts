@@ -27,7 +27,7 @@ meters.set("bugs", newMeter());
 
 const { setConfigLayer } = await import("../../apps/daemon/src/config.js");
 setConfigLayer({ provider: { bench: { options: { baseURL: `http://localhost:${PORT + 2}`, apiKey: "none", directEngine: true } } }, agent: { browser: { maxSteps: Number(arg("steps", "45")) } } });
-const { askModel } = await import("../../apps/daemon/src/direct.js");
+const { askModel } = await import("../../apps/daemon/src/model-api.js");
 const { extractJson } = await import("../../apps/daemon/src/markers.js");
 const { proveFindings } = await import("../../apps/daemon/src/prove.js");
 const { explore, PERSONAS } = await import("../../apps/daemon/src/test-product.js");
@@ -35,7 +35,8 @@ const { browserTool, closeBrowserTools } = await import("../../apps/daemon/src/t
 const model = `bench/${MODEL}`;
 
 // "false": not a planted bug. "none": could not be repeated at all, so the page can't say.
-export type Scored = Finding & { truth?: string; judged?: string };
+// filedTruth: the same question put to the tester's own quote, where a better one replaced it.
+export type Scored = Finding & { truth?: string; filedTruth?: string; judged?: string };
 type Row = { app: string; heldOut: boolean; page: "all" | "none"; tester: string; run: number; seconds: number; proveSeconds: number; input: number; output: number; proveInput: number; proveCalls: number; replays: number; summary: string; error?: string; findings: Scored[] };
 
 async function probe(worker: string, flow: Flow, f: Finding): Promise<boolean> {
@@ -72,7 +73,8 @@ async function one(app: App, page: "all" | "none", tester: string, run: number):
   const findings: Scored[] = [];
   for (const f of p.findings) {
     const recorded = buildFlow(e.entries.filter((x) => !f.at || x.at <= f.at));
-    findings.push({ ...f, truth: await truthOf(app, page, f, recorded && withStart(recorded), worker), judged: await judge(app, page, f) });
+    const flow = recorded && withStart(recorded);
+    findings.push({ ...f, truth: await truthOf(app, page, f, flow, worker), ...(f.filedEvidence ? { filedTruth: await truthOf(app, page, { ...f, evidence: f.filedEvidence }, flow, worker) } : {}), judged: await judge(app, page, f) });
   }
   const row: Row = { app: app.name, heldOut: app.heldOut, page, tester, run, seconds: e.seconds, proveSeconds, input: e.usage.inputTokens, output: e.usage.outputTokens, proveInput: p.usage.inputTokens, proveCalls: p.calls, replays: p.replays, summary: e.summary, ...(e.error ? { error: e.error } : {}), findings };
   rows.push(row);

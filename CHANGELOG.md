@@ -3,15 +3,23 @@
 ## Unreleased
 
 ### Added
+- `npm run local`: dashboard, daemon and database on one machine, with no accounts.
+- `npm run qa -- --sign-in`: sign in once by hand, and every clean browser starts signed in. `--session` takes a Playwright `storageState` file.
+- A verdict `weak` for bugs whose evidence a correct page would show too. The evidence is replaced by a better quote where there is one.
+- `bench/webtestbench`: runs the public WebTestBench benchmark. `bench/soak.ts`: hours of proofs, watching for leaks.
+- MIT license.
 - `npm run qa -- <url> "<journey>"`: personas test a product side by side, each bug is repeated twice in a fresh browser, reviewed, shortened and exported as a Playwright test. HTML and JSON report; exit code 1 when a bug is proven.
 - QA tasks from the dashboard prove their bugs the same way, in your own Chrome, and show the verdict and the test.
 - `npm run demo`: the whole product on a local shop, with recorded model replies and no key.
-- `bench/bugs`: four invented products with 28 switchable bugs, two of them held out, scored by repeating each report on the clean page and on one page per bug.
+- `bench/bugs`: six invented products with 42 switchable bugs, two of them held out, scored by repeating each report on the clean page and on one page per bug.
 - `bench/compare`: the same tasks, model and limits for this tool, its previous version, Playwright MCP, Chrome DevTools MCP and browser-use.
 - OpenAI-compatible providers (`nvidia/...`, `custom/...`) in the daemon's own model loop.
 - Root scripts, linting, type checks for every package, and a CI workflow.
 
 ### Changed
+- **The dashboard's login cookie is a signed token instead of the password itself.** Everyone has to sign in once more.
+- **Attached files are private.** New uploads need a private Vercel Blob store. With an older public store, set `BLOB_ACCESS=public`. Files uploaded before keep their old addresses.
+- **On Vercel, a dashboard without `DASHBOARD_SECRET` no longer opens.** Before, it was open to anyone who had the address.
 - The first page is read before the first model call, and older page views are dropped from the conversation.
 - Header menus with up to eight entries are listed instead of hidden.
 - Numbers sent as text by smaller models are accepted.
