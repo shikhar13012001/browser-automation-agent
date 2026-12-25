@@ -53,6 +53,8 @@ Nemotron 3.5 Super (120B), 20 runs. On the pages with bugs, for each of the two 
 
 Read by hand, all 36 proven reports point at a planted bug.
 
+**Three of the 20 runs were cut short.** A run may last 25 minutes, and time spent waiting for a busy provider counted towards that. It hit two of the single tester's runs and one persona, all on the invoicing tool, so they may have found less than they could have. It was noticed only later, and the benchmarks no longer have that limit.
+
 **In fairness to the old tester:** one of its runs described a real bug in prose instead of the JSON it was asked for, and scored nothing. Another blamed the email field for the missing phone number and was scored as wrong, while the same mistake by a persona was credited, because its evidence led to the right bug. On a bug-free page it made one false claim that isn't counted, because it called it a matter of taste.
 
 **The judge** agreed with the pages on 17 of the 23 reports the pages can decide, which is why the pages come first.

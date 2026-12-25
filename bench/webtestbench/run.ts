@@ -160,6 +160,8 @@ async function one(a: App): Promise<void> {
   const row: Row = { app: a.index, category: a.category, arm: ARM, seconds: Math.round((Date.now() - started - m.waited) / 1000), calls: m.calls, input: m.input, output: m.output, items: items.length, reported, ...(proven ? { proven, findings } : {}), ...(error ? { error } : {}) };
   rows.splice(0, rows.length, ...rows.filter((r) => r.app !== a.index), row);
   writeFileSync(file, JSON.stringify({ model: MODEL, effort: EFFORT, steps: STEPS, rows }, null, 1));
+  // What it is worth to call everything broken, without looking.
+  save("all-failed", a, items, new Set(items.map(([id]) => id)), list.matches);
   if (!error || reported.length) {
     save(ARM === "ours" ? "ours-reported" : ARM, a, items, new Set(reported), list.matches);
     if (proven) save("ours-proven", a, items, new Set(proven), list.matches);
