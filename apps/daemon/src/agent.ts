@@ -7,9 +7,10 @@ import { createOpencodeClient, createOpencodeServer, type OpencodeClient } from 
 import { Agent } from "undici";
 import type { Part, TextPartInput, FilePartInput } from "@opencode-ai/sdk";
 import { isRecoverableToolFailure, parseModelChain } from "./markers.js";
-import { setConfigLayer } from "./config.js";
+import { directProvider, setConfigLayer, splitModel } from "./config.js";
 import { runDirect } from "./direct.js";
 import { closeBrowserTools } from "./tool-client.js";
+import "./recording.js"; // sets the environment the browser tool is started with
 
 // process.cwd() is NOT a reliable default here: `npm run start -w apps/daemon` (and similar
 // workspace-script invocations) sets it to apps/daemon, not the repo root, silently breaking
@@ -18,7 +19,7 @@ import { closeBrowserTools } from "./tool-client.js";
 // default is correct regardless of how or from where the process was started.
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const PROJECT_DIR = process.env.INTENT_AGENT_PROJECT_DIR ?? REPO_ROOT;
-const MODEL_CHAIN = parseModelChain(process.env.INTENT_AGENT_MODEL);
+export const MODEL_CHAIN = parseModelChain(process.env.INTENT_AGENT_MODEL);
 // A run is only cut off when it stops making progress: no browser tool call for STALL_MS. A long
 // application that keeps working is never killed for being long; MAX_RUN_MS is a last-resort cap.
 // (INTENT_AGENT_MODEL_TIMEOUT_MS is the old name for the stall limit, still honoured.)
@@ -158,18 +159,22 @@ export type RunOptions = {
   includeContext?: boolean;
   // Which browser tab/tool instance to use; tasks with different workers can run at the same time.
   worker?: string;
-  // Force an engine. Default: "direct" for OpenAI models, "opencode" for everything else.
+  // Force an engine. Default: "direct" for OpenAI models and providers marked directEngine, "opencode" for everything else.
   engine?: Engine;
+  // The run tests a product: it may file bugs with evidence (direct engine only).
+  testing?: boolean;
 };
 
 export type Engine = "direct" | "opencode";
+
+const isDirectSession = (id: string | undefined) => !!id && /^(resp|chat)_/.test(id);
 
 function engineFor(model: string, options: RunOptions, sessionId: string | undefined): Engine {
   const forced = options.engine ?? (process.env.INTENT_AGENT_ENGINE as Engine | undefined);
   if (forced === "opencode") return "opencode";
   // A follow-up continues where its session lives: OpenCode session ids can't be continued directly.
-  if (sessionId && !sessionId.startsWith("resp_")) return "opencode";
-  return model.startsWith("openai/") && process.env.OPENAI_API_KEY ? "direct" : "opencode";
+  if (sessionId && !isDirectSession(sessionId)) return "opencode";
+  return directProvider(splitModel(model)[0])?.key ? "direct" : "opencode";
 }
 
 // OpenCode shares one embedded server and one browser tab, so its runs are taken one at a time even
@@ -290,13 +295,14 @@ export async function runTask(
       const engine = engineFor(model, options, attempt.sessionId);
       // A conversation stored by the direct engine can't be handed to OpenCode: start a new session
       // there, with the resume note telling the model to check the page first.
-      if (engine === "opencode" && attempt.sessionId?.startsWith("resp_")) attempt.sessionId = undefined;
+      if (engine === "opencode" && isDirectSession(attempt.sessionId)) attempt.sessionId = undefined;
+      attempt.resumed = !!interrupted;
       const text = interrupted ? resumePrompt(interrupted, prompt) : prompt;
       try {
         const files = interrupted ? [] : attachments;
         const result =
           engine === "direct"
-            ? await runDirect(model, await withContext(text, !attempt.sessionId && includeContext), attempt, onEvent, files, options.worker ?? "")
+            ? await runDirect(model, await withContext(text, !attempt.sessionId && includeContext), attempt, onEvent, files, options.worker ?? "", options.testing)
             : await opencodeTurn(async () => {
                 if (interrupted && attempt.sessionId) await waitIdle(attempt.sessionId);
                 return runOnce(model, text, attempt, onEvent, files, includeContext);
@@ -334,7 +340,7 @@ export async function runTask(
 
 // sessionId: an OpenCode session id, or (direct engine) the id of the last model response.
 // pending: direct-engine tool calls the stored conversation is still waiting on.
-export type Attempt = { sessionId?: string; pending?: string[] };
+export type Attempt = { sessionId?: string; pending?: string[]; resumed?: boolean };
 
 async function withContext(prompt: string, include: boolean): Promise<string> {
   const context = include ? await loadContext() : "";
@@ -381,7 +387,7 @@ async function runOnce(
 ): Promise<RunResult & { toolErrors: string }> {
   const c = await getClient();
 
-  const [providerID, modelID] = model.split("/", 2);
+  const [providerID, modelID] = splitModel(model);
 
   const isNewSession = !attempt.sessionId;
   if (!attempt.sessionId) {

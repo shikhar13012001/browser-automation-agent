@@ -8,8 +8,10 @@ const VISION_MODEL = process.env.INTENT_BROWSER_VISION_MODEL ?? "gpt-6-luna";
 export type Point = { label: string; x: number; y: number };
 
 export async function look(question: string): Promise<{ answer: string; points: Point[] }> {
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) throw new Error("Vision is unavailable: OPENAI_API_KEY is not set for the browser tool.");
+  // Any chat completions API with a vision model can stand in for OpenAI.
+  const chatUrl = process.env.INTENT_BROWSER_VISION_URL;
+  const key = chatUrl ? process.env.INTENT_BROWSER_VISION_KEY : process.env.OPENAI_API_KEY;
+  if (!key) throw new Error(`Vision is unavailable: ${chatUrl ? "INTENT_BROWSER_VISION_KEY" : "OPENAI_API_KEY"} is not set for the browser tool.`);
   const page = await getPage();
   const { w, h, dpr } = await page.evaluate(() => ({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1 }));
   const shot = await screenshotBase64();
@@ -22,26 +24,33 @@ export async function look(question: string): Promise<{ answer: string; points: 
     `If the question asks where something is, include its centre point. Reply with JSON only: ` +
     `{"answer": "...", "points": [{"label": "...", "x": <pixel x>, "y": <pixel y>}]} (points may be empty).`;
 
-  const res = await fetch("https://api.openai.com/v1/responses", {
+  const prompt = `${instructions}\n\nQuestion: ${question}`;
+  const image = `data:${shot.mime};base64,${shot.data}`;
+  const res = await fetch(chatUrl ? `${chatUrl.replace(/\/$/, "")}/chat/completions` : "https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
+    body: JSON.stringify(chatUrl ? {
+      model: VISION_MODEL,
+      max_tokens: 4096,
+      messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: image } }] }],
+    } : {
       model: VISION_MODEL,
       reasoning: { effort: "low" },
       input: [
         {
           role: "user",
           content: [
-            { type: "input_text", text: `${instructions}\n\nQuestion: ${question}` },
-            { type: "input_image", image_url: `data:${shot.mime};base64,${shot.data}` },
+            { type: "input_text", text: prompt },
+            { type: "input_image", image_url: image },
           ],
         },
       ],
     }),
   });
   if (!res.ok) throw new Error(`Vision request failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
-  const body = (await res.json()) as { output?: { type: string; content?: { type: string; text?: string }[] }[] };
+  const body = (await res.json()) as { choices?: { message?: { content?: string } }[]; output?: { type: string; content?: { type: string; text?: string }[] }[] };
   const text =
+    body.choices?.[0]?.message?.content ??
     body.output?.flatMap((o) => (o.type === "message" ? (o.content ?? []).filter((c) => c.type === "output_text").map((c) => c.text ?? "") : [])).join("") ?? "";
 
   let parsed: { answer?: string; points?: Point[] } = {};

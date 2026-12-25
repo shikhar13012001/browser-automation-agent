@@ -2,21 +2,21 @@
 // (e.g. __name) into compiled functions, which then fail with "not defined" when puppeteer
 // serialises them into the page. A string is evaluated verbatim.
 //
-// It builds the compact "semantic tree": only elements a user can act on, each with a resolved
-// human label, current value, flags and the section it sits under, plus blocking dialogs and
-// visible error messages. Ids are stable for an element's lifetime (kept in a per-window
+// It builds the compact "semantic tree": the elements a user can act on, each with a resolved human
+// label, current value, flags and the section it sits under, with the page's visible text in place
+// between them (a price is only useful next to its Select button), plus blocking dialogs and visible
+// error messages. Ids are stable for an element's lifetime (kept in a per-window
 // registry), and `gen` changes on every new document so stale ids from a previous page are
 // rejected instead of silently hitting a different element.
 export const EXTRACT_SRC = String.raw`
-(function (opts) {
+(function extract(opts) {
   var W = window;
   if (!W.__ib || W.__ib.doc !== document) {
-    W.__ib = { doc: document, byId: new Map(), byEl: new WeakMap(), next: 1, gen: Math.random().toString(36).slice(2, 10) };
+    W.__ib = { doc: document, byId: new Map(), byEl: new WeakMap(), next: opts.first || 1, gen: Math.random().toString(36).slice(2, 10) };
   }
   var reg = W.__ib;
   var INTERACTIVE_ROLES = { button:1, link:1, checkbox:1, radio:1, combobox:1, option:1, menuitem:1, menuitemcheckbox:1,
     menuitemradio:1, tab:1, "switch":1, textbox:1, searchbox:1, listbox:1, slider:1, spinbutton:1, treeitem:1 };
-  var CHROME_SEL = "nav,footer,header,[role=navigation],[role=contentinfo],[role=banner]";
   var DIALOG_SEL = "[role=dialog],[role=alertdialog],dialog[open],[aria-modal=true]";
   var POPUP_SEL = DIALOG_SEL + ",[role=menu],[role=listbox],[data-radix-popper-content-wrapper]";
   var POINTER_TAGS = { div:1, span:1, li:1, img:1, p:1, td:1, label:1, i:1, figure:1 };
@@ -85,6 +85,43 @@ export const EXTRACT_SRC = String.raw`
     if (typeof el.checkVisibility === "function" && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
     var r = el.getBoundingClientRect();
     return r.width > 1 && r.height > 1;
+  }
+  // The parent a person would name: from a shadow root it is the host. closest() and contains() stop at
+  // that border, which used to put a web component's fields outside the dialog they are in.
+  function up(n) { var p = n.parentNode; return p && p.nodeType === 11 ? p.host || null : p && p.nodeType === 1 ? p : null; }
+  // The site's own header, menu and footer: rarely what the task is about. A dialog's or article's
+  // <header>/<footer> is not that (it holds Close and Save), and neither is a pager.
+  function isChrome(el, ctx) {
+    if (ctx.dialog) return false;
+    var r = roleOf(el), t = el.tagName.toLowerCase();
+    if (r === "banner" || r === "contentinfo") return true;
+    if ((t === "header" || t === "footer") && !r) return !ctx.sectioned;
+    if (t === "nav" || r === "navigation") {
+      return !/pag(er|inat|ing)|tab|step|wizard/i.test((el.getAttribute("aria-label") || "") + " " + (el.getAttribute("class") || "") + " " + el.id) && !el.querySelector("[rel~=next],[rel~=prev]");
+    }
+    return false;
+  }
+  // React and Vue keep handlers off the DOM; the rest are found from outside (see CLICK_LISTENERS_SRC).
+  var reactKey;
+  function listens(el) {
+    if (typeof el.onclick === "function" || (el._vei && el._vei.onClick) || (W.__ibClicks && W.__ibClicks.has(el))) return true;
+    if (reactKey === undefined) { var ks = Object.keys(el); for (var i = 0; i < ks.length; i++) if (ks[i].indexOf("__reactProps$") === 0) { reactKey = ks[i]; break; } }
+    return !!(reactKey && el[reactKey] && typeof el[reactKey].onClick === "function");
+  }
+  var shownCache = new WeakMap(), blockCache = new WeakMap();
+  function shown(el) {
+    var v = shownCache.get(el);
+    if (v === undefined) {
+      // display:contents has no box of its own; its text shows through the nearest ancestor that has one.
+      var b = el; while (b && getComputedStyle(b).display === "contents") b = up(b);
+      v = !!b && visible(b); shownCache.set(el, v);
+    }
+    return v;
+  }
+  function blockOf(el) {
+    var b = blockCache.get(el);
+    if (!b) { b = el; while (up(b) && /^(inline|contents)/.test(getComputedStyle(b).display)) b = up(b); blockCache.set(el, b); }
+    return b;
   }
   function roleOf(el) { return (el.getAttribute("role") || "").toLowerCase(); }
 
@@ -165,52 +202,80 @@ export const EXTRACT_SRC = String.raw`
     return ids ? clean(byIds(rootOf(el), ids), 140) : "";
   }
 
-  var items = [], headings = [], errors = [], messages = [], dialogs = [], blockers = [], popups = [], popupNames = [], included = new Set(), chromeCount = 0;
+  var REAL_SEL = "a[href],button,input,select,textarea,[role=button],[role=link]";
+  var items = [], headings = [], errors = [], messages = [], dialogs = [], popupNames = [], chromeCount = 0, chromeNames = [], scrolls = [], dropped = 0, canvas = 0;
+  // Items and pieces of text in the order they appear. What is known about an element comes from its
+  // parent (ctxOf): the walk reaches parents first, also across shadow roots.
+  var stream = [], ctxOf = new WeakMap();
   var section = "";
   var stack = [document.documentElement];
   var MAX_ITEMS = opts.all ? 1500 : 400;
 
   while (stack.length) {
     var el = stack.pop();
-    if (!el || el.nodeType !== 1) continue;
+    if (!el) continue;
+    if (el.nodeType === 3) { takeText(el); continue; }
+    if (el.nodeType !== 1) continue;
     var tag = el.tagName.toLowerCase();
     if (tag === "script" || tag === "style" || tag === "noscript" || tag === "template" || tag === "svg") continue;
 
+    var par = ctxOf.get(up(el)) || {};
+    // inc: inside a listed control ("real", or "guess" when only a cursor or listener marks it). quiet: its text is printed elsewhere.
+    var ctx = { chrome: par.chrome, dialog: par.dialog, popup: par.popup, sectioned: par.sectioned, hidden: par.hidden, inc: par.inc, quiet: par.quiet };
+    ctxOf.set(el, ctx);
+    if (el.getAttribute("aria-hidden") === "true") ctx.hidden = true;
+
     // Children first-in-last-out so traversal stays in document order.
-    var kids = el.shadowRoot ? Array.prototype.slice.call(el.shadowRoot.children).concat(Array.prototype.slice.call(el.children)) : el.children;
+    var kids = el.shadowRoot ? Array.prototype.slice.call(el.shadowRoot.childNodes).concat(Array.prototype.slice.call(el.childNodes)) : el.childNodes;
     for (var k = kids.length - 1; k >= 0; k--) stack.push(kids[k]);
 
     if (/^h[1-4]$/.test(tag) || roleOf(el) === "heading" || tag === "legend") {
-      if (visible(el)) { var ht = clean(textOf(el), 100); if (ht) { section = ht; if (headings.length < 40) headings.push(ht); } }
+      if (visible(el)) { var ht = clean(textOf(el), 100); if (ht) { section = ht; ctx.quiet = true; if (headings.length < 40) headings.push(ht); } }
       continue;
     }
     var r = roleOf(el);
     if (r === "alert" || el.getAttribute("aria-live") === "assertive") {
-      if (visible(el)) { var et = clean(textOf(el), 160); if (et && errors.indexOf(et) < 0 && errors.length < 10) errors.push(et); }
+      if (visible(el)) { var et = clean(textOf(el), 160); if (et && errors.indexOf(et) < 0 && errors.length < 10) errors.push(et); if (et && et.length < 160) ctx.quiet = true; }
     } else if (r === "status" || el.getAttribute("aria-live") === "polite" || el.matches("[class*=toast i],[class*=snackbar i]")) {
       // Toasts/snackbars ("Saved", "Invitation sent") are often the only sign an action worked.
-      if (visible(el)) { var st = clean(textOf(el), 160); if (st && messages.indexOf(st) < 0 && messages.length < 6) messages.push(st); }
+      if (visible(el)) { var st = clean(textOf(el), 160); if (st && messages.indexOf(st) < 0 && messages.length < 6) messages.push(st); if (messages.indexOf(st) >= 0 && st.length < 160) ctx.quiet = true; }
     }
     if (el.matches(POPUP_SEL) && visible(el)) {
       var dl = clean(el.getAttribute("aria-label") || (el.getAttribute("aria-labelledby") ? byIds(rootOf(el), el.getAttribute("aria-labelledby")) : "") || textOf(el), 80);
       if (el.matches(DIALOG_SEL) && isBlocking(el)) {
         if (dialogs.indexOf(dl) < 0) dialogs.push(dl);
-        blockers.push(el);
-      } else if (!blockers.some(function (b) { return b.contains(el); })) {
-        popups.push(el);
+        ctx.dialog = true;
+      } else if (!ctx.dialog) {
+        ctx.popup = true;
         if (popupNames.indexOf(dl) < 0) popupNames.push(dl);
       }
     }
 
-    var kind = kindOf(el);
+    if (isChrome(el, ctx)) ctx.chrome = true;
+    if (/^(main|article|section|aside)$/.test(tag) || r === "main") ctx.sectioned = true;
+    // A label's text is printed as its field's label, a dropdown's as its options.
+    if ((tag === "label" && el.control) || tag === "select" || tag === "textarea") ctx.quiet = true;
+    if (tag === "canvas" && visible(el)) { var cr = el.getBoundingClientRect(); canvas = Math.max(canvas, Math.round(100 * cr.width * cr.height / (innerWidth * innerHeight))); }
+    // Everything in the DOM is listed wherever it is scrolled to, but long lists often only render what is in view.
+    if (scrolls.length < 3 && el.clientHeight > 80 && el.scrollHeight > el.clientHeight * 1.5 && el !== document.documentElement && el !== document.body && /auto|scroll/.test(getComputedStyle(el).overflowY)) {
+      var below = Math.round(10 * (el.scrollHeight - el.clientHeight - el.scrollTop) / el.clientHeight) / 10;
+      if (below >= 0.5) scrolls.push({ name: clean(el.getAttribute("aria-label") || section, 60), below: below });
+    }
+
+    var kind = kindOf(el), guess = false;
     var ed = null;
     if (kind === "textarea" || kind === "textbox") { ed = editorOf(el); if (ed) kind = "code"; }
     // React/Vue click handlers leave no trace in the DOM; a pointer cursor is the only signal.
     // Take the outermost element with it -- its children inherit the cursor.
-    if (!kind && POINTER_TAGS[tag] && cursorOf(el) === "pointer" && cursorOf(el.parentElement) !== "pointer") {
+    var clicks = !kind && POINTER_TAGS[tag] && !par.inc && listens(el) && !el.querySelector(REAL_SEL);
+    if (clicks || (!kind && POINTER_TAGS[tag] && cursorOf(el) === "pointer" && cursorOf(el.parentElement) !== "pointer")) {
       var pr = el.getBoundingClientRect();
       var pt = textOf(el);
-      if (pr.width > 1 && pr.height > 1 && pr.width * pr.height < 0.3 * innerWidth * innerHeight && (pt.length > 0 && pt.length < 150 || el.querySelector("img,svg"))) kind = "button";
+      if (pr.width > 1 && pr.height > 1 && pr.width * pr.height < 0.3 * innerWidth * innerHeight && (pt.length > 0 && pt.length < 150 || el.querySelector("img,svg"))) {
+        // A clickable card is listed next to the controls in it, unless it only wraps one of them.
+        var inner = el.querySelectorAll(REAL_SEL);
+        if (!(inner.length === 1 && textOf(inner[0]) === pt && !/^(input|select|textarea)$/i.test(inner[0].tagName))) { kind = "button"; guess = true; }
+      }
     }
     // CSS :hover menus ("Account ▾" over a display:none list of links) have no role and no pointer
     // cursor, so nothing marks the trigger. Hovering is what opens them; a click moves the mouse there.
@@ -220,14 +285,13 @@ export const EXTRACT_SRC = String.raw`
         var sub = el.children[hc];
         if (!visible(sub) && sub.querySelectorAll("a[href],[role=menuitem],button").length >= 2) { hoverMenu = true; break; }
       }
-      if (hoverMenu && visible(el) && textOf(el)) kind = "button"; else hoverMenu = false;
+      if (hoverMenu && visible(el) && textOf(el)) { kind = "button"; guess = true; } else hoverMenu = false;
     }
     if (!kind) continue;
-    if (el.closest("[aria-hidden=true]")) continue;
-    // Skip non-field elements nested inside an already-listed button/link (icon spans, inner divs).
-    var anc = el.parentElement, nested = false;
-    for (var d = 0; anc && d < 6; d++, anc = anc.parentElement) { if (included.has(anc)) { nested = true; break; } }
-    if (nested && (kind === "button" || kind === "link")) continue;
+    if (ctx.hidden) continue;
+    // Skip what is nested inside an already-listed control (icon spans, inner divs). A real button in a
+    // clickable card is a control of its own ("Add to cart" on a product that opens when clicked).
+    if (par.inc && (kind === "button" || kind === "link") && (guess || par.inc === "real")) continue;
 
     var isVis = kind === "code" ? visible(ed) : visible(el);
     var hiddenOk = kind === "file" || kind === "checkbox" || kind === "radio";
@@ -237,19 +301,24 @@ export const EXTRACT_SRC = String.raw`
       var lab = el.closest("label") || (el.id ? rootOf(el).querySelector('label[for="' + CSS.escape(el.id) + '"]') : null);
       if (!lab || !visible(lab)) continue;
     }
-    var inChrome = !!el.closest(CHROME_SEL);
-    if (inChrome && !opts.all && (kind === "link" || kind === "button")) { chromeCount++; continue; }
-    if (items.length >= MAX_ITEMS) break;
+    var inChrome = !!ctx.chrome;
+    if (inChrome && !opts.all && !opts.nav && (kind === "link" || kind === "button")) {
+      chromeCount++; ctx.quiet = true;
+      var cn = chromeNames.length < 15 ? clean(labelOf(el, kind), 25) : "";
+      if (cn && chromeNames.indexOf(cn) < 0) chromeNames.push(cn);
+      continue;
+    }
+    // Past the limit only dialogs and popups still count: they come last in the document and block the rest.
+    if (items.length >= MAX_ITEMS && !ctx.dialog && !ctx.popup) { dropped++; ctx.quiet = true; continue; }
 
     var id = reg.byEl.get(el);
     if (!id) { id = reg.next++; reg.byEl.set(el, id); }
     reg.byId.set(id, el);
-    included.add(el);
+    ctx.inc = guess ? "guess" : "real";
 
     var item = { id: id, kind: kind, label: labelOf(el, kind), section: section };
     if (!isVis) item.hidden = true;
-    for (var bi = 0; bi < blockers.length; bi++) if (blockers[bi].contains(el)) { item.inDialog = true; break; }
-    for (var pi = 0; pi < popups.length; pi++) if (popups[pi].contains(el)) { item.inPopup = true; break; }
+    if (ctx.dialog) item.inDialog = true; else if (ctx.popup) item.inPopup = true;
     if (kind === "code") {
       item.label = labelOf(el, "textbox") || "Code editor";
       var code = editorCode(ed);
@@ -267,6 +336,11 @@ export const EXTRACT_SRC = String.raw`
     // Toggle/segmented buttons (doctor pickers, In-clinic/Video, tabs) show their choice this way.
     if (el.getAttribute("aria-pressed") === "true" || el.getAttribute("aria-selected") === "true" ||
         el.getAttribute("aria-current") === "true" || /^(on|active|checked)$/.test(el.getAttribute("data-state") || "")) item.selected = true;
+    // Home-made cards and toggles say it with a class only. It means something when a sibling lacks it.
+    else if (kind === "button") {
+      var CHOSEN = /^(?:is-?)?(?:on|active|selected|checked|chosen|current)$|(?:-|__|--)(?:active|selected|checked)$/i, has = function (n) { return Array.prototype.some.call(n.classList, function (c) { return CHOSEN.test(c); }); };
+      if (has(el) && el.parentElement && Array.prototype.some.call(el.parentElement.children, function (n) { return n !== el && n.tagName === el.tagName && !has(n); })) item.selected = true;
+    }
 
     if (kind === "button" && el.hasAttribute("aria-pressed")) {
       var bg = el.closest("[role=group],[role=radiogroup],[role=toolbar]");
@@ -293,12 +367,12 @@ export const EXTRACT_SRC = String.raw`
       // the <input> empty; without this the model saw "" after a successful pick and kept retrying.
       if (fieldTag && kind === "combobox" && !v) {
         for (var ca = el.parentElement, cd = 0; ca && cd < 3; ca = ca.parentElement, cd++) {
-          var shown = textOf(ca);
-          if (!shown) continue;
+          var picked = textOf(ca);
+          if (!picked) continue;
           // Stop at a container that holds other fields too -- its text is not this field's value.
-          if (shown.length > 80 || ca.querySelectorAll("input,select,textarea").length > 1) break;
-          if (/^(select|choose|search|type|pick|start typing)\b[^]{0,30}$/i.test(shown) || shown === labelOf(el, kind)) break;
-          v = shown;
+          if (picked.length > 80 || ca.querySelectorAll("input,select,textarea").length > 1) break;
+          if (/^(select|choose|search|type|pick|start typing)\b[^]{0,30}$/i.test(picked) || picked === labelOf(el, kind)) break;
+          v = picked;
           break;
         }
       }
@@ -310,9 +384,92 @@ export const EXTRACT_SRC = String.raw`
       item.href = el.getAttribute("href") || "";
     }
     items.push(item);
+    stream.push({ item: item, el: el });
   }
 
-  var out = { items: items, headings: headings, errors: errors, messages: messages, dialogs: dialogs, popups: popupNames, chromeHidden: chromeCount, gen: reg.gen,
+  function takeText(node) {
+    var p = up(node), c = p && ctxOf.get(p);
+    if (!c || c.quiet || c.inc || (c.chrome && !opts.all)) return;
+    var t = clean(node.nodeValue);
+    if (!t || !/[^\s|·•\-–—/,.:;()*]/.test(t)) return;
+    // aria-hidden text is mostly icon names ("arrow_drop_down"), but also the visible half of a split price.
+    if (c.hidden && !/\d/.test(t)) return;
+    if (!shown(p)) return;
+    var b = blockOf(p), last = stream[stream.length - 1];
+    if (last && last.block === b) { last.t += " " + t; return; }
+    stream.push({ t: t, el: p, block: b, s: section, d: !!c.dialog, p: !!c.popup });
+  }
+
+  // Elements that share a kind and label (a Delete button per row) are told apart by the largest box
+  // around each that holds no other one of them: its row or card.
+  var twins = {}, rows = new Map();
+  for (var ti = 0; ti < items.length; ti++) { var tk = items[ti].kind + "|" + items[ti].label; (twins[tk] = twins[tk] || []).push(items[ti]); }
+  for (var key in twins) {
+    var same = twins[key];
+    if (same.length < 2) continue;
+    var holds = new Map();
+    for (var si = 0; si < same.length; si++) for (var h = reg.byId.get(same[si].id); h; h = up(h)) holds.set(h, (holds.get(h) || 0) + 1);
+    for (si = 0; si < same.length; si++) {
+      var box = reg.byId.get(same[si].id), own = box;
+      while (up(box) && holds.get(up(box)) === 1) box = up(box);
+      if (box === own) continue;
+      var near = clean(textOf(box), 200);
+      if (near && near !== same[si].label) { same[si].near = near; rows.set(box, null); }
+    }
+  }
+
+  // Puts the text between the items. A row's text goes before its first control, wherever it was in the
+  // row, so everything up to the next "- " line belongs to it.
+  var BUDGET = opts.text ? 0 : 3000, spent = 0, textMore = 0, lines = [];
+  var rowCache = new WeakMap();
+  function rowOf(el) {
+    var path = [], n = el, found = null;
+    while (n) { if (rowCache.has(n)) { found = rowCache.get(n); break; } path.push(n); if (rows.has(n)) { found = n; break; } n = up(n); }
+    for (var i = 0; i < path.length; i++) rowCache.set(path[i], found);
+    return found;
+  }
+  if (rows.size) for (var e1 = 0; e1 < stream.length; e1++) {
+    var rw = rowOf(stream[e1].el); stream[e1].row = rw;
+    if (rw && stream[e1].t) { var parts = rows.get(rw); if (!parts) rows.set(rw, parts = []); parts.push(stream[e1]); }
+  }
+  var run = null, waiting = [], prev = null, started = new Set();
+  function flush() { if (run) { waiting.push(run); lines.push(run); run = null; } }
+  for (var e2 = 0; e2 < stream.length; e2++) {
+    var en = stream[e2];
+    if (en.row && !started.has(en.row)) {
+      started.add(en.row); flush();
+      var ps = rows.get(en.row);
+      if (ps) { run = { t: clean(ps.map(function (x) { return x.t; }).join(" · "), 160), s: ps[0].s, d: ps[0].d, p: ps[0].p, keep: true }; flush(); }
+    }
+    if (en.t) {
+      if (en.row) continue;
+      if (run && run.s === en.s && run.d === en.d && run.p === en.p && run.t.length + en.t.length < 160) run.t += " · " + en.t;
+      else { flush(); run = { t: clean(en.t, 200), s: en.s, d: en.d, p: en.p, el: en.el }; }
+    } else {
+      flush();
+      var bare = function (x) { return (x || "").replace(/[\s*:]+$/, "").toLowerCase(); };
+      // Text that is this item's label, question or error is printed with the item already.
+      en.item.before = waiting.filter(function (l) { return l.keep || [en.item.label, en.item.group, en.item.hint].concat(prev ? [prev.label, prev.value] : []).every(function (x) { return bare(x) !== bare(l.t); }) || (lines.splice(lines.indexOf(l), 1), false); });
+      waiting = []; prev = en.item;
+    }
+  }
+  flush();
+  // Over budget, dialogs come first, then what is on screen, then the rest from the top.
+  var tier = function (l) { if (l.d || l.p) return 0; var b = l.el.getBoundingClientRect(); return b.bottom > -innerHeight / 2 && b.top < innerHeight * 1.5 ? 1 : 2; };
+  var free = lines.filter(function (l) { return !l.keep; });
+  var total = 0; for (var fi = 0; fi < free.length; fi++) total += free[fi].t.length;
+  if (total > BUDGET) {
+    free = free.map(function (l, i) { return { l: l, i: i, k: tier(l) }; }).sort(function (a, b) { return a.k - b.k || a.i - b.i; });
+    for (fi = 0; fi < free.length; fi++) { if (spent + free[fi].l.t.length <= BUDGET) spent += free[fi].l.t.length; else { free[fi].l.drop = true; textMore++; } }
+  }
+  var plain = function (list) { return list.filter(function (l) { return !l.drop; }).map(function (l) { return { t: l.t, s: l.s, d: l.d, p: l.p }; }); };
+  for (var bi = 0; bi < items.length; bi++) { var bf = plain(items[bi].before || []); if (bf.length) items[bi].before = bf; else delete items[bi].before; }
+
+  // Hiding 44 header links saves the model a lot of reading. Hiding "Events" and "Basket" saves nothing and
+  // costs it a call to find them.
+  if (chromeCount && chromeCount <= 8 && !opts.nav) return extract(Object.assign({}, opts, { nav: true }));
+
+  var out = { items: items, headings: headings, errors: errors, messages: messages, dialogs: dialogs, popups: popupNames, chromeHidden: chromeCount, chromeNames: chromeNames, tail: plain(waiting), textMore: opts.text ? 0 : textMore, dropped: dropped, scrolls: scrolls, canvas: canvas, gen: reg.gen, next: reg.next,
     title: document.title, url: location.href };
   if (items.length < 4) {
     var mainEl = document.querySelector("main,[role=main],article") || document.body;
@@ -320,7 +477,18 @@ export const EXTRACT_SRC = String.raw`
   }
   if (opts.text) {
     var main = document.querySelector("main,[role=main],article") || document.body;
-    out.text = clean(main ? main.innerText : "", opts.textLimit || 6000);
+    // Line breaks and cells are kept: a table read as one long line can't be told apart row from row.
+    var full = (main ? main.innerText : "").replace(/\t+/g, " | ").replace(/[^\S\n]+/g, " ").replace(/ ?\n[\s]*/g, "\n").trim();
+    if (opts.find) {
+      // The lines that hold most of the words, each with the heading or line before it.
+      var ls = full.split("\n"), ws = opts.find.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(function (w) { return w.length > 2; }).map(function (w) { return w.length > 4 ? w.replace(/(ies|es|s|ed|ing)$/, "") : w; });
+      var hits = ls.map(function (l, i) { var low = l.toLowerCase(); return { i: i, n: ws.filter(function (w) { return low.indexOf(w) >= 0; }).length }; }).filter(function (h) { return h.n; }).sort(function (a, b) { return b.n - a.n || a.i - b.i; }).slice(0, 8);
+      var keep = {}; hits.forEach(function (h) { keep[h.i] = keep[h.i - 1] = keep[h.i + 1] = 1; });
+      out.found = ls.map(function (l, i) { return keep[i] ? l.slice(0, 600) : null; }).filter(function (l) { return l; }).join("\n").slice(0, 4000);
+      full = "";
+    }
+    var from = opts.textFrom || 0, limit = opts.textLimit || 6000;
+    out.text = full.slice(from, from + limit); out.textFrom = from; out.textTotal = full.length;
   }
   return out;
 })`;

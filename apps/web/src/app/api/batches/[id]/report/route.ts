@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { buildBatchReport, findingsOf } from "@/lib/qa-report";
+import { buildBatchReport, findingsOf } from "@intent-agent/protocol/report";
 import { listBatchTasks } from "@/lib/store";
 
 // One report for a whole batch: every run's QA findings merged into distinct issues, ranked by

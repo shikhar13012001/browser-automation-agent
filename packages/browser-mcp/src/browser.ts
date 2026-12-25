@@ -1,13 +1,16 @@
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { DIR, WORKER, workerFile } from "./paths.js";
 import { dirname } from "node:path";
-import puppeteer, { type Browser, type ElementHandle, type CDPSession, type Frame, type HTTPRequest, type Page, type Target } from "puppeteer-core";
+import puppeteer, { type Browser, type BrowserContext, type ElementHandle, type CDPSession, type Frame, type HTTPRequest, type Page, type Target } from "puppeteer-core";
 import { EXTRACT_SRC } from "./extract-src.js";
 import { formatState, type FrameData } from "./format.js";
 
 const CDP_URL = process.env.INTENT_BROWSER_CDP_URL ?? "http://127.0.0.1:9222";
 export const SCREENSHOT_PATH = workerFile("latest.jpg");
 const FRAME_STRIDE = 100_000;
+// Numbers are never used twice in a session. When each page started again at 1, "Start trial" was [2] on
+// both of two plan pages, and a model that had read them one after the other pressed it on the wrong one.
+let nextId = 1;
 
 let browser: Browser | undefined;
 let current: Page | undefined;
@@ -20,7 +23,7 @@ const baseFrame = new Map<number, Frame>();
 const baseGen = new Map<number, string>();
 let nextBase = FRAME_STRIDE;
 
-type ItemKey = { kind: string; label: string; section: string };
+export type ItemKey = { kind: string; label: string; section: string; group?: string; near?: string; inputType?: string; disabled?: boolean; value?: string };
 const lastItems = new Map<number, ItemKey>();
 let lastDialogs = "";
 
@@ -67,6 +70,39 @@ async function toFront(page: Page): Promise<void> {
 
 const watched = new WeakSet<Page>();
 
+// Dialogs are accepted, except during a replay: there a dialog the recording didn't have ("Delete
+// 412 customers?") is dismissed and reported, never agreed to.
+let dialogAllowed: (message: string) => boolean = () => true;
+const refusedDialogs: string[] = [];
+const seenDialogs: string[] = [];
+
+export function setDialogPolicy(allowed?: (message: string) => boolean): void {
+  dialogAllowed = allowed ?? (() => true);
+  refusedDialogs.length = 0;
+}
+
+export function takeRefusedDialogs(): string[] {
+  return refusedDialogs.splice(0, refusedDialogs.length);
+}
+
+export function takeSeenDialogs(): string[] {
+  return seenDialogs.splice(0, seenDialogs.length);
+}
+
+// While testing a product, script errors and failed requests are told to the agent as they happen: a
+// tester with the console open. Otherwise they are noise, and most sites have some.
+let watchTrouble = false;
+const told = new Set<string>();
+export function setTroubleWatch(on: boolean): void {
+  watchTrouble = on;
+  told.clear();
+}
+function trouble(message: string): void {
+  if (!watchTrouble || told.has(message) || told.size > 20) return;
+  told.add(message);
+  notes.push(message);
+}
+
 // Chrome stops rendering a window that other apps cover, and the user being away usually means
 // exactly that. A hidden page never runs requestAnimationFrame/IntersectionObserver callbacks and
 // gets its timers throttled, so puppeteer's click() (which waits on an IntersectionObserver) hung
@@ -105,7 +141,18 @@ function watchPage(page: Page): Promise<void> {
   if (watched.has(page)) return Promise.resolve();
   watched.add(page);
   const rendering = keepRendering(page);
+  page.on("pageerror", (e) => trouble(`The page's script failed: ${e instanceof Error ? e.message : String(e)}`));
+  page.on("response", (r) => {
+    if (r.status() >= 400 && ["document", "xhr", "fetch"].includes(r.request().resourceType())) trouble(`The server answered ${r.status()} to ${r.request().method()} ${r.url().slice(0, 120)}`);
+  });
   page.on("dialog", (d) => {
+    seenDialogs.push(d.message());
+    if (d.type() !== "beforeunload" && !dialogAllowed(d.message())) {
+      refusedDialogs.push(d.message());
+      notes.push(`Browser ${d.type()} dialog said ${JSON.stringify(d.message())} -- dismissed it.`);
+      void d.dismiss().catch(() => {});
+      return;
+    }
     notes.push(`Browser ${d.type()} dialog said ${JSON.stringify(d.message())} -- accepted it.`);
     void d.accept().catch(() => {});
   });
@@ -122,7 +169,7 @@ async function onTargetCreated(target: Target): Promise<void> {
   if (!page) return;
   const openerPage = current;
   ownedPages.add(page);
-  void rememberOwned(page);
+  if (!ISOLATE && !visiting) void rememberOwned(page);
   current = page;
   await watchPage(page);
   // Chrome throttles background tabs (timers, rendering); work in the tab the user would be looking at.
@@ -181,9 +228,21 @@ async function adoptHomeTab(b: Browser): Promise<Page | undefined> {
   }
 }
 
+// With INTENT_BROWSER_ISOLATE=1 the agent works in its own incognito-like context: no cookies or storage
+// from the browser's profile, and none shared between agents testing the same site side by side.
+const ISOLATE = process.env.INTENT_BROWSER_ISOLATE === "1";
+let home: BrowserContext | undefined;
+
 export async function getPage(): Promise<Page> {
   const b = await getBrowser();
   if (current && !current.isClosed()) return current;
+  if (ISOLATE) {
+    if (!home || home.closed) home = await b.createBrowserContext();
+    current = await home.newPage();
+    ownedPages.add(current);
+    await watchPage(current);
+    return current;
+  }
   let page = await adoptHomeTab(b);
   if (!page) {
     page = await b.newPage();
@@ -199,6 +258,28 @@ export async function getPage(): Promise<Page> {
   return page;
 }
 
+// Runs something in a context of its own, with no cookies or storage, then goes back to the agent's tab.
+let visiting = false;
+export async function inFreshContext<T>(fn: () => Promise<T>): Promise<T> {
+  const b = await getBrowser();
+  const was = { current, owned: [...ownedPages] };
+  const context = await b.createBrowserContext();
+  try {
+    visiting = true;
+    ownedPages.clear();
+    current = await context.newPage();
+    ownedPages.add(current);
+    await watchPage(current);
+    return await fn();
+  } finally {
+    visiting = false;
+    ownedPages.clear();
+    for (const p of was.owned) ownedPages.add(p);
+    current = was.current;
+    await context.close().catch(() => {});
+  }
+}
+
 // Start of a new task: one agent tab, navigated in place. Tabs the agent opened earlier are closed
 // so they don't pile up (piled-up tabs made chrome-devtools-mcp's new_page time out).
 export async function openUrl(url: string): Promise<void> {
@@ -206,8 +287,8 @@ export async function openUrl(url: string): Promise<void> {
   for (const p of ownedPages) {
     if (p !== page && !p.isClosed()) await p.close().catch(() => {});
   }
-  for (const p of [...ownedPages]) if (p.isClosed()) ownedPages.delete(p);
-  await closeLeftoverTabs(await getBrowser(), page);
+  for (const p of ownedPages) if (p.isClosed()) ownedPages.delete(p);
+  if (!ISOLATE && !visiting) await closeLeftoverTabs(await getBrowser(), page);
   await toFront(page);
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
   await settle(page, true);
@@ -222,8 +303,9 @@ export async function openUrl(url: string): Promise<void> {
 
 export async function listTabs(): Promise<{ pages: Page[]; index: number }> {
   const b = await getBrowser();
-  const pages = (await b.pages()).filter((p) => !p.url().startsWith("devtools://"));
   const page = await getPage();
+  const all = ISOLATE || visiting ? await page.browserContext().pages() : await b.pages();
+  const pages = all.filter((p) => !p.url().startsWith("devtools://"));
   return { pages, index: Math.max(0, pages.indexOf(page)) };
 }
 
@@ -245,32 +327,40 @@ export async function closeTab(index: number): Promise<void> {
   ownedPages.delete(p);
 }
 
-async function domQuiet(page: Page, quietMs: number, capMs: number): Promise<void> {
-  await page
-    .evaluate(
-      (quiet, cap) =>
-        new Promise<void>((resolve) => {
-          let t = setTimeout(done, quiet);
-          const cap_ = setTimeout(done, cap);
-          const mo = new MutationObserver(() => {
-            clearTimeout(t);
-            t = setTimeout(done, quiet);
-          });
-          function done() {
-            mo.disconnect();
-            clearTimeout(t);
-            clearTimeout(cap_);
-            resolve();
+// Milliseconds since the page last changed. A string for the same reason as EXTRACT_SRC: as a function
+// it threw "__name is not defined" in every page, the error was swallowed, and nothing ever waited for
+// rendering to finish. Animations don't count, or a carousel would hold every read for the full limit:
+// a style (or SVG) attribute counts the first time it changes, not while it keeps changing, and writing
+// a value that is already there is no change.
+const IDLE_SRC = String.raw`(function () {
+  var q = window.__ibq;
+  if (!q || q.doc !== document) {
+    q = window.__ibq = { doc: document, last: performance.now() };
+    var moving = new WeakMap();
+    new MutationObserver(function (records) {
+      var now = performance.now();
+      for (var i = 0; i < records.length; i++) {
+        var r = records[i];
+        if (r.type === "attributes") {
+          if (r.oldValue === r.target.getAttribute(r.attributeName)) continue;
+          if (r.attributeName === "style" || r.target instanceof SVGElement) {
+            var before = moving.get(r.target); moving.set(r.target, now);
+            if (before !== undefined && now - before < 200) continue;
           }
-          mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-        }),
-      quietMs,
-      capMs,
-    )
-    .catch(() => {});
+        }
+        q.last = now;
+      }
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
+  }
+  return performance.now() - q.last;
+})()`;
+
+async function idleFor(page: Page): Promise<number> {
+  // Mid-navigation the call hangs or fails; either way the page is not idle.
+  const read = (page.evaluate(IDLE_SRC) as Promise<number>).catch(() => 0);
+  return Promise.race([read, new Promise<number>((r) => setTimeout(() => r(0), 1000))]);
 }
 
-// Waits for whatever an action caused: a navigation, a new tab, or client-side re-rendering.
 // Waits for whatever an action caused. DOM-quiet alone isn't enough: an app that is checking a saved
 // login shows its sign-in screen and sits silent while the session request is in flight, then
 // redirects -- so network activity has to go quiet too, not just the DOM.
@@ -278,8 +368,7 @@ export async function settle(page: Page, afterNavigation = false): Promise<Page>
   const p = current && !current.isClosed() ? current : page;
   // Interval polling, not the default requestAnimationFrame: rAF never fires in a page Chrome isn't rendering.
   await p.waitForFunction(() => document.readyState !== "loading", { timeout: 20_000, polling: 100 }).catch(() => {});
-  await networkQuiet(p, afterNavigation ? 400 : 200, afterNavigation ? 5000 : 2000);
-  await domQuiet(p, 200, afterNavigation ? 3000 : 1500);
+  await quiet(p, afterNavigation ? 400 : 200, afterNavigation ? 6000 : 3000);
   return p;
 }
 
@@ -289,6 +378,7 @@ export async function settle(page: Page, afterNavigation = false): Promise<Page>
 // sites (analytics, chat widgets, live updates) every click waited out its full timeout.
 const COUNTED = new Set(["document", "xhr", "fetch", "script", "stylesheet"]);
 const LONG_LIVED_MS = 1500;
+const DOM_QUIET_MS = 200;
 const inflight = new WeakMap<Page, Map<HTTPRequest, number>>();
 
 function trackNetwork(page: Page): void {
@@ -306,7 +396,8 @@ function trackNetwork(page: Page): void {
   });
 }
 
-async function networkQuiet(page: Page, idleMs: number, capMs: number): Promise<void> {
+// Both at once: no request that matters for idleMs, and no change to the page for 200ms.
+async function quiet(page: Page, idleMs: number, capMs: number): Promise<void> {
   trackNetwork(page);
   const m = inflight.get(page)!;
   const end = Date.now() + capMs;
@@ -316,7 +407,8 @@ async function networkQuiet(page: Page, idleMs: number, capMs: number): Promise<
     let busy = false;
     for (const t of m.values()) if (now - t < LONG_LIVED_MS) busy = true;
     if (busy) quietSince = now;
-    else if (now - quietSince >= idleMs) return;
+    const still = await idleFor(page);
+    if (!busy && now - quietSince >= idleMs && still >= DOM_QUIET_MS) return;
     await new Promise((r) => setTimeout(r, 40));
   }
 }
@@ -352,22 +444,75 @@ function baseFor(frame: Frame, isMain: boolean): number {
   return b;
 }
 
-export async function readState(opts: { all?: boolean; text?: boolean } = {}): Promise<string> {
+// "Checking…", "Saving…": the page says itself that it isn't done, often with a timer and no request to
+// wait for. A page that always says so (an endless list's "Loading more…") is only waited for once.
+const BUSY_SRC = String.raw`(function () {
+  var out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+  while ((n = walk.nextNode())) {
+    var t = n.nodeValue.trim();
+    if (t.length < 60 && /^(please wait\b.*|one moment\b.*|\w+ing\b[^.…]{0,40}(…|\.\.\.))$/i.test(t) && n.parentElement.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) out.push(t);
+  }
+  document.querySelectorAll("[aria-busy=true]").forEach(function (e) { if (e.checkVisibility()) out.push("aria-busy"); });
+  return location.pathname + "|" + out.join("|");
+})()`;
+let alwaysBusy = "";
+
+export async function waitWhileBusy(capMs = 5000): Promise<void> {
+  const page = await getPage();
+  for (const started = Date.now(); ; await new Promise((r) => setTimeout(r, 150))) {
+    const busy = await (page.evaluate(BUSY_SRC) as Promise<string>).catch(() => "|");
+    if (busy.endsWith("|") || busy === alwaysBusy) return;
+    if (Date.now() - started > capMs) {
+      alwaysBusy = busy;
+      return;
+    }
+  }
+}
+
+// Marks plain elements with a click listener for the extractor. Only the DevTools side can see
+// listeners, so this runs through its own console API (getEventListeners).
+const CLICK_LISTENERS_SRC = String.raw`(function () {
+  var found = window.__ibClicks = new WeakSet(), els = document.querySelectorAll("div,span,li,img,p,td,i,figure");
+  if (els.length > 5000) return;
+  for (var i = 0; i < els.length; i++) { var l = getEventListeners(els[i]); if (l.click || l.mousedown) found.add(els[i]); }
+})()`;
+
+async function markClickListeners(page: Page): Promise<void> {
+  let s = pageSession.get(page);
+  if (!s) {
+    s = await page.createCDPSession();
+    pageSession.set(page, s);
+  }
+  await Promise.race([s.send("Runtime.evaluate", { expression: CLICK_LISTENERS_SRC, includeCommandLineAPI: true, silent: true }), new Promise((r) => setTimeout(r, 1000))]);
+}
+
+export async function readState(opts: { all?: boolean; text?: boolean; textFrom?: number; find?: string } = {}): Promise<string> {
   const page = await getPage();
   const frames: FrameData[] = [];
   // All frames are read at once: an ad-heavy page has 10-20 iframes, and one after another they
   // added up. A sub-frame that doesn't answer within 3s (a hung ad or tracker) is left out rather
   // than holding up the whole read.
   const candidates = page.frames().filter((f) => f === page.mainFrame() || !(f.detached || f.url() === "about:blank" || !f.url()));
-  await Promise.all(candidates.map(keepFrameRendering));
-  const results = await Promise.all(
-    candidates.map((frame) => {
-      const isMain = frame === page.mainFrame();
-      const read = frame.evaluate(`${EXTRACT_SRC}(${JSON.stringify({ all: !!opts.all, text: !!opts.text && isMain })})`) as Promise<FrameData>;
-      const guarded = isMain ? read : Promise.race([read, new Promise<undefined>((r) => setTimeout(() => r(undefined), 3000))]);
-      return guarded.catch(() => undefined);
-    }),
-  );
+  await Promise.all([...candidates.map(keepFrameRendering), markClickListeners(page).catch(() => {})]);
+  let failure = "";
+  const readFrame = (frame: Frame) => {
+    const isMain = frame === page.mainFrame();
+    const read = frame.evaluate(`${EXTRACT_SRC}(${JSON.stringify({ all: !!opts.all, text: (!!opts.text || !!opts.find) && isMain, textFrom: opts.textFrom, find: opts.find, first: isMain ? nextId : 1 })})`) as Promise<FrameData>;
+    const guarded = isMain ? read : Promise.race([read, new Promise<undefined>((r) => setTimeout(() => r(undefined), 3000))]);
+    return guarded.catch((e) => {
+      if (isMain) failure = e instanceof Error ? e.message.split("\n")[0] : String(e);
+      return undefined;
+    });
+  };
+  const results = await Promise.all(candidates.map(readFrame));
+  // Without its main frame a page looks like a nearly empty one, and the model acts on that. Usually
+  // it was mid-navigation, so one more try; after that, say so instead of showing the rest.
+  const mainAt = candidates.indexOf(page.mainFrame());
+  if (!results[mainAt]) {
+    await new Promise((r) => setTimeout(r, 500));
+    results[mainAt] = await readFrame(page.mainFrame());
+    if (!results[mainAt]) return `(could not read the page -- it may be mid-navigation; try state again. ${failure})`;
+  }
   for (let fi = 0; fi < candidates.length; fi++) {
     const frame = candidates[fi];
     const data = results[fi];
@@ -375,17 +520,79 @@ export async function readState(opts: { all?: boolean; text?: boolean } = {}): P
     if (!data) continue;
     if (!isMain && !data.items.length) continue;
     const base = baseFor(frame, isMain);
-    if (isMain) baseFrame.set(0, frame);
+    if (isMain) {
+      baseFrame.set(0, frame);
+      nextId = data.next && data.next > nextId ? data.next % (FRAME_STRIDE - 5000) : nextId;
+    }
     baseGen.set(base, data.gen);
     if (base) for (const it of data.items) it.id += base;
     frames.push(data);
   }
-  if (!frames.length) return "(could not read the page -- it may be mid-navigation; try state again)";
   lastItems.clear();
   lastDialogs = frames.flatMap((f) => f.dialogs).join("|");
-  for (const f of frames) for (const it of f.items) lastItems.set(it.id, { kind: it.kind, label: it.label, section: it.section ?? "" });
+  for (const f of frames) for (const it of f.items) {
+    lastItems.set(it.id, { kind: it.kind, label: it.label, section: it.section ?? "", group: it.group, near: it.near, inputType: it.inputType, disabled: it.disabled, value: it.value ?? (it.checked === undefined ? undefined : it.checked ? "checked" : "unchecked") });
+  }
+  const silent = [...new Set(candidates.filter((_, i) => !results[i]).map((f) => URL.canParse(f.url()) ? new URL(f.url()).host : "an embedded page"))];
   const { pages, index } = await listTabs();
-  return formatState(frames, { tabIndex: index, tabCount: pages.length });
+  const state = formatState(frames, { tabIndex: index, tabCount: pages.length });
+  return silent.length ? `${state}\n(embedded content from ${silent.slice(0, 5).join(", ")} did not answer and is not listed)` : state;
+}
+
+export type PageFacts = { url: string; signature: string; errors: string[]; heading: string; text: string };
+
+// A quick look at the page for recording and replaying: a signature that differs when anything a
+// person could see changed, the error messages on show, and what the page says. The same function
+// serves both, so what counted as a change or an error while recording counts the same on replay.
+const FACTS_SRC = String.raw`(function () {
+  function vis(el) { var r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (typeof el.checkVisibility !== "function" || el.checkVisibility()); }
+  function txt(el) { return (el.innerText || "").replace(/\s+/g, " ").trim(); }
+  var errors = [];
+  document.querySelectorAll("[role=alert],[aria-live=assertive]").forEach(function (el) { var t = vis(el) ? txt(el).slice(0, 160) : ""; if (t && errors.indexOf(t) < 0 && errors.length < 10) errors.push(t); });
+  document.querySelectorAll("[aria-invalid=true]").forEach(function (el) {
+    ((el.getAttribute("aria-errormessage") || "") + " " + (el.getAttribute("aria-describedby") || "")).trim().split(/\s+/).forEach(function (id) {
+      var n = id && document.getElementById(id), t = n && vis(n) ? txt(n).slice(0, 160) : "";
+      if (t && errors.indexOf(t) < 0 && errors.length < 10) errors.push(t);
+    });
+  });
+  var state = [];
+  document.querySelectorAll("input,select,textarea").forEach(function (el) { state.push(el.type === "password" ? el.value.length : el.value, el.checked ? 1 : 0, el.disabled ? 1 : 0); });
+  document.querySelectorAll("[aria-expanded],[aria-pressed],[aria-selected],[aria-checked],[data-state],dialog").forEach(function (el) {
+    state.push(["aria-expanded", "aria-pressed", "aria-selected", "aria-checked", "data-state", "open"].map(function (a) { return el.getAttribute(a) || ""; }).join(""));
+  });
+  var body = document.body ? document.body.innerText : "";
+  var all = location.href + "|" + document.querySelectorAll("*").length + "|" + body + "|" + state.join(",");
+  var h = 5381; for (var i = 0; i < all.length; i++) h = ((h * 33) ^ all.charCodeAt(i)) >>> 0;
+  var head = Array.prototype.find.call(document.querySelectorAll("h1,h2,[role=heading]"), function (el) { return vis(el) && txt(el); });
+  return { signature: h.toString(36) + all.length, errors: errors, heading: head ? txt(head).slice(0, 160) : "", text: body.replace(/[^\S\n]+/g, " ").slice(0, 20000) };
+})()`;
+
+export async function pageFacts(): Promise<PageFacts> {
+  const page = await getPage();
+  const main = page.mainFrame();
+  const frames = page.frames().filter((f) => f === main || !(f.detached || !f.url() || f.url() === "about:blank"));
+  const read = await Promise.all(
+    frames.map((f) =>
+      Promise.race([
+        (f.evaluate(FACTS_SRC) as Promise<Omit<PageFacts, "url">>).catch(() => undefined),
+        // A hung ad frame must not hold this up; the main frame gets longer.
+        new Promise<undefined>((r) => setTimeout(() => r(undefined), f === main ? 5000 : 400)),
+      ]),
+    ),
+  );
+  const got = read.filter((x) => x !== undefined);
+  return {
+    url: page.url(),
+    signature: [page.url(), targetId(page) ?? "", ...got.map((g) => g.signature)].join("|"),
+    errors: [...new Set(got.flatMap((g) => g.errors))],
+    heading: read[frames.indexOf(main)]?.heading ?? "",
+    text: got.map((g) => g.text).join("\n"),
+  };
+}
+
+// The latest screenshot is written in the background; a run that is about to report waits for it.
+export async function flushScreenshot(): Promise<void> {
+  for (let waited = 0; shotRunning && waited < 4000; waited += 50) await new Promise((r) => setTimeout(r, 50));
 }
 
 // Resolves an id from the latest state to a live element, refusing ids from an earlier document so

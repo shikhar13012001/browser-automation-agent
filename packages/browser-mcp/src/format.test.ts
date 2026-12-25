@@ -57,7 +57,7 @@ test("parseDate accepts ISO and month-name dates, never ambiguous slash dates", 
 });
 
 test("normalizeAction ignores the zero/empty defaults small models fill into every field", () => {
-  // The exact shape gpt-4o-mini sent on ScheduRx, which made every action try to open "".
+  // The exact shape gpt-4o-mini sent on a booking site, which made every action try to open "".
   const a = normalizeAction({ do: "click", id: 8, value: "", open: "", wait_ms: 20000, fill: 0, back: false });
   assert.deepEqual(a, { do: "click", id: 8, value: "" });
   assert.equal(normalizeAction({ do: "click", id: 0 }).id, undefined);
@@ -95,7 +95,7 @@ test("state shows toasts, read-only pickers and hover menus", () => {
 
 const opts = (...labels: string[]) => labels.map((label) => ({ label }));
 
-test("bestOptionIndex prefers exact, then prefix, then substring, then word overlap", () => {
+test("bestOptionIndex prefers exact, then prefix, then substring, and never a near miss", () => {
   const o = opts("Select…", "Less than 1 year", "1-2 years", "3-5 years");
   assert.equal(bestOptionIndex(o, "1-2 years"), 2);
   assert.equal(bestOptionIndex(o, "1-2"), 2);
@@ -105,6 +105,17 @@ test("bestOptionIndex prefers exact, then prefix, then substring, then word over
   assert.equal(bestOptionIndex(opts("Female", "Male", "Prefer not to say"), "prefer not"), 2);
   assert.equal(bestOptionIndex(opts("Yes", "No"), "Maybe"), -1);
   assert.equal(bestOptionIndex([{ label: "India", value: "IN" }], "in"), 0);
+  assert.equal(bestOptionIndex(opts("Bengaluru, Karnataka", "Bidar, Karnataka"), "Bengaluru Karnataka"), 0);
+  assert.equal(bestOptionIndex(opts("India", "Indonesia"), "India (+91)"), 0);
+  assert.equal(bestOptionIndex([...o, { label: "More than 5 years" }], "8 years"), 4);
+  assert.equal(bestOptionIndex(o, "4 years"), 3);
+  assert.equal(bestOptionIndex(opts("1-10", "11-50", "51-200", "201+"), "1,200 employees"), 3);
+  assert.equal(bestOptionIndex(opts("1-3 months", "1-3 years"), "2 years"), 1);
+  assert.equal(bestOptionIndex(opts("18 years", "28 years"), "8 years"), -1);
+  // Sharing some words is not enough: each of these used to pick a wrong option.
+  assert.equal(bestOptionIndex(o, "6+ years"), -1);
+  assert.equal(bestOptionIndex(opts("United States", "United Kingdom"), "United Arab Emirates"), -1);
+  assert.equal(bestOptionIndex(opts("Send to all customers", "Save draft"), "Send to me"), -1);
 });
 
 test("bestOptionIndex matches times across 12h/24h formats and never matches 2:00 to 12:00", () => {
@@ -126,6 +137,26 @@ test("formatItem marks visually-required fields and does not repeat the asterisk
     formatItem({ id: 6, kind: "textbox", label: "Email", value: "x", invalid: true, hint: "Email is required" }, "http://x/"),
     /INVALID: Email is required/,
   );
+});
+
+test("formatState puts page text in place and says what it left out", () => {
+  const s = formatState(
+    [frame([{ id: 1, kind: "button", label: "Select", section: "Flights", before: [{ t: "Vistara · £89", s: "Flights" }] }], { tail: [{ t: "Prices include tax", s: "Flights" }], dropped: 7, textMore: 2, canvas: 60 })],
+    { tabIndex: 0, tabCount: 1 },
+  );
+  assert.match(s, /## Flights\n- Vistara · £89\n\[1\] button "Select"\n- Prices include tax/);
+  assert.match(s, /7 more elements are not listed/);
+  assert.match(s, /2 more lines of page text/);
+  assert.match(s, /canvas covers 60%/);
+});
+
+test("formatState shows only the dialog's own text while a dialog blocks the page", () => {
+  const s = formatState(
+    [frame([{ id: 1, kind: "button", label: "OK", inDialog: true, before: [{ t: "Behind", s: "" }, { t: "Delete 3 files?", s: "", d: true }] }], { dialogs: ["Confirm"] })],
+    { tabIndex: 0, tabCount: 1 },
+  );
+  assert.match(s, /- Delete 3 files\?/);
+  assert.doesNotMatch(s, /Behind/);
 });
 
 function frame(items: FrameData["items"], extra: Partial<FrameData> = {}): FrameData {

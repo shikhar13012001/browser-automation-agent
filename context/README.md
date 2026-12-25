@@ -12,8 +12,8 @@ Suggested files (create whichever you actually need; none are required):
 - `career.md` — resume summary, target roles, comp/location constraints, companies to avoid
 - `files.md` — local paths to things the agent may need to reference or upload, e.g.:
   ```
-  Resume (PDF): C:\Users\ishgu\Documents\resume.pdf
-  Cover letter template: C:\Users\ishgu\Documents\cover-letter-base.md
+  Resume (PDF): C:\Users\you\Documents\resume.pdf
+  Cover letter template: C:\Users\you\Documents\cover-letter-base.md
   ```
 - `preferences.md` — anything else: writing tone, accounts/emails to use for which site, things to always ask before doing
 

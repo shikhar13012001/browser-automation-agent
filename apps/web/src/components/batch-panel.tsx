@@ -5,8 +5,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { Batch } from "@/lib/store";
-import type { BatchReport } from "@/lib/qa-report";
+import { flowVars } from "@intent-agent/protocol/flow";
+import type { Batch, SavedFlow } from "@/lib/store";
+import type { BatchReport } from "@intent-agent/protocol/report";
 
 type BatchResult = { created: number; duplicates: number; invalid: number };
 
@@ -17,7 +18,7 @@ const SEVERITY_VARIANT: Record<string, "destructive" | "default" | "secondary" |
   suggestion: "outline",
 };
 
-// Every run's QA findings in the batch, merged into distinct issues (see lib/qa-report.ts).
+// Every run's QA findings in the batch, merged into distinct issues (see packages/protocol/src/report.ts).
 function BatchReportView({ batchId }: { batchId: string }) {
   const [report, setReport] = useState<BatchReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +56,7 @@ function BatchReportView({ batchId }: { batchId: string }) {
                 <Badge variant={SEVERITY_VARIANT[is.severity] ?? "outline"}>{is.severity}</Badge>
                 <Badge variant="outline">{is.category}</Badge>
                 <span className="font-medium">{is.title}</span>
+                {is.verdict && <Badge variant={is.verdict === "proven" ? "default" : "outline"}>{is.verdict}</Badge>}
                 <span className="text-muted-foreground">
                   · hit by {is.hits} run{is.hits === 1 ? "" : "s"}
                 </span>
@@ -76,12 +78,14 @@ function BatchReportView({ batchId }: { batchId: string }) {
   );
 }
 
-export function BatchPanel() {
+export function BatchPanel({ flows }: { flows: SavedFlow[] }) {
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [promptTemplate, setPromptTemplate] = useState(
     "Find the careers page for {{company}} and list any open roles that match my profile.",
   );
+  const [flowId, setFlowId] = useState("");
+  const [rerun, setRerun] = useState(false);
   const [keyColumn, setKeyColumn] = useState("");
   const [requireApproval, setRequireApproval] = useState(true);
   const [qaMode, setQaMode] = useState(false);
@@ -91,6 +95,8 @@ export function BatchPanel() {
   const [result, setResult] = useState<BatchResult | null>(null);
   const [batches, setBatches] = useState<Batch[]>([]);
   const fileInputId = useId();
+  const flow = flows.find((f) => f.id === flowId);
+  const columns = flow ? flowVars(flow.definition) : [];
 
   const loadBatches = useCallback(() => {
     fetch("/api/batches")
@@ -112,7 +118,9 @@ export function BatchPanel() {
     setResult(null);
     const form = new FormData();
     form.append("file", file);
-    form.append("promptTemplate", promptTemplate);
+    if (flow) form.append("flowId", flow.id);
+    else form.append("promptTemplate", promptTemplate);
+    if (rerun) form.append("rerun", "true");
     form.append("keyColumn", keyColumn);
     form.append("requireApproval", String(requireApproval));
     if (qaMode) form.append("mode", "qa");
@@ -151,12 +159,35 @@ export function BatchPanel() {
             <code className="rounded bg-muted px-1">{"{{column}}"}</code> in the instruction is filled from that row.
             Tasks run one after another.
           </p>
-          <Textarea
-            value={promptTemplate}
-            onChange={(e) => setPromptTemplate(e.target.value)}
-            rows={3}
-            className="resize-none text-sm"
-          />
+          {flows.length > 0 && (
+            <label className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Each row</span>
+              <select
+                value={flow?.id ?? ""}
+                onChange={(e) => setFlowId(e.target.value)}
+                className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring dark:bg-input/30"
+              >
+                <option value="">runs an instruction (uses a model)</option>
+                {flows.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    replays the flow: {f.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {flow ? (
+            <p className="text-sm text-muted-foreground">
+              {columns.length ? `The file needs these columns: ${columns.join(", ")}.` : "This flow has no variables, so every row runs the same steps."}
+            </p>
+          ) : (
+            <Textarea
+              value={promptTemplate}
+              onChange={(e) => setPromptTemplate(e.target.value)}
+              rows={3}
+              className="resize-none text-sm"
+            />
+          )}
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <label className="flex items-center gap-2">
               <span className="text-muted-foreground">Skip repeats by column</span>
@@ -167,6 +198,12 @@ export function BatchPanel() {
                 className="h-8 w-36 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring dark:bg-input/30"
               />
             </label>
+            {keyColumn.trim() && (
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={rerun} onChange={(e) => setRerun(e.target.checked)} />
+                <span>Run rows from earlier batches again</span>
+              </label>
+            )}
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={requireApproval} onChange={(e) => setRequireApproval(e.target.checked)} />
               <span>Ask before any final submit</span>
@@ -198,7 +235,7 @@ export function BatchPanel() {
               className="hidden"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
-            <Button type="button" onClick={run} disabled={!file || busy || !promptTemplate.trim()}>
+            <Button type="button" onClick={run} disabled={!file || busy || (!flow && !promptTemplate.trim())}>
               {busy ? "Queuing..." : "Queue batch"}
             </Button>
           </div>

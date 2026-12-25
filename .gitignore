@@ -2,6 +2,9 @@ node_modules/
 .next/
 dist/
 *.log
+qa-report/
+bench/results/specs/
+test-results/
 
 # personal data -- never commit
 context/*
@@ -10,8 +13,6 @@ context/*
 apps/web/public/uploads/
 resumes/
 apps/daemon/.env
-
-# local chrome debug profile lives outside the repo (D:\claude-work\chrome-debug-profile), nothing here to ignore for it
 
 # generated /brag video assets (large binaries, not shippable app code)
 brag-output/

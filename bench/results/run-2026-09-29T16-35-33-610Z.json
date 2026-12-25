@@ -318,7 +318,7 @@
     "costUsd": 0.00801,
     "usedModel": "openai/gpt-5.4-nano",
     "error": "",
-    "answer": "I opened the practice job page (Job ID: **NW-4471**) and started the application as a guest. I filled **First name (Shikhar), Last name (Gupta), Email (ishgupta2015@gmail.com), Country code (+91 India), Phone (9555607181)**, but the form keeps showing **“City is required”**—no matter what I type/sel"
+    "answer": "I opened the practice job page (Job ID: **NW-4471**) and started the application as a guest. I filled **First name ((first name)), Last name ((last name)), Email ([email removed]), Country code (+91 India), Phone ([phone removed])**, but the form keeps showing **“City is required”**—no matter what I type/sel"
   },
   {
     "config": "5.4-mini",
@@ -383,6 +383,6 @@
     "costUsd": 0.009,
     "usedModel": "openai/gpt-5-mini",
     "error": "",
-    "answer": "What I did\n- Opened the job posting: Software Development Engineer I - Backend (Job ID NW-4471).\n- Accepted cookies and clicked \"Apply now\".\n- Continued as guest on the application form.\n- Filled the personal details:\n  - First name: Shikhar\n  - Last name: Gupta\n  - Email: ishgupta2015@gmail.com\n  -"
+    "answer": "What I did\n- Opened the job posting: Software Development Engineer I - Backend (Job ID NW-4471).\n- Accepted cookies and clicked \"Apply now\".\n- Continued as guest on the application form.\n- Filled the personal details:\n  - First name: (first name)\n  - Last name: (last name)\n  - Email: [email removed]\n  -"
   }
 ]

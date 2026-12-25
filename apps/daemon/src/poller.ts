@@ -1,8 +1,16 @@
+import { directProvider, splitModel } from "./config.js";
 import { readFile } from "node:fs/promises";
-import { runTask, type RunEventKind, type Usage } from "./agent.js";
+import type { Flow, ReplayReport, ReplayResult, Vars } from "@intent-agent/protocol/flow";
+import { MODEL_CHAIN, runTask, type RunEventKind, type Usage } from "./agent.js";
 import { buildPrompt, extractApproval, extractAttention, extractJson, type TaskMode } from "./markers.js";
 import { findLatestScreenshot, sendAttentionEmail } from "./notify.js";
 import { ensureChrome } from "./chrome.js";
+import type { Finding } from "@intent-agent/protocol/finding";
+import { isIrreversible } from "@intent-agent/protocol/flow";
+import { proveFindings } from "./prove.js";
+import { clearRecording, readFindings, readRecording, recordedFlow } from "./recording.js";
+import { replayFindings, runReplay, summarizeReplay, type RepairOutcome } from "./replay.js";
+import { browserTool, guardBrowser } from "./tool-client.js";
 
 const CLOUD_API_URL = process.env.CLOUD_API_URL ?? "http://localhost:3000";
 const DEVICE_ID = process.env.DEVICE_ID ?? "laptop-1";
@@ -21,6 +29,10 @@ type CloudTask = {
   mode?: TaskMode;
   outputSchema?: string;
   requireApproval?: boolean;
+  // Set on a replay: the saved flow to run and the values for its variables.
+  flowId?: string;
+  flow?: Flow;
+  vars?: Vars;
 };
 type TaskStatus = "completed" | "failed" | "needs_attention" | "awaiting_approval";
 
@@ -29,6 +41,9 @@ type ReportExtras = {
   model?: string;
   usage?: Usage;
   resultJson?: unknown;
+  // What the run did, as a flow that can be saved and replayed.
+  recording?: Flow;
+  replay?: ReplayReport;
 };
 
 async function reportResult(
@@ -123,8 +138,74 @@ async function claim(): Promise<CloudTask | undefined> {
   return (await res.json()) as CloudTask;
 }
 
+// Replays a saved flow. Repairs need a model that works in the same browser tool as the replay,
+// which is what the direct engine does; without one a step that can't be found is simply reported.
+async function runFlowTask(task: CloudTask, worker: string): Promise<void> {
+  const startedAt = Date.now();
+  const vars = task.vars ?? {};
+  const onEvent = (kind: RunEventKind, message: string) => postEvent(task.id, kind, message);
+  const models = process.env.INTENT_FLOW_REPAIR !== "0" ? MODEL_CHAIN.filter((m) => directProvider(splitModel(m)[0])?.key) : [];
+
+  const repair = async (prompt: string): Promise<RepairOutcome> => {
+    const since = Date.now();
+    await guardBrowser(worker, true);
+    try {
+      const r = await runTask(prompt, undefined, onEvent, [], { models, engine: "direct", includeContext: false, worker });
+      return { output: r.output, usage: r.usage, model: r.model, recorded: await readRecording(worker, since) };
+    } finally {
+      await guardBrowser(worker, false);
+    }
+  };
+
+  let status: TaskStatus = "failed";
+  let output: string;
+  let extras: ReportExtras = {};
+  try {
+    if (!task.flow) throw new Error("The saved flow no longer exists");
+    const flow = task.flow;
+    await clearRecording(worker);
+    const { report, repaired, usage, model } = await runReplay(flow, vars, !!task.requireApproval, {
+      onEvent,
+      repair: models.length ? repair : undefined,
+      replay: async (args, onStep) => {
+        const out = await browserTool(worker).call("replay", args, onStep);
+        if (out.startsWith("Error:")) throw new Error(out.slice(7));
+        return JSON.parse(out) as ReplayResult;
+      },
+    });
+    status = report.status === "passed" ? "completed" : report.status === "paused" ? "awaiting_approval" : "failed";
+    output = summarizeReplay(report, flow.checks.length);
+    extras = { replay: report, usage, model, recording: repaired };
+    if (task.mode === "qa") extras.resultJson = replayFindings(flow, vars, report);
+    if (status !== "completed") extras.attentionScreenshotUrl = await uploadScreenshot(task.id, startedAt, worker);
+  } catch (err) {
+    output = err instanceof Error ? err.message : String(err);
+  }
+  await clearRecording(worker);
+  console.log(`[poller] replay ${task.id} ${status}: ${output}`);
+  await reportResult(task.id, status, output, undefined, extras).catch((err) => console.error(`[poller] replay ${task.id} finished but could not report the result`, err));
+  if (status === "failed") await sendAttentionEmail({ taskId: task.id, prompt: task.prompt, description: output, dashboardUrl: `${CLOUD_API_URL}/`, taskStartedAt: startedAt, kind: "Failed", worker });
+}
+
+// Bugs filed during a dashboard test are proven in the user's own Chrome, with its logins, and against
+// whatever address they gave. Steps that send, pay or delete are therefore not repeated unless the site
+// runs on this machine or INTENT_QA_REPEAT=1 says it is a test copy.
+async function proveInPlace(task: CloudTask, worker: string, model: string, report: { findings?: Finding[] } | undefined): Promise<{ report: { findings?: Finding[] }; usage?: Usage }> {
+  const filed = await readFindings(worker);
+  const remarks = report?.findings ?? [];
+  if (!filed.length || !directProvider(splitModel(model)[0])?.key) return { report: { ...report, findings: [...filed, ...remarks] } };
+  const entries = await readRecording(worker);
+  const local = (url?: string) => !!url && URL.canParse(url) && /^(localhost|127\.|\[::1\]|.*\.(local|test|localhost)$)/.test(new URL(url).hostname);
+  const commits = (f: Finding) => entries.some((e) => e.type === "step" && (!f.at || e.at <= f.at) && ["click", "click_text", "press"].includes(e.step.do) && isIrreversible(e.step.target?.kind, e.step.target?.label ?? e.step.value));
+  const safe = filed.filter((f) => !task.requireApproval && (process.env.INTENT_QA_REPEAT === "1" || local(f.url) || !commits(f)));
+  const skipped = filed.filter((f) => !safe.includes(f)).map((f): Finding => ({ ...f, proof: { verdict: "unproven", why: "not repeated: the steps send, pay for or delete something (INTENT_QA_REPEAT=1 allows it)", replays: { seen: 0, tried: 0 }, ms: 0 } }));
+  const proved = await proveFindings(safe, { workers: [worker], model, entries, fresh: false, onEvent: (kind, message) => postEvent(task.id, kind, message) });
+  return { report: { ...report, findings: [...proved.findings, ...skipped, ...remarks] }, usage: proved.usage };
+}
+
 // Runs one claimed task on the given worker (its own browser tab) and reports the outcome.
 async function runClaimed(task: CloudTask, worker: string): Promise<void> {
+  if (task.flowId) return runFlowTask(task, worker);
   console.log(
     `[poller] running task ${task.id}${worker ? ` on ${worker}` : ""}${task.sessionId ? ` (continuing session ${task.sessionId})` : ""}: ${task.prompt}`,
   );
@@ -134,6 +215,9 @@ async function runClaimed(task: CloudTask, worker: string): Promise<void> {
   let sessionId: string | undefined;
   let model: string;
   let usage: Usage;
+  await clearRecording(worker);
+  // Where a person has to approve the last step, the page's own "are you sure?" is not the agent's to answer.
+  if (task.requireApproval) await guardBrowser(worker, true);
   try {
     const result = await runTask(
       buildPrompt(task.prompt, {
@@ -144,7 +228,7 @@ async function runClaimed(task: CloudTask, worker: string): Promise<void> {
       task.sessionId,
       (kind, message) => postEvent(task.id, kind, message),
       task.attachments ?? [],
-      { includeContext: task.mode !== "qa", worker },
+      { includeContext: task.mode !== "qa", worker, testing: task.mode === "qa" },
     );
     output = result.output;
     sessionId = result.sessionId;
@@ -153,6 +237,7 @@ async function runClaimed(task: CloudTask, worker: string): Promise<void> {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`[poller] task ${task.id} failed: ${message}`);
+    if (task.requireApproval) await guardBrowser(worker, false).catch(() => {});
     await reportResult(task.id, "failed", message, task.sessionId).catch((reportErr) =>
       console.error(`[poller] also failed to report failure for ${task.id}`, reportErr),
     );
@@ -164,8 +249,16 @@ async function runClaimed(task: CloudTask, worker: string): Promise<void> {
   const attentionDescription = extractAttention(output);
   const approvalDescription = attentionDescription ? undefined : extractApproval(output);
   const wantsJson = task.mode === "qa" || Boolean(task.outputSchema?.trim());
-  const resultJson = wantsJson ? extractJson(output) : undefined;
-  const base: ReportExtras = { model, usage, ...(resultJson !== undefined ? { resultJson } : {}) };
+  let resultJson = wantsJson ? extractJson(output) : undefined;
+  if (task.requireApproval) await guardBrowser(worker, false).catch(() => {});
+  if (task.mode === "qa") {
+    const p = await proveInPlace(task, worker, model, resultJson as { findings?: Finding[] } | undefined);
+    resultJson = p.report;
+    if (p.usage) usage = { ...usage, inputTokens: usage.inputTokens + p.usage.inputTokens, outputTokens: usage.outputTokens + p.usage.outputTokens, cost: usage.cost + p.usage.cost };
+  }
+  const recording = await recordedFlow(worker, task.vars);
+  await clearRecording(worker); // it holds what was typed into forms
+  const base: ReportExtras = { model, usage, ...(resultJson !== undefined ? { resultJson } : {}), ...(recording ? { recording } : {}) };
 
   try {
     if (approvalDescription) {
@@ -217,7 +310,6 @@ const CONCURRENCY = Math.max(1, Number(process.env.INTENT_AGENT_CONCURRENCY ?? 1
 
 export function startPolling(): void {
   console.log(`[poller] polling ${CLOUD_API_URL} as device "${DEVICE_ID}" every ${POLL_INTERVAL_MS}ms, ${CONCURRENCY} worker${CONCURRENCY === 1 ? "" : "s"}`);
-  void failOrphanedTasks();
   const free = Array.from({ length: CONCURRENCY }, (_, n) => (n === 0 ? "" : `w${n + 1}`));
   let wake: () => void = () => {};
   // One dispatcher, not one poll loop per worker: it claims a task, hands it to a free worker and
@@ -249,5 +341,6 @@ export function startPolling(): void {
         });
     }
   };
-  void dispatch();
+  // Before the first claim: a task claimed meanwhile would look orphaned too.
+  void failOrphanedTasks().then(dispatch);
 }

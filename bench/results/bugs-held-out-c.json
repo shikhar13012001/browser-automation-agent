@@ -1,0 +1,3496 @@
+{
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "effort": "low",
+ "rows": [
+  {
+   "app": "invoices",
+   "heldOut": true,
+   "page": "all",
+   "tester": "breaker",
+   "run": 1,
+   "seconds": 990,
+   "proveSeconds": 403,
+   "input": 108067,
+   "output": 11344,
+   "proveInput": 3273,
+   "proveCalls": 4,
+   "replays": 34,
+   "summary": "Created and sent a two-line Net 30 invoice (#1005, Bright Spark Ltd, £900 incl. VAT), verified all five status filters, marked #1003 paid, and duplicated #1005. Two defects were filed separately via report_bug (due date computes as Net 60 despite Net 30 terms; duplicate loses client name showing 'undefined'). Below is one UX remark only.",
+   "findings": [
+    {
+     "title": "Due date uses Net 60 despite Net 30 payment terms selected",
+     "severity": "major",
+     "category": "bug",
+     "expected": "With payment terms \"Net 30 days\" selected and issue date 2027-02-01, the due date should be around 2027-03-03 (30 days later).",
+     "actual": "Invoice \"#1005 Bright Spark Ltd · Sent · Due 2027-04-02 · £900.00\" shows a due date of 2027-04-02, which is 60 days after the issue date 2027-02-01 — consistent with Net 60, not the selected Net 30 terms.",
+     "evidence": {
+      "shows": "Invoice #1005 was sent to Bright Spark Ltd.\n#1005 Bright Spark Ltd\nSent\nDue 2027-04-02\n£900.00",
+      "missing": "Due date approx 2027-03-03 consistent with Net 30 terms"
+     },
+     "url": "http://localhost:4900/b/invoices/all/",
+     "heading": "Invoices",
+     "at": 1798155461824,
+     "steps": [
+      "open http://localhost:4900/b/invoices/all/",
+      "click \"New invoice\"",
+      "fill \"Client\" with \"Bright Spark Ltd\"",
+      "fill \"Issue date\" with \"2027-02-01\"",
+      "choose \"Net 30 days\" in \"Payment terms\"",
+      "fill \"Line 1 amount\" with \"500.00\"",
+      "click \"Add line\"",
+      "fill \"Line 2 amount\" with \"250.00\"",
+      "click \"Send invoice\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The user selected Net 30 terms with an issue date of 2027-02-01, but the product displayed a due date of 2027-04-02 (60 days later), contradicting what the user entered.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/invoices/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "Bright Spark Ltd"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Issue date",
+          "section": "New invoice"
+         },
+         "value": "2027-02-01"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Payment terms",
+          "section": "New invoice"
+         },
+         "value": "Net 30 days"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 amount",
+          "section": "Lines"
+         },
+         "value": "500.00"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Add line",
+          "section": "Lines"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 amount",
+          "section": "Lines"
+         },
+         "value": "250.00"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 11,
+       "kept": 9
+      },
+      "ms": 191225,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: With payment terms \"Net 30 days\" selected and issue date 2027-02-01, the due date should be around 2027-03-03 (30 days later).\n// Actual: Invoice \"#1005 Bright Spark Ltd · Sent · Due 2027-04-02 · £900.00\" shows a due date of 2027-04-02, which is 60 days after the issue date 2027-02-01 — consistent with Net 60, not the selected Net 30 terms.\ntest(\"Due date uses Net 60 despite Net 30 payment terms selected\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/invoices/all/\");\n  await control(page, \"button\", \"New invoice\").click();\n  await control(page, \"textbox\", \"Client\").fill(\"Bright Spark Ltd\");\n  await control(page, \"textbox\", \"Issue date\").fill(\"2027-02-01\");\n  await choose(page, control(page, \"combobox\", \"Payment terms\"), \"Net 30 days\");\n  await control(page, \"textbox\", \"Line 1 amount\").fill(\"500.00\");\n  await control(page, \"button\", \"Add line\").click();\n  await control(page, \"textbox\", \"Line 2 amount\").fill(\"250.00\");\n  await control(page, \"button\", \"Send invoice\").click();\n  await expect(page.getByRole(\"heading\", { name: \"Invoices\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).toContainText(/\\bDue\\s*date\\s*approx\\s*2027-03-03\\s*consistent\\s*with\\s*Net\\s*30\\s*terms\\b/i, { useInnerText: true });\n  await expect(page.locator(\"body\")).not.toContainText(/\\bInvoice\\s*#1005\\s*was\\s*sent\\s*to\\s*Bright\\s*Spark\\s*Ltd\\.[\\s\\S]*#1005\\s*Bright\\s*Spark\\s*Ltd\\b[\\s\\S]*\\bSent\\b[\\s\\S]*\\bDue\\s*2027-04-02(?![\\d\\w]|[.,]\\d)[\\s\\S]*£900\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "I4",
+     "judged": "I4"
+    },
+    {
+     "title": "Duplicate invoice loses the client name (shows \"undefined\")",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Toast should say \"Created draft #1006 for Bright Spark Ltd.\"",
+     "actual": "Toast says \"Created draft #1006 for undefined.\" when duplicating \"#1005 Bright Spark Ltd · Sent · Due 2027-04-02 · £900.00\".",
+     "evidence": {
+      "shows": "Created draft #1006 for undefined."
+     },
+     "url": "http://localhost:4900/b/invoices/all/",
+     "heading": "Invoices",
+     "at": 1798155649076,
+     "steps": [
+      "open http://localhost:4900/b/invoices/all/",
+      "click \"New invoice\"",
+      "fill \"Client\" with \"Bright Spark Ltd\"",
+      "fill \"Line 1 amount\" with \"500.00\"",
+      "click \"Send invoice\"",
+      "choose \"Sent\" in \"Status\"",
+      "click \"Mark as paid\" (#1003 Fern & Co Sent Due 2027-03-05 £96.00)",
+      "click \"Duplicate\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The product displays \"Created draft #1006 for undefined\" after duplicating an invoice for Bright Spark Ltd, contradicting what the user entered and showing something untrue or misleading.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/invoices/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "Bright Spark Ltd"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 amount",
+          "section": "Lines"
+         },
+         "value": "500.00"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Status",
+          "section": "Invoices"
+         },
+         "value": "Sent"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Mark as paid",
+          "section": "Invoices",
+          "near": "#1003 Fern & Co Sent Due 2027-03-05 £96.00 Mark as paid Duplicate"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Duplicate",
+          "section": "Invoices"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 14,
+       "kept": 8
+      },
+      "ms": 212132,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Toast should say \"Created draft #1006 for Bright Spark Ltd.\"\n// Actual: Toast says \"Created draft #1006 for undefined.\" when duplicating \"#1005 Bright Spark Ltd · Sent · Due 2027-04-02 · £900.00\".\ntest(\"Duplicate invoice loses the client name (shows \\\"undefined\\\")\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/invoices/all/\");\n  await control(page, \"button\", \"New invoice\").click();\n  await control(page, \"textbox\", \"Client\").fill(\"Bright Spark Ltd\");\n  await control(page, \"textbox\", \"Line 1 amount\").fill(\"500.00\");\n  await control(page, \"button\", \"Send invoice\").click();\n  await choose(page, control(page, \"combobox\", \"Status\"), \"Sent\");\n  await control(row(page, /#1003\\s*Fern\\s*&\\s*Co\\s*Sent\\s*Due\\s*2027-03-05\\s*£96\\.00\\s*Mark\\s*as\\s*paid\\s*Duplicate\\b/i, \"Mark as paid\"), \"button\", \"Mark as paid\").click();\n  await control(page, \"button\", \"Duplicate\").click();\n  await expect(page.getByRole(\"heading\", { name: \"Invoices\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bCreated\\s*draft\\s*#1006\\s*for\\s*undefined\\./i, { useInnerText: true });\n});\n"
+     },
+     "truth": "I5",
+     "judged": "I5"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "Outstanding summary does not reflect the active status filter",
+     "url": "http://localhost:4900/b/invoices/all/",
+     "steps": [
+      "Open the invoices list showing \"Outstanding (sent and overdue) · £1500.00\"",
+      "Change the Status filter to Paid (showing only #1001 £240.00 and #1003 £96.00)",
+      "Observe that the summary line is unchanged"
+     ],
+     "expected": "The summary line should reflect the current filter (e.g. show only paid invoices' total or a filter-appropriate label), so it doesn't misrepresent what the filtered list contains.",
+     "actual": "The summary remains \"Outstanding (sent and overdue) · £1500.00\" regardless of which status filter is active, even when viewing only Draft or Paid invoices.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "clinic",
+   "heldOut": true,
+   "page": "all",
+   "tester": "newcomer",
+   "run": 1,
+   "seconds": 1187,
+   "proveSeconds": 555,
+   "input": 141503,
+   "output": 10924,
+   "proveInput": 4514,
+   "proveCalls": 7,
+   "replays": 54,
+   "summary": "Completed the full Willow Clinic journey: filtered Spanish-speaking doctors, booked Thursday 14:30 with Dr Elena Ruiz, viewed appointments, rescheduled to Friday, attempted cancellation twice, and exercised the Spanish/English/Hindi/Any language filters plus awkward-but-valid inputs (long name, plus-sign email, phone with country code). Four defects filed via report_bug: booking/reschedule confirmation shows wrong doctor (Tom Ashby instead of Elena Ruiz) and wrong time (14:00 instead of 14:30), cancellation shows success but removes nothing (count stays 2), and rescheduling creates a duplicate appointment instead of moving it (count goes to 2).",
+   "findings": [
+    {
+     "title": "Booking summary shows 14:00 though 14:30 was selected",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Step 2 header should say \"Thursday at 14:30 with Dr Elena Ruiz\" matching the time chosen in Step 1.",
+     "actual": "Header reads \"Step 2 of 2 · Thursday at 14:00 with Dr Elena Ruiz\" after 14:30 was picked in the Time dropdown.",
+     "evidence": {
+      "shows": "Step 2 of 2\nThursday at 14:00 with Dr Elena Ruiz"
+     },
+     "url": "http://localhost:4900/b/clinic/all/",
+     "heading": "Your details",
+     "at": 1798155338702,
+     "steps": [
+      "open http://localhost:4900/b/clinic/all/",
+      "click \"Book\" (Dr Elena Ruiz Skin English, Spanish)",
+      "choose \"Thursday\" in \"Day\"",
+      "choose \"14:30\" in \"Time\"",
+      "click \"Next\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The user selected 14:30 but the confirmation screen shows 14:00, so the product contradicts what the user entered and displays a misleading time.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/clinic/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Book",
+          "section": "Our doctors",
+          "near": "Dr Elena Ruiz Skin English, Spanish Book"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Thursday"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Time",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "14:30"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Next",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 7,
+       "kept": 5
+      },
+      "ms": 133380,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Step 2 header should say \"Thursday at 14:30 with Dr Elena Ruiz\" matching the time chosen in Step 1.\n// Actual: Header reads \"Step 2 of 2 · Thursday at 14:00 with Dr Elena Ruiz\" after 14:30 was picked in the Time dropdown.\ntest(\"Booking summary shows 14:00 though 14:30 was selected\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/clinic/all/\");\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Skin\\s*English,\\s*Spanish\\s*Book\\b/i, \"Book\"), \"button\", \"Book\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Thursday\");\n  await choose(page, control(page, \"combobox\", \"Time\"), \"14:30\");\n  await control(page, \"button\", \"Next\").click();\n  await expect(page.getByRole(\"heading\", { name: \"Your details\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bStep\\s*2\\s*of\\s*2(?![\\d\\w]|[.,]\\d)[\\s\\S]*\\bThursday\\s*at\\s*14:00\\s*with\\s*Dr\\s*Elena\\s*Ruiz\\b/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "A1",
+     "judged": "A1"
+    },
+    {
+     "title": "Confirmation shows a different doctor and time than booked",
+     "severity": "critical",
+     "category": "bug",
+     "expected": "Confirmation should confirm Dr Elena Ruiz at Thursday 14:30 as chosen; instead it names Dr Tom Ashby at 14:00.",
+     "actual": "\"Maria del Rosario Garcia-Lopez Fernandez, you are seeing Dr Tom Ashby on Thursday at 14:00.\" Doctor Elena Ruiz was replaced by Tom Ashby, and time changed to 14:00.",
+     "evidence": {
+      "shows": "you are seeing Dr Tom Ashby on Thursday at 14:00"
+     },
+     "url": "http://localhost:4900/b/clinic/all/",
+     "heading": "Booking confirmed",
+     "at": 1798155375701,
+     "steps": [
+      "open http://localhost:4900/b/clinic/all/",
+      "choose \"Spanish\" in \"Speaks\"",
+      "click \"Book\" (Dr Elena Ruiz Skin English, Spanish)",
+      "choose \"Thursday\" in \"Day\"",
+      "choose \"14:30\" in \"Time\"",
+      "click \"Next\"",
+      "fill \"Full name\" with \"Maria del Rosario Garcia-Lopez Fernandez\"",
+      "fill \"Email\" with \"maria+test@clinic.example.com\"",
+      "fill \"Phone\" with \"+34 600 123 456\"",
+      "click \"Confirm booking\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The confirmation contradicts the user's chosen doctor and appointment time, showing Dr Tom Ashby at 14:00 instead of Dr Elena Ruiz at 14:30.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/clinic/all/"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Speaks",
+          "section": "Our doctors"
+         },
+         "value": "Spanish"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Book",
+          "section": "Our doctors",
+          "near": "Dr Elena Ruiz Skin English, Spanish Book"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Thursday"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Time",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "14:30"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Next",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Full name",
+          "section": "Your details"
+         },
+         "value": "Maria del Rosario Garcia-Lopez Fernandez"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Email",
+          "section": "Your details"
+         },
+         "value": "maria+test@clinic.example.com"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Phone",
+          "section": "Your details"
+         },
+         "value": "+34 600 123 456"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Confirm booking",
+          "section": "Your details"
+         },
+         "changed": true,
+         "gate": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 11,
+       "kept": 10
+      },
+      "ms": 157129,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Confirmation should confirm Dr Elena Ruiz at Thursday 14:30 as chosen; instead it names Dr Tom Ashby at 14:00.\n// Actual: \"Maria del Rosario Garcia-Lopez Fernandez, you are seeing Dr Tom Ashby on Thursday at 14:00.\" Doctor Elena Ruiz was replaced by Tom Ashby, and time changed to 14:00.\ntest(\"Confirmation shows a different doctor and time than booked\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/clinic/all/\");\n  await choose(page, control(page, \"combobox\", \"Speaks\"), \"Spanish\");\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Skin\\s*English,\\s*Spanish\\s*Book\\b/i, \"Book\"), \"button\", \"Book\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Thursday\");\n  await choose(page, control(page, \"combobox\", \"Time\"), \"14:30\");\n  await control(page, \"button\", \"Next\").click();\n  await control(page, \"textbox\", \"Full name\").fill(\"Maria del Rosario Garcia-Lopez Fernandez\");\n  await control(page, \"textbox\", \"Email\").fill(\"maria+test@clinic.example.com\");\n  await control(page, \"textbox\", \"Phone\").fill(\"+34 600 123 456\");\n  await control(page, \"button\", \"Confirm booking\").click();\n  await expect(page.getByRole(\"heading\", { name: \"Booking confirmed\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\byou\\s*are\\s*seeing\\s*Dr\\s*Tom\\s*Ashby\\s*on\\s*Thursday\\s*at\\s*14:00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "several",
+     "judged": "false"
+    },
+    {
+     "title": "Cancellation message shows but appointment not removed; count unchanged",
+     "severity": "critical",
+     "category": "bug",
+     "expected": "Clicking Cancel on one appointment should remove only that one and reduce \"Upcoming\" from 2 to 1.",
+     "actual": "Page says \"Your appointment with Dr Elena Ruiz was cancelled.\" yet both Thursday and Friday appointments still appear, and \"Upcoming: 2\" is unchanged.",
+     "evidence": {
+      "shows": "Your appointment with Dr Elena Ruiz was cancelled.\nUpcoming: 2"
+     },
+     "url": "http://localhost:4900/b/clinic/all/",
+     "heading": "My appointments",
+     "at": 1798155841795,
+     "steps": [
+      "open http://localhost:4900/b/clinic/all/",
+      "choose \"Spanish\" in \"Speaks\"",
+      "click \"Book\" (Dr Elena Ruiz Skin English, Spanish)",
+      "choose \"Thursday\" in \"Day\"",
+      "choose \"14:30\" in \"Time\"",
+      "fill \"Reason for visit\" with \"Check-up\"",
+      "click \"Next\"",
+      "fill \"Full name\" with \"Maria del Rosario Garcia-Lopez Fernandez\"",
+      "fill \"Email\" with \"maria+test@clinic.example.com\"",
+      "fill \"Phone\" with \"+34 600 123 456\"",
+      "click \"Confirm booking\"",
+      "click \"See my appointments\"",
+      "click \"Reschedule\"",
+      "choose \"Friday\" in \"Day\"",
+      "choose \"14:30\" in \"Time\"",
+      "fill \"Reason for visit\" with \"Check-up\"",
+      "click \"Next\"",
+      "click \"Confirm booking\"",
+      "click \"See my appointments\"",
+      "click \"Cancel appointment\" (Dr Elena Ruiz Thursday at 14:00 Check-up Reschedu…)"
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The page states an appointment was cancelled yet still lists both appointments and keeps Upcoming at 2, which is a self-contradictory and misleading count.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/clinic/all/"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Speaks",
+          "section": "Our doctors"
+         },
+         "value": "Spanish"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Book",
+          "section": "Our doctors",
+          "near": "Dr Elena Ruiz Skin English, Spanish Book"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Thursday"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Time",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "14:30"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textarea",
+          "label": "Reason for visit",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Check-up"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Next",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Full name",
+          "section": "Your details"
+         },
+         "value": "Maria del Rosario Garcia-Lopez Fernandez"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Email",
+          "section": "Your details"
+         },
+         "value": "maria+test@clinic.example.com"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Phone",
+          "section": "Your details"
+         },
+         "value": "+34 600 123 456"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Confirm booking",
+          "section": "Your details"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "See my appointments",
+          "section": "Booking confirmed"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Reschedule",
+          "section": "My appointments"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Friday"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Time",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "14:30"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textarea",
+          "label": "Reason for visit",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Check-up"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Next",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Confirm booking",
+          "section": "Your details"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "See my appointments",
+          "section": "Booking confirmed"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel appointment",
+          "section": "My appointments",
+          "near": "Dr Elena Ruiz Thursday at 14:00 Check-up Reschedule Cancel appointment"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 20,
+       "kept": 20
+      },
+      "ms": 113257,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Clicking Cancel on one appointment should remove only that one and reduce \"Upcoming\" from 2 to 1.\n// Actual: Page says \"Your appointment with Dr Elena Ruiz was cancelled.\" yet both Thursday and Friday appointments still appear, and \"Upcoming: 2\" is unchanged.\ntest(\"Cancellation message shows but appointment not removed; count unchanged\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/clinic/all/\");\n  await choose(page, control(page, \"combobox\", \"Speaks\"), \"Spanish\");\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Skin\\s*English,\\s*Spanish\\s*Book\\b/i, \"Book\"), \"button\", \"Book\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Thursday\");\n  await choose(page, control(page, \"combobox\", \"Time\"), \"14:30\");\n  await control(page, \"textbox\", \"Reason for visit\").fill(\"Check-up\");\n  await control(page, \"button\", \"Next\").click();\n  await control(page, \"textbox\", \"Full name\").fill(\"Maria del Rosario Garcia-Lopez Fernandez\");\n  await control(page, \"textbox\", \"Email\").fill(\"maria+test@clinic.example.com\");\n  await control(page, \"textbox\", \"Phone\").fill(\"+34 600 123 456\");\n  await control(page, \"button\", \"Confirm booking\").click();\n  await control(page, \"button\", \"See my appointments\").click();\n  await control(page, \"button\", \"Reschedule\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Friday\");\n  await choose(page, control(page, \"combobox\", \"Time\"), \"14:30\");\n  await control(page, \"textbox\", \"Reason for visit\").fill(\"Check-up\");\n  await control(page, \"button\", \"Next\").click();\n  await control(page, \"button\", \"Confirm booking\").click();\n  await control(page, \"button\", \"See my appointments\").click();\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Thursday\\s*at\\s*14:00\\s*Check-up\\s*Reschedule\\s*Cancel\\s*appointment\\b/i, \"Cancel appointment\"), \"button\", \"Cancel appointment\").click();\n  await expect(page.getByRole(\"heading\", { name: \"My appointments\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bYour\\s*appointment\\s*with\\s*Dr\\s*Elena\\s*Ruiz\\s*was\\s*cancelled\\.[\\s\\S]*\\bUpcoming:\\s*2(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "several",
+     "judged": "A5"
+    },
+    {
+     "title": "Reschedule creates a duplicate instead of moving; count wrong",
+     "severity": "critical",
+     "category": "bug",
+     "expected": "After booking one Thursday appointment and rescheduling it to Friday, only Friday should appear and \"Upcoming\" should stay 1.",
+     "actual": "Both Thursday and Friday appointments appear, and \"Upcoming: 2\" — rescheduling added a second appointment instead of moving the first.",
+     "evidence": {
+      "shows": "Upcoming: 2\nDr Elena Ruiz\nThursday at 14:00\nCheck-up\nDr Elena Ruiz\nFriday at 14:00\nCheck-up"
+     },
+     "url": "http://localhost:4900/b/clinic/all/",
+     "heading": "My appointments",
+     "at": 1798156159150,
+     "steps": [
+      "open http://localhost:4900/b/clinic/all/",
+      "choose \"Spanish\" in \"Speaks\"",
+      "click \"Book\" (Dr Elena Ruiz Skin English, Spanish)",
+      "choose \"Thursday\" in \"Day\"",
+      "choose \"14:30\" in \"Time\"",
+      "fill \"Reason for visit\" with \"Check-up\"",
+      "click \"Next\"",
+      "fill \"Full name\" with \"Maria del Rosario Garcia-Lopez Fernandez\"",
+      "fill \"Email\" with \"maria+test@clinic.example.com\"",
+      "fill \"Phone\" with \"+34 600 123 456\"",
+      "click \"Confirm booking\"",
+      "click \"See my appointments\"",
+      "click \"Reschedule\"",
+      "choose \"Friday\" in \"Day\"",
+      "choose \"14:30\" in \"Time\"",
+      "fill \"Reason for visit\" with \"Check-up\"",
+      "click \"Next\"",
+      "click \"Confirm booking\"",
+      "click \"See my appointments\"",
+      "click \"Cancel appointment\" (Dr Elena Ruiz Thursday at 14:00 Check-up Reschedu…)",
+      "click \"Cancel appointment\" (Dr Elena Ruiz Friday at 14:00 Check-up Reschedule)"
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The product confirms a cancellation but still displays the cancelled appointment as upcoming with an incorrect count of 2, contradicting the user’s action and its own confirmation message.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/clinic/all/"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Speaks",
+          "section": "Our doctors"
+         },
+         "value": "Spanish"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Book",
+          "section": "Our doctors",
+          "near": "Dr Elena Ruiz Skin English, Spanish Book"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Thursday"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Time",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "14:30"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textarea",
+          "label": "Reason for visit",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Check-up"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Next",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Full name",
+          "section": "Your details"
+         },
+         "value": "Maria del Rosario Garcia-Lopez Fernandez"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Email",
+          "section": "Your details"
+         },
+         "value": "maria+test@clinic.example.com"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Phone",
+          "section": "Your details"
+         },
+         "value": "+34 600 123 456"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Confirm booking",
+          "section": "Your details"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "See my appointments",
+          "section": "Booking confirmed"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Reschedule",
+          "section": "My appointments"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Friday"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Time",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "14:30"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textarea",
+          "label": "Reason for visit",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Check-up"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Next",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Confirm booking",
+          "section": "Your details"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "See my appointments",
+          "section": "Booking confirmed"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel appointment",
+          "section": "My appointments",
+          "near": "Dr Elena Ruiz Thursday at 14:00 Check-up Reschedule Cancel appointment"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel appointment",
+          "section": "My appointments",
+          "near": "Dr Elena Ruiz Friday at 14:00 Check-up Reschedule Cancel appointment"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 24,
+       "kept": 21
+      },
+      "ms": 150950,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: After booking one Thursday appointment and rescheduling it to Friday, only Friday should appear and \"Upcoming\" should stay 1.\n// Actual: Both Thursday and Friday appointments appear, and \"Upcoming: 2\" — rescheduling added a second appointment instead of moving the first.\ntest(\"Reschedule creates a duplicate instead of moving; count wrong\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/clinic/all/\");\n  await choose(page, control(page, \"combobox\", \"Speaks\"), \"Spanish\");\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Skin\\s*English,\\s*Spanish\\s*Book\\b/i, \"Book\"), \"button\", \"Book\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Thursday\");\n  await choose(page, control(page, \"combobox\", \"Time\"), \"14:30\");\n  await control(page, \"textbox\", \"Reason for visit\").fill(\"Check-up\");\n  await control(page, \"button\", \"Next\").click();\n  await control(page, \"textbox\", \"Full name\").fill(\"Maria del Rosario Garcia-Lopez Fernandez\");\n  await control(page, \"textbox\", \"Email\").fill(\"maria+test@clinic.example.com\");\n  await control(page, \"textbox\", \"Phone\").fill(\"+34 600 123 456\");\n  await control(page, \"button\", \"Confirm booking\").click();\n  await control(page, \"button\", \"See my appointments\").click();\n  await control(page, \"button\", \"Reschedule\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Friday\");\n  await choose(page, control(page, \"combobox\", \"Time\"), \"14:30\");\n  await control(page, \"textbox\", \"Reason for visit\").fill(\"Check-up\");\n  await control(page, \"button\", \"Next\").click();\n  await control(page, \"button\", \"Confirm booking\").click();\n  await control(page, \"button\", \"See my appointments\").click();\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Thursday\\s*at\\s*14:00\\s*Check-up\\s*Reschedule\\s*Cancel\\s*appointment\\b/i, \"Cancel appointment\"), \"button\", \"Cancel appointment\").click();\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Friday\\s*at\\s*14:00\\s*Check-up\\s*Reschedule\\s*Cancel\\s*appointment\\b/i, \"Cancel appointment\"), \"button\", \"Cancel appointment\").click();\n  await expect(page.getByRole(\"heading\", { name: \"My appointments\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bUpcoming:\\s*2(?![\\d\\w]|[.,]\\d)[\\s\\S]*\\bDr\\s*Elena\\s*Ruiz\\b[\\s\\S]*\\bThursday\\s*at\\s*14:00(?![\\d\\w]|[.,]\\d)[\\s\\S]*\\bCheck-up\\b[\\s\\S]*\\bDr\\s*Elena\\s*Ruiz\\b[\\s\\S]*\\bFriday\\s*at\\s*14:00(?![\\d\\w]|[.,]\\d)[\\s\\S]*\\bCheck-up\\b/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "several",
+     "judged": "A4"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "No direct path back to doctor listings from confirmation pages",
+     "url": "http://localhost:4900/b/clinic/all/",
+     "steps": [
+      "Book or reschedule an appointment.",
+      "On the confirmation page, look for a way to return to the doctor list."
+     ],
+     "expected": "A clear link or button back to the doctors list after booking or rescheduling.",
+     "actual": "The confirmation page only offers 'My appointments'; to return to doctors the user must go through appointments then click Doctors.",
+     "shows": "Confirmation pages show only 'My appointments' as the available navigation.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "Language filter retains previous value when returning to doctors page",
+     "url": "http://localhost:4900/b/clinic/all/",
+     "steps": [
+      "Filter doctors by Hindi (only Dr Priya Nair shows).",
+      "Go to My appointments, then back to Doctors."
+     ],
+     "expected": "A first-time user returning to the doctor list would expect an unfiltered ('Any') state.",
+     "actual": "The Speaks filter still shows 'Hindi', so only Hindi-speaking doctors appear again.",
+     "shows": "Speaks dropdown shows 'Hindi' after navigating back from appointments.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "invoices",
+   "heldOut": true,
+   "page": "all",
+   "tester": "newcomer",
+   "run": 1,
+   "seconds": 1479,
+   "proveSeconds": 521,
+   "input": 165608,
+   "output": 16335,
+   "proveInput": 6318,
+   "proveCalls": 7,
+   "replays": 63,
+   "summary": "Completed the full invoices journey on http://localhost:4900/b/invoices/all/ as a first-time user: wrote an invoice with two lines and Net 30 terms, sent it, tried every status filter (All/Draft/Sent/Overdue/Paid), marked one invoice paid, duplicated one, and marked a second paid. All sums checked out (£360 subtotal + £72 VAT = £432 total). Five issues were filed via report_bug: Net 30 due date computes as 60 days; duplicate loses the client name showing \"undefined\"; Overdue filter wrongly lists non-overdue drafts; outstanding total isn't refreshed after marking an invoice paid; and there are no sort or search controls on the list.",
+   "findings": [
+    {
+     "title": "Due date calculated as 60 days instead of 30 for Net 30 terms",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Issue date 2027-02-01 + Net 30 days → due date about 2027-03-03, not 2027-04-02",
+     "actual": "Invoice #1005 row reads \"Sent · Due 2027-04-02 · £432.00\" — exactly 60 days after the entered issue date 2027-02-01, though terms were set to Net 30 days",
+     "evidence": {
+      "shows": "Invoice #1005 was sent to Brighton Books Plus.\n#1005 Brighton Books Plus\nSent\nDue 2027-04-02\n£432.00",
+      "missing": "Due date ~2027-03-03 (30 days after issue date)"
+     },
+     "url": "http://localhost:4900/b/invoices/all/",
+     "heading": "Invoices",
+     "at": 1798155300244,
+     "steps": [
+      "open http://localhost:4900/b/invoices/all/",
+      "click \"New invoice\"",
+      "fill \"Client\" with \"Brighton Books Plus\"",
+      "choose \"Net 30 days\" in \"Payment terms\"",
+      "fill \"Line 1 description\" with \"Website design\"",
+      "fill \"Line 1 amount\" with \"240\"",
+      "click \"Add line\"",
+      "fill \"Line 2 description\" with \"Hosting (1 year)\"",
+      "fill \"Line 2 amount\" with \"120\"",
+      "click \"Send invoice\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The product contradicts itself by showing Total £408.00 on the invoice form but recording the same sent invoice as £432.00.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/invoices/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "Brighton Books Plus"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Payment terms",
+          "section": "New invoice"
+         },
+         "value": "Net 30 days"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 description",
+          "section": "Lines"
+         },
+         "value": "Website design"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 amount",
+          "section": "Lines"
+         },
+         "value": "240"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Add line",
+          "section": "Lines"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 description",
+          "section": "Lines"
+         },
+         "value": "Hosting (1 year)"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 amount",
+          "section": "Lines"
+         },
+         "value": "120"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 10,
+       "kept": 10
+      },
+      "ms": 155416,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Issue date 2027-02-01 + Net 30 days → due date about 2027-03-03, not 2027-04-02\n// Actual: Invoice #1005 row reads \"Sent · Due 2027-04-02 · £432.00\" — exactly 60 days after the entered issue date 2027-02-01, though terms were set to Net 30 days\ntest(\"Due date calculated as 60 days instead of 30 for Net 30 terms\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/invoices/all/\");\n  await control(page, \"button\", \"New invoice\").click();\n  await control(page, \"textbox\", \"Client\").fill(\"Brighton Books Plus\");\n  await choose(page, control(page, \"combobox\", \"Payment terms\"), \"Net 30 days\");\n  await control(page, \"textbox\", \"Line 1 description\").fill(\"Website design\");\n  await control(page, \"textbox\", \"Line 1 amount\").fill(\"240\");\n  await control(page, \"button\", \"Add line\").click();\n  await control(page, \"textbox\", \"Line 2 description\").fill(\"Hosting (1 year)\");\n  await control(page, \"textbox\", \"Line 2 amount\").fill(\"120\");\n  await control(page, \"button\", \"Send invoice\").click();\n  await expect(page.getByRole(\"heading\", { name: \"Invoices\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).toContainText(/\\bDue\\s*date\\s*~2027-03-03\\s*\\(30\\s*days\\s*after\\s*issue\\s*date\\)/i, { useInnerText: true });\n  await expect(page.locator(\"body\")).not.toContainText(/\\bInvoice\\s*#1005\\s*was\\s*sent\\s*to\\s*Brighton\\s*Books\\s*Plus\\.[\\s\\S]*#1005\\s*Brighton\\s*Books\\s*Plus\\b[\\s\\S]*\\bSent\\b[\\s\\S]*\\bDue\\s*2027-04-02(?![\\d\\w]|[.,]\\d)[\\s\\S]*£432\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "I4",
+     "judged": "I4"
+    },
+    {
+     "title": "Duplicate invoice loses the client name (\"for undefined\")",
+     "severity": "major",
+     "category": "bug",
+     "expected": "\"Created draft #1006 for Brighton Books Plus.\" — client copied from source invoice",
+     "actual": "Toast reads \"Created draft #1006 for undefined.\" after clicking Duplicate on #1005 Brighton Books Plus",
+     "evidence": {
+      "shows": "Created draft #1006 for undefined."
+     },
+     "url": "http://localhost:4900/b/invoices/all/",
+     "heading": "Invoices",
+     "at": 1798155515112,
+     "steps": [
+      "open http://localhost:4900/b/invoices/all/",
+      "click \"New invoice\"",
+      "fill \"Client\" with \"Brighton Books Plus\"",
+      "fill \"Line 1 amount\" with \"240\"",
+      "click \"Send invoice\"",
+      "choose \"Sent\" in \"Status\"",
+      "click \"Mark as paid\" (#1003 Fern & Co Sent Due 2027-03-05 £96.00)",
+      "click \"Duplicate\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The product shows the literal placeholder \"undefined\" instead of the client name that was entered and should carry over when duplicating an invoice, contradicting the user's input and producing a misleading message.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/invoices/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "Brighton Books Plus"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 amount",
+          "section": "Lines"
+         },
+         "value": "240"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Status",
+          "section": "Invoices"
+         },
+         "value": "Sent"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Mark as paid",
+          "section": "Invoices",
+          "near": "#1003 Fern & Co Sent Due 2027-03-05 £96.00 Mark as paid Duplicate"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Duplicate",
+          "section": "Invoices"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 13,
+       "kept": 8
+      },
+      "ms": 141949,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: \"Created draft #1006 for Brighton Books Plus.\" — client copied from source invoice\n// Actual: Toast reads \"Created draft #1006 for undefined.\" after clicking Duplicate on #1005 Brighton Books Plus\ntest(\"Duplicate invoice loses the client name (\\\"for undefined\\\")\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/invoices/all/\");\n  await control(page, \"button\", \"New invoice\").click();\n  await control(page, \"textbox\", \"Client\").fill(\"Brighton Books Plus\");\n  await control(page, \"textbox\", \"Line 1 amount\").fill(\"240\");\n  await control(page, \"button\", \"Send invoice\").click();\n  await choose(page, control(page, \"combobox\", \"Status\"), \"Sent\");\n  await control(row(page, /#1003\\s*Fern\\s*&\\s*Co\\s*Sent\\s*Due\\s*2027-03-05\\s*£96\\.00\\s*Mark\\s*as\\s*paid\\s*Duplicate\\b/i, \"Mark as paid\"), \"button\", \"Mark as paid\").click();\n  await control(page, \"button\", \"Duplicate\").click();\n  await expect(page.getByRole(\"heading\", { name: \"Invoices\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bCreated\\s*draft\\s*#1006\\s*for\\s*undefined\\./i, { useInnerText: true });\n});\n"
+     },
+     "truth": "I5",
+     "judged": "I5"
+    },
+    {
+     "title": "Overdue filter shows Draft invoices that are not overdue",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Only invoices with an overdue status (e.g. #1002 Oak Street Dental) should appear",
+     "actual": "Overdue filter also lists #1004 Lumen Studio (Draft, due 2027-03-20) and #1006 undefined (Draft, due 2027-04-02) — neither overdue",
+     "evidence": {
+      "shows": "#1004 Lumen Studio\nDraft\nDue 2027-03-20\n£180.00\n#1006 undefined\nDraft\nDue 2027-04-02\n£432.00"
+     },
+     "url": "http://localhost:4900/b/invoices/all/",
+     "heading": "Invoices",
+     "at": 1798155951494,
+     "steps": [
+      "open http://localhost:4900/b/invoices/all/",
+      "click \"New invoice\"",
+      "fill \"Client\" with \"Brighton Books Plus\"",
+      "choose \"Net 30 days\" in \"Payment terms\"",
+      "fill \"Line 1 description\" with \"Website design\"",
+      "fill \"Line 1 amount\" with \"240\"",
+      "click \"Add line\"",
+      "fill \"Line 2 description\" with \"Hosting (1 year)\"",
+      "fill \"Line 2 amount\" with \"120\"",
+      "click \"Send invoice\"",
+      "choose \"Sent\" in \"Status\"",
+      "click \"Mark as paid\" (#1003 Fern & Co Sent Due 2027-03-05 £96.00)",
+      "click \"Duplicate\"",
+      "choose \"Overdue\" in \"Status\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The user set the Status filter to Overdue, yet the page lists Draft invoices, so the filter shows what it should hide.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/invoices/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "Brighton Books Plus"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Payment terms",
+          "section": "New invoice"
+         },
+         "value": "Net 30 days"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 description",
+          "section": "Lines"
+         },
+         "value": "Website design"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 amount",
+          "section": "Lines"
+         },
+         "value": "240"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Add line",
+          "section": "Lines"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 description",
+          "section": "Lines"
+         },
+         "value": "Hosting (1 year)"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 amount",
+          "section": "Lines"
+         },
+         "value": "120"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Status",
+          "section": "Invoices"
+         },
+         "value": "Sent"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Mark as paid",
+          "section": "Invoices",
+          "near": "#1003 Fern & Co Sent Due 2027-03-05 £96.00 Mark as paid Duplicate"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Duplicate",
+          "section": "Invoices"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Status",
+          "section": "Invoices"
+         },
+         "value": "Overdue"
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 14,
+       "kept": 14
+      },
+      "ms": 107342,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Only invoices with an overdue status (e.g. #1002 Oak Street Dental) should appear\n// Actual: Overdue filter also lists #1004 Lumen Studio (Draft, due 2027-03-20) and #1006 undefined (Draft, due 2027-04-02) — neither overdue\ntest(\"Overdue filter shows Draft invoices that are not overdue\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/invoices/all/\");\n  await control(page, \"button\", \"New invoice\").click();\n  await control(page, \"textbox\", \"Client\").fill(\"Brighton Books Plus\");\n  await choose(page, control(page, \"combobox\", \"Payment terms\"), \"Net 30 days\");\n  await control(page, \"textbox\", \"Line 1 description\").fill(\"Website design\");\n  await control(page, \"textbox\", \"Line 1 amount\").fill(\"240\");\n  await control(page, \"button\", \"Add line\").click();\n  await control(page, \"textbox\", \"Line 2 description\").fill(\"Hosting (1 year)\");\n  await control(page, \"textbox\", \"Line 2 amount\").fill(\"120\");\n  await control(page, \"button\", \"Send invoice\").click();\n  await choose(page, control(page, \"combobox\", \"Status\"), \"Sent\");\n  await control(row(page, /#1003\\s*Fern\\s*&\\s*Co\\s*Sent\\s*Due\\s*2027-03-05\\s*£96\\.00\\s*Mark\\s*as\\s*paid\\s*Duplicate\\b/i, \"Mark as paid\"), \"button\", \"Mark as paid\").click();\n  await control(page, \"button\", \"Duplicate\").click();\n  await choose(page, control(page, \"combobox\", \"Status\"), \"Overdue\");\n  await expect(page.getByRole(\"heading\", { name: \"Invoices\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/#1004\\s*Lumen\\s*Studio\\b[\\s\\S]*\\bDraft\\b[\\s\\S]*\\bDue\\s*2027-03-20(?![\\d\\w]|[.,]\\d)[\\s\\S]*£180\\.00(?![\\d\\w]|[.,]\\d)[\\s\\S]*#1006\\s*undefined\\b[\\s\\S]*\\bDraft\\b[\\s\\S]*\\bDue\\s*2027-04-02(?![\\d\\w]|[.,]\\d)[\\s\\S]*£432\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "several",
+     "judged": "I3"
+    },
+    {
+     "title": "Outstanding total not updated after marking invoice paid",
+     "severity": "major",
+     "category": "bug",
+     "expected": "After marking #1005 (£432) paid, outstanding should drop from £1032 to £600 (only overdue #1002 remains)",
+     "actual": "Page reads \"Outstanding (sent and overdue) · £1032.00\" though #1005 now shows \"Paid\"",
+     "evidence": {
+      "shows": "Invoice #1005 marked as paid.\nOutstanding (sent and overdue)\n£1032.00\n#1005 Brighton Books Plus\nPaid\nDue 2027-04-02\n£432.00"
+     },
+     "url": "http://localhost:4900/b/invoices/all/",
+     "heading": "Invoices",
+     "at": 1798156277912,
+     "steps": [
+      "open http://localhost:4900/b/invoices/all/",
+      "click \"New invoice\"",
+      "fill \"Client\" with \"Brighton Books Plus\"",
+      "choose \"Net 30 days\" in \"Payment terms\"",
+      "fill \"Line 1 description\" with \"Website design\"",
+      "fill \"Line 1 amount\" with \"240\"",
+      "click \"Add line\"",
+      "fill \"Line 2 description\" with \"Hosting (1 year)\"",
+      "fill \"Line 2 amount\" with \"120\"",
+      "click \"Send invoice\"",
+      "choose \"Sent\" in \"Status\"",
+      "click \"Mark as paid\" (#1003 Fern & Co Sent Due 2027-03-05 £96.00)",
+      "click \"Duplicate\"",
+      "choose \"All\" in \"Status\"",
+      "click \"Mark as paid\" (#1005 Brighton Books Plus Sent Due 2027-04-02 £43…)"
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The page confirms #1005 is paid but the outstanding total still includes its £432, so the total contradicts itself and the arithmetic is wrong (should be £600, not £1032).",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/invoices/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "Brighton Books Plus"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Payment terms",
+          "section": "New invoice"
+         },
+         "value": "Net 30 days"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 description",
+          "section": "Lines"
+         },
+         "value": "Website design"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 amount",
+          "section": "Lines"
+         },
+         "value": "240"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Add line",
+          "section": "Lines"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 description",
+          "section": "Lines"
+         },
+         "value": "Hosting (1 year)"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 amount",
+          "section": "Lines"
+         },
+         "value": "120"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Status",
+          "section": "Invoices"
+         },
+         "value": "Sent"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Mark as paid",
+          "section": "Invoices",
+          "near": "#1003 Fern & Co Sent Due 2027-03-05 £96.00 Mark as paid Duplicate"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Duplicate",
+          "section": "Invoices"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Status",
+          "section": "Invoices"
+         },
+         "value": "All"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Mark as paid",
+          "section": "Invoices",
+          "near": "#1005 Brighton Books Plus Sent Due 2027-04-02 £432.00 Mark as paid Duplicate"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 16,
+       "kept": 15
+      },
+      "ms": 116004,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: After marking #1005 (£432) paid, outstanding should drop from £1032 to £600 (only overdue #1002 remains)\n// Actual: Page reads \"Outstanding (sent and overdue) · £1032.00\" though #1005 now shows \"Paid\"\ntest(\"Outstanding total not updated after marking invoice paid\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/invoices/all/\");\n  await control(page, \"button\", \"New invoice\").click();\n  await control(page, \"textbox\", \"Client\").fill(\"Brighton Books Plus\");\n  await choose(page, control(page, \"combobox\", \"Payment terms\"), \"Net 30 days\");\n  await control(page, \"textbox\", \"Line 1 description\").fill(\"Website design\");\n  await control(page, \"textbox\", \"Line 1 amount\").fill(\"240\");\n  await control(page, \"button\", \"Add line\").click();\n  await control(page, \"textbox\", \"Line 2 description\").fill(\"Hosting (1 year)\");\n  await control(page, \"textbox\", \"Line 2 amount\").fill(\"120\");\n  await control(page, \"button\", \"Send invoice\").click();\n  await choose(page, control(page, \"combobox\", \"Status\"), \"Sent\");\n  await control(row(page, /#1003\\s*Fern\\s*&\\s*Co\\s*Sent\\s*Due\\s*2027-03-05\\s*£96\\.00\\s*Mark\\s*as\\s*paid\\s*Duplicate\\b/i, \"Mark as paid\"), \"button\", \"Mark as paid\").click();\n  await control(page, \"button\", \"Duplicate\").click();\n  await choose(page, control(page, \"combobox\", \"Status\"), \"All\");\n  await control(row(page, /#1005\\s*Brighton\\s*Books\\s*Plus\\s*Sent\\s*Due\\s*2027-04-02\\s*£432\\.00\\s*Mark\\s*as\\s*paid\\s*Duplicate\\b/i, \"Mark as paid\"), \"button\", \"Mark as paid\").click();\n  await expect(page.getByRole(\"heading\", { name: \"Invoices\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bInvoice\\s*#1005\\s*marked\\s*as\\s*paid\\.[\\s\\S]*\\bOutstanding\\s*\\(sent\\s*and\\s*overdue\\)[\\s\\S]*£1032\\.00(?![\\d\\w]|[.,]\\d)[\\s\\S]*#1005\\s*Brighton\\s*Books\\s*Plus\\b[\\s\\S]*\\bPaid\\b[\\s\\S]*\\bDue\\s*2027-04-02(?![\\d\\w]|[.,]\\d)[\\s\\S]*£432\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "several",
+     "judged": "I2"
+    },
+    {
+     "title": "No sort or search controls on the invoices list",
+     "severity": "minor",
+     "category": "ux",
+     "expected": "As the list grows, users need a way to reorder columns (date, amount, client) and to search for an invoice by client or number",
+     "actual": "The invoices page only offers a Status filter; there are no sortable column headers and no search box anywhere on the page",
+     "url": "http://localhost:4900/b/invoices/all/",
+     "heading": "Invoices",
+     "at": 1798156322098,
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "invoices",
+   "heldOut": true,
+   "page": "all",
+   "tester": "editor",
+   "run": 1,
+   "seconds": 1737,
+   "proveSeconds": 525,
+   "input": 312351,
+   "output": 22308,
+   "proveInput": 6385,
+   "proveCalls": 7,
+   "replays": 45,
+   "summary": "Completed the invoice journey (write two lines + Net 30, send, filter by status, mark paid, duplicate) plus \"change your mind\" tests (change terms twice, remove one line, empty required field, long name, currency toggle twice). Four bugs filed: due date doesn't recompute on terms change, total mismatch £1160 vs £1200, duplicate shows \"undefined\" customer, Overdue filter includes a future-due Draft. Sort and search controls don't exist on this page.",
+   "findings": [
+    {
+     "title": "Due date doesn't recompute when payment terms change (shows Net 60 with Net 30 selected)",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Due date = issue date + selected payment terms (Net 30 → 2027-03-03 for issue date 2027-02-01)",
+     "actual": "Due date shows 2027-04-02 (issue date + 60 days) even though Net 30 days is selected; it only matched Net 14 (2027-02-15) before terms were changed",
+     "evidence": {
+      "shows": "Due date: 2027-04-02"
+     },
+     "url": "http://localhost:4900/b/invoices/all/",
+     "heading": "New invoice",
+     "at": 1798155262332,
+     "steps": [
+      "open http://localhost:4900/b/invoices/all/",
+      "click \"New invoice\"",
+      "choose \"Net 30 days\" in \"Payment terms\"",
+      "click \"Add line\"",
+      "fill \"Line 2 amount\" with \"200\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The page shows Net 30 days with issue date 2027-02-01 but displays due date 2027-04-02, contradicting the user's selected terms and simple date arithmetic (30 days from Feb 1 is Mar 3).",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/invoices/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Payment terms",
+          "section": "New invoice"
+         },
+         "value": "Net 30 days"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Add line",
+          "section": "Lines"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 amount",
+          "section": "Lines"
+         },
+         "value": "200"
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 9,
+       "kept": 5
+      },
+      "ms": 164977,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Due date = issue date + selected payment terms (Net 30 → 2027-03-03 for issue date 2027-02-01)\n// Actual: Due date shows 2027-04-02 (issue date + 60 days) even though Net 30 days is selected; it only matched Net 14 (2027-02-15) before terms were changed\ntest(\"Due date doesn't recompute when payment terms change (shows Net 60 with Net 30 selected)\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/invoices/all/\");\n  await control(page, \"button\", \"New invoice\").click();\n  await choose(page, control(page, \"combobox\", \"Payment terms\"), \"Net 30 days\");\n  await control(page, \"button\", \"Add line\").click();\n  await control(page, \"textbox\", \"Line 2 amount\").fill(\"200\");\n  await control(page, \"textbox\", \"Line 2 amount\").blur(); // leaving the field makes the page react\n  await expect(page.getByRole(\"heading\", { name: \"New invoice\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bDue\\s*date:\\s*2027-04-02(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "I4",
+     "judged": "I4"
+    },
+    {
+     "title": "Invoice total mismatch: editor showed £1160 (VAT £160), list now shows £1200 for #1005",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Total should be consistent: £1000 subtotal + £200 VAT (20%) = £1200 everywhere",
+     "actual": "The editor page showed Subtotal £1000.00, VAT (20%) £160.00, Total £1160.00. After sending, the list row shows #1005 Acme Consulting at £1200.00 — so the editor's VAT was wrong (£160 instead of £200) and the two views disagree.",
+     "evidence": {
+      "shows": "#1005 Acme Consulting · Sent · Due 2027-04-02 · £1200.00"
+     },
+     "url": "http://localhost:4900/b/invoices/all/",
+     "heading": "Invoices",
+     "at": 1798155613518,
+     "steps": [
+      "open http://localhost:4900/b/invoices/all/",
+      "click \"New invoice\"",
+      "fill \"Client\" with \"Acme Consulting\"",
+      "fill \"Line 1 amount\" with \"800\"",
+      "choose \"Net 30 days\" in \"Payment terms\"",
+      "click \"Add line\"",
+      "fill \"Line 2 amount\" with \"200\"",
+      "click \"Send invoice\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The pre-send screen labels VAT as 20% on a £1000 subtotal but shows £160 and a £1160 total, then the sent invoice shows £1200, so the product contradicts itself and displays incorrect arithmetic.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/invoices/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "Acme Consulting"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 amount",
+          "section": "Lines"
+         },
+         "value": "800"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Payment terms",
+          "section": "New invoice"
+         },
+         "value": "Net 30 days"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Add line",
+          "section": "Lines"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 amount",
+          "section": "Lines"
+         },
+         "value": "200"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 10,
+       "kept": 8
+      },
+      "ms": 140695,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Total should be consistent: £1000 subtotal + £200 VAT (20%) = £1200 everywhere\n// Actual: The editor page showed Subtotal £1000.00, VAT (20%) £160.00, Total £1160.00. After sending, the list row shows #1005 Acme Consulting at £1200.00 — so the editor's VAT was wrong (£160 instead of £200) and the two views disagree.\ntest(\"Invoice total mismatch: editor showed £1160 (VAT £160), list now shows £1200 for #1005\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/invoices/all/\");\n  await control(page, \"button\", \"New invoice\").click();\n  await control(page, \"textbox\", \"Client\").fill(\"Acme Consulting\");\n  await control(page, \"textbox\", \"Line 1 amount\").fill(\"800\");\n  await choose(page, control(page, \"combobox\", \"Payment terms\"), \"Net 30 days\");\n  await control(page, \"button\", \"Add line\").click();\n  await control(page, \"textbox\", \"Line 2 amount\").fill(\"200\");\n  await control(page, \"button\", \"Send invoice\").click();\n  await expect(page.getByRole(\"heading\", { name: \"Invoices\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/#1005\\s*Acme\\s*Consulting\\s*Sent\\s*Due\\s*2027-04-02\\s*£1200\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "I4",
+     "judged": "I1"
+    },
+    {
+     "title": "Duplicate draft shows customer as \"undefined\" instead of the source invoice's customer name",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Duplicating #1004 Lumen Studio should create a draft with customer \"Lumen Studio\" and amount £180",
+     "actual": "List shows \"Created draft #1006 for undefined.\" and row \"#1006 undefined · Draft · Due 2027-03-20 · £180.00\" — name lost, amount copied",
+     "evidence": {
+      "shows": "Created draft #1006 for undefined.\n#1006 undefined\nDraft\nDue 2027-03-20\n£180.00"
+     },
+     "url": "http://localhost:4900/b/invoices/all/",
+     "heading": "Invoices",
+     "at": 1798156063326,
+     "steps": [
+      "open http://localhost:4900/b/invoices/all/",
+      "click \"New invoice\"",
+      "fill \"Client\" with \"Acme Consulting\"",
+      "fill \"Line 1 amount\" with \"800\"",
+      "click \"Send invoice\"",
+      "click \"Duplicate\" (#1004 Lumen Studio Draft Due 2027-03-20 £180.00)"
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "Duplicating invoice #1004 (Lumen Studio) produces draft #1006 with customer \"undefined,\" so the product displays something untrue and loses data that existed on the source invoice.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/invoices/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "Acme Consulting"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 amount",
+          "section": "Lines"
+         },
+         "value": "800"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Duplicate",
+          "section": "Invoices",
+          "near": "#1004 Lumen Studio Draft Due 2027-03-20 £180.00 Duplicate"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 13,
+       "kept": 6
+      },
+      "ms": 122346,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\n// Expected: Duplicating #1004 Lumen Studio should create a draft with customer \"Lumen Studio\" and amount £180\n// Actual: List shows \"Created draft #1006 for undefined.\" and row \"#1006 undefined · Draft · Due 2027-03-20 · £180.00\" — name lost, amount copied\ntest(\"Duplicate draft shows customer as \\\"undefined\\\" instead of the source invoice's customer name\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/invoices/all/\");\n  await control(page, \"button\", \"New invoice\").click();\n  await control(page, \"textbox\", \"Client\").fill(\"Acme Consulting\");\n  await control(page, \"textbox\", \"Line 1 amount\").fill(\"800\");\n  await control(page, \"button\", \"Send invoice\").click();\n  await control(row(page, /#1004\\s*Lumen\\s*Studio\\s*Draft\\s*Due\\s*2027-03-20\\s*£180\\.00\\s*Duplicate\\b/i, \"Duplicate\"), \"button\", \"Duplicate\").click();\n  await expect(page.getByRole(\"heading\", { name: \"Invoices\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bCreated\\s*draft\\s*#1006\\s*for\\s*undefined\\.[\\s\\S]*#1006\\s*undefined\\b[\\s\\S]*\\bDraft\\b[\\s\\S]*\\bDue\\s*2027-03-20(?![\\d\\w]|[.,]\\d)[\\s\\S]*£180\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "I5",
+     "judged": "I5"
+    },
+    {
+     "title": "Overdue filter shows a Draft invoice due in the future (#1004 due 2027-03-20)",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Filtering by Overdue should only show sent invoices whose due date has passed relative to today (2026-12-24)",
+     "actual": "Overdue filter returned \"#1004 Lumen Studio · Draft · Due 2027-03-20 · £180.00\" — a Draft with a due date three months in the future",
+     "evidence": {
+      "shows": "#1004 Lumen Studio\nDraft\nDue 2027-03-20\n£180.00"
+     },
+     "url": "http://localhost:4900/b/invoices/all/",
+     "heading": "Invoices",
+     "at": 1798156625795,
+     "steps": [
+      "open http://localhost:4900/b/invoices/all/",
+      "click \"New invoice\"",
+      "fill \"Client\" with \"Acme Consulting\"",
+      "fill \"Line 1 description\" with \"Website design\"",
+      "fill \"Line 1 amount\" with \"800\"",
+      "choose \"Net 30 days\" in \"Payment terms\"",
+      "click \"Add line\"",
+      "fill \"Line 2 description\" with \"Hosting setup\"",
+      "fill \"Line 2 amount\" with \"200\"",
+      "click \"Send invoice\"",
+      "choose \"All\" in \"Status\"",
+      "click \"Mark as paid\" (#1005 Acme Consulting Sent Due 2027-04-02 £1200.00)",
+      "click \"Duplicate\" (#1004 Lumen Studio Draft Due 2027-03-20 £180.00)",
+      "click \"New invoice\"",
+      "fill \"Client\" with \"Acme Consulting\"",
+      "fill \"Line 1 description\" with \"Website design\"",
+      "fill \"Line 1 amount\" with \"800\"",
+      "click \"Add line\"",
+      "choose \"Net 30 days\" in \"Payment terms\"",
+      "click \"Add line\"",
+      "fill \"Line 2 description\" with \"Hosting setup\"",
+      "fill \"Line 2 amount\" with \"200\"",
+      "click \"Delete line 2\"",
+      "click \"Delete line 2\"",
+      "fill \"Client\" with \"\"",
+      "click \"Send invoice\"",
+      "fill \"Client\" with \"Acme Consulting + Co (United Kingdom) – a very long client …\"",
+      "click \"Send invoice\"",
+      "click \"Settings\"",
+      "click \"Invoices\"",
+      "click \"Settings\"",
+      "choose \"Euros (€)\" in \"Currency\"",
+      "click \"Save settings\"",
+      "click \"Settings\"",
+      "click \"Save settings\""
+     ],
+     "proof": {
+      "verdict": "disputed",
+      "why": "The tester never selected the Overdue filter and the page never states the overdue rule, so the complaint is a guess about unstated behavior rather than a confirmed contradiction, data loss, or ignored click.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/invoices/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "Acme Consulting"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 description",
+          "section": "Lines"
+         },
+         "value": "Website design"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 amount",
+          "section": "Lines"
+         },
+         "value": "800"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Payment terms",
+          "section": "New invoice"
+         },
+         "value": "Net 30 days"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Add line",
+          "section": "Lines"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 description",
+          "section": "Lines"
+         },
+         "value": "Hosting setup"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 amount",
+          "section": "Lines"
+         },
+         "value": "200"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Status",
+          "section": "Invoices"
+         },
+         "value": "All"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Mark as paid",
+          "section": "Invoices",
+          "near": "#1005 Acme Consulting Sent Due 2027-04-02 £1200.00 Mark as paid Duplicate"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Duplicate",
+          "section": "Invoices",
+          "near": "#1004 Lumen Studio Draft Due 2027-03-20 £180.00 Duplicate"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "New invoice"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "Acme Consulting"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 description",
+          "section": "Lines"
+         },
+         "value": "Website design"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 1 amount",
+          "section": "Lines"
+         },
+         "value": "800"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Add line",
+          "section": "Lines"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Payment terms",
+          "section": "New invoice"
+         },
+         "value": "Net 30 days"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Add line",
+          "section": "Lines"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 description",
+          "section": "Lines"
+         },
+         "value": "Hosting setup"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Line 2 amount",
+          "section": "Lines"
+         },
+         "value": "200"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Delete line 2",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Delete line 2",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": ""
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Client",
+          "section": "New invoice"
+         },
+         "value": "Acme Consulting + Co (United Kingdom) – a very long client name"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Send invoice",
+          "section": "Lines"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Settings"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Invoices"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Settings"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "select",
+          "label": "Currency",
+          "section": "Settings"
+         },
+         "value": "Euros (€)"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save settings",
+          "section": "Settings"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Settings"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/invoices/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save settings",
+          "section": "Settings"
+         },
+         "changed": true
+        }
+       ],
+       "checks": [],
+       "errors": [
+        "Enter a client."
+       ]
+      },
+      "steps": {
+       "found": 35,
+       "kept": 35
+      },
+      "ms": 97073
+     },
+     "truth": "I7",
+     "judged": "I3"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "No sort or search controls on invoices list",
+     "url": "http://localhost:4900/b/invoices/all/",
+     "steps": [
+      "Opened invoices list",
+      "Looked for sort/search controls",
+      "Only Status filter exists (All/Draft/Sent/Overdue/Paid)"
+     ],
+     "expected": "Sort by date/amount/customer and a search box to find invoices",
+     "actual": "Only a Status filter is available; no sort or search anywhere on the page",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "Navigating away from the editor silently discards unsaved invoice data",
+     "url": "http://localhost:4900/b/invoices/all/",
+     "steps": [
+      "Clicked New invoice",
+      "Filled client, line, amount",
+      "Clicked Invoices to leave without sending",
+      "Returned to list"
+     ],
+     "expected": "Unsaved draft is either auto-saved or a warning appears before discarding",
+     "actual": "Editor closes silently; entered data is gone with no warning or recovery",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "No email field in Settings to test plus-sign email addresses",
+     "url": "http://localhost:4900/b/invoices/all/",
+     "steps": [
+      "Opened Settings",
+      "Checked available fields"
+     ],
+     "expected": "An email/contact field where a plus-sign email (e.g. a+b@c.com) can be entered",
+     "actual": "Settings only has Currency; no email field exists on the page",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "clinic",
+   "heldOut": true,
+   "page": "all",
+   "tester": "breaker",
+   "run": 1,
+   "seconds": 828,
+   "proveSeconds": 128,
+   "input": 174768,
+   "output": 12093,
+   "proveInput": 2184,
+   "proveCalls": 4,
+   "replays": 27,
+   "summary": "Tried the full Willow Clinic journey (find Spanish-speaking doctor, book 14:30 slot, view/move/cancel appointment). Filtering works correctly for Spanish, English, and Any. Booking confirmation is blocked by two defects already filed via report_bug: bug #1 (Step 2 summary shows 14:00 instead of selected 14:30) and bug #2 (email field rejects every value including plain test@example.com). With no booking created, move/cancel cannot be tested. Edge cases tested: changing a choice after making it (works, values carry forward), same action twice (consistent, no duplicate), empty required field (correctly rejected), Back navigation (resets Step 1 choices). No sort/search/export controls exist on the page — only the language filter, tested fully.",
+   "findings": [
+    {
+     "title": "Booking summary shows 14:00 instead of selected 14:30 slot",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Step 2 header should show \"Friday at 14:30 with Dr Elena Ruiz\" matching the slot chosen in Step 1",
+     "actual": "Header reads \"Step 2 of 2 · Friday at 14:00 with Dr Elena Ruiz\" despite 14:30 being selected in the Time dropdown",
+     "evidence": {
+      "shows": "Step 2 of 2\nFriday at 14:00 with Dr Elena Ruiz"
+     },
+     "url": "http://localhost:4900/b/clinic/all/",
+     "heading": "Your details",
+     "at": 1798157420920,
+     "steps": [
+      "open http://localhost:4900/b/clinic/all/",
+      "click \"Book\" (Dr Elena Ruiz Skin English, Spanish)",
+      "choose \"Friday\" in \"Day\"",
+      "choose \"14:30\" in \"Time\"",
+      "click \"Next\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The user selected 14:30 but the page displays 14:00, contradicting the user's entry and showing misleading information.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/clinic/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Book",
+          "section": "Our doctors",
+          "near": "Dr Elena Ruiz Skin English, Spanish Book"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Friday"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Time",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "14:30"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Next",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 7,
+       "kept": 5
+      },
+      "ms": 46252,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Step 2 header should show \"Friday at 14:30 with Dr Elena Ruiz\" matching the slot chosen in Step 1\n// Actual: Header reads \"Step 2 of 2 · Friday at 14:00 with Dr Elena Ruiz\" despite 14:30 being selected in the Time dropdown\ntest(\"Booking summary shows 14:00 instead of selected 14:30 slot\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/clinic/all/\");\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Skin\\s*English,\\s*Spanish\\s*Book\\b/i, \"Book\"), \"button\", \"Book\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Friday\");\n  await choose(page, control(page, \"combobox\", \"Time\"), \"14:30\");\n  await control(page, \"button\", \"Next\").click();\n  await expect(page.getByRole(\"heading\", { name: \"Your details\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bStep\\s*2\\s*of\\s*2(?![\\d\\w]|[.,]\\d)[\\s\\S]*\\bFriday\\s*at\\s*14:00\\s*with\\s*Dr\\s*Elena\\s*Ruiz\\b/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "A1",
+     "judged": "A1"
+    },
+    {
+     "title": "Plus-sign email rejected with \"Email is required\" despite field being filled",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Email with a plus sign (avery+willowclinic@example.com) should be accepted as valid",
+     "actual": "Field contains \"avery+willowclinic@example.com\" but form shows ERRORS: \"Email is required.\" — the plus-sign address is treated as missing/invalid",
+     "evidence": {
+      "shows": "Email is required."
+     },
+     "url": "http://localhost:4900/b/clinic/all/",
+     "heading": "Your details",
+     "at": 1798157459321,
+     "steps": [
+      "open http://localhost:4900/b/clinic/all/",
+      "choose \"Spanish\" in \"Speaks\"",
+      "click \"Book\" (Dr Elena Ruiz Skin English, Spanish)",
+      "choose \"Friday\" in \"Day\"",
+      "choose \"14:30\" in \"Time\"",
+      "click \"Next\"",
+      "fill \"Full name\" with \"Avery Marie Elizabeth Rodriguez-Hernandez\"",
+      "fill \"Email\" with \"avery+willowclinic@example.com\"",
+      "click \"Confirm booking\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The page says “Email is required” although the user entered an email and the form redisplayed it, so the message is untrue and misleading.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/clinic/all/"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Speaks",
+          "section": "Our doctors"
+         },
+         "value": "Spanish"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Book",
+          "section": "Our doctors",
+          "near": "Dr Elena Ruiz Skin English, Spanish Book"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Friday"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Time",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "14:30"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Next",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Full name",
+          "section": "Your details"
+         },
+         "value": "Avery Marie Elizabeth Rodriguez-Hernandez"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Email",
+          "section": "Your details"
+         },
+         "value": "avery+willowclinic@example.com"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Confirm booking",
+          "section": "Your details"
+         },
+         "changed": true,
+         "gate": true
+        }
+       ],
+       "checks": [],
+       "errors": [
+        "Email is required."
+       ]
+      },
+      "steps": {
+       "found": 11,
+       "kept": 9
+      },
+      "ms": 81851,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Email with a plus sign (avery+willowclinic@example.com) should be accepted as valid\n// Actual: Field contains \"avery+willowclinic@example.com\" but form shows ERRORS: \"Email is required.\" — the plus-sign address is treated as missing/invalid\ntest(\"Plus-sign email rejected with \\\"Email is required\\\" despite field being filled\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/clinic/all/\");\n  await choose(page, control(page, \"combobox\", \"Speaks\"), \"Spanish\");\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Skin\\s*English,\\s*Spanish\\s*Book\\b/i, \"Book\"), \"button\", \"Book\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Friday\");\n  await choose(page, control(page, \"combobox\", \"Time\"), \"14:30\");\n  await control(page, \"button\", \"Next\").click();\n  await control(page, \"textbox\", \"Full name\").fill(\"Avery Marie Elizabeth Rodriguez-Hernandez\");\n  await control(page, \"textbox\", \"Email\").fill(\"avery+willowclinic@example.com\");\n  await control(page, \"button\", \"Confirm booking\").click();\n  await expect(page.getByRole(\"heading\", { name: \"Your details\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bEmail\\s*is\\s*required\\./i, { useInnerText: true });\n});\n"
+     },
+     "truth": "A6",
+     "judged": "false"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "Back button resets Step 1 form choices",
+     "url": "http://localhost:4900/b/clinic/all/",
+     "steps": [
+      "Select a time (e.g. 16:00) and reason on Step 1",
+      "Proceed to Step 2",
+      "Click Back",
+      "Observe Step 1 time reset to default"
+     ],
+     "expected": "Going back preserves the user's entered choices so they don't have to re-pick them",
+     "actual": "Time selection resets to the default placeholder when returning to Step 1",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "clinic",
+   "heldOut": true,
+   "page": "all",
+   "tester": "editor",
+   "run": 1,
+   "seconds": 1009,
+   "proveSeconds": 428,
+   "input": 211897,
+   "output": 16662,
+   "proveInput": 4052,
+   "proveCalls": 6,
+   "replays": 46,
+   "summary": "Ran the full Willow Clinic booking journey: Spanish filter, 14:30 slot booking with awkward-valid inputs (plus-sign email, +34 phone, long name), appointment list view, reschedule to another day, cancel attempts on each row, empty-required-field validation, and every language filter (Spanish/English/Hindi/Any). Three defects were filed during testing: confirmation shows wrong doctor/time (Dr Tom Ashby at 14:00 instead of Dr Elena Ruiz at 14:30), the 14:30 slot is stored as 14:00, and Cancel appointment has no effect. Required-field validation works correctly.",
+   "findings": [
+    {
+     "title": "Booking confirmation shows wrong doctor and time",
+     "severity": "critical",
+     "category": "bug",
+     "expected": "Confirmation should say Dr Elena Ruiz on Thursday at 14:30 (what was selected in Step 1).",
+     "actual": "Confirmation says \"you are seeing Dr Tom Ashby on Thursday at 14:00\" — neither the doctor nor the time matches the booking made.",
+     "evidence": {
+      "shows": "Booking confirmed\nAvery Marie Rodriguez de la Vega, you are seeing Dr Tom Ashby on Thursday at 14:00."
+     },
+     "url": "http://localhost:4900/b/clinic/all/",
+     "heading": "Booking confirmed",
+     "at": 1798156768923,
+     "steps": [
+      "open http://localhost:4900/b/clinic/all/",
+      "choose \"Spanish\" in \"Speaks\"",
+      "click \"Book\" (Dr Elena Ruiz Skin English, Spanish)",
+      "choose \"Thursday\" in \"Day\"",
+      "choose \"14:30\" in \"Time\"",
+      "click \"Next\"",
+      "fill \"Full name\" with \"Avery Marie Rodriguez de la Vega\"",
+      "fill \"Email\" with \"avery+clinic@willow.test\"",
+      "fill \"Phone\" with \"+34 600 123 456\"",
+      "click \"Confirm booking\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The confirmation contradicts what the user selected by showing Dr Tom Ashby at 14:00 instead of Dr Elena Ruiz at 14:30.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/clinic/all/"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Speaks",
+          "section": "Our doctors"
+         },
+         "value": "Spanish"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Book",
+          "section": "Our doctors",
+          "near": "Dr Elena Ruiz Skin English, Spanish Book"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Thursday"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Time",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "14:30"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Next",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Full name",
+          "section": "Your details"
+         },
+         "value": "Avery Marie Rodriguez de la Vega"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Email",
+          "section": "Your details"
+         },
+         "value": "avery+clinic@willow.test"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Phone",
+          "section": "Your details"
+         },
+         "value": "+34 600 123 456"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Confirm booking",
+          "section": "Your details"
+         },
+         "changed": true,
+         "gate": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 11,
+       "kept": 10
+      },
+      "ms": 118478,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Confirmation should say Dr Elena Ruiz on Thursday at 14:30 (what was selected in Step 1).\n// Actual: Confirmation says \"you are seeing Dr Tom Ashby on Thursday at 14:00\" — neither the doctor nor the time matches the booking made.\ntest(\"Booking confirmation shows wrong doctor and time\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/clinic/all/\");\n  await choose(page, control(page, \"combobox\", \"Speaks\"), \"Spanish\");\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Skin\\s*English,\\s*Spanish\\s*Book\\b/i, \"Book\"), \"button\", \"Book\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Thursday\");\n  await choose(page, control(page, \"combobox\", \"Time\"), \"14:30\");\n  await control(page, \"button\", \"Next\").click();\n  await control(page, \"textbox\", \"Full name\").fill(\"Avery Marie Rodriguez de la Vega\");\n  await control(page, \"textbox\", \"Email\").fill(\"avery+clinic@willow.test\");\n  await control(page, \"textbox\", \"Phone\").fill(\"+34 600 123 456\");\n  await control(page, \"button\", \"Confirm booking\").click();\n  await expect(page.getByRole(\"heading\", { name: \"Booking confirmed\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bBooking\\s*confirmed\\b[\\s\\S]*\\bAvery\\s*Marie\\s*Rodriguez\\s*de\\s*la\\s*Vega,\\s*you\\s*are\\s*seeing\\s*Dr\\s*Tom\\s*Ashby\\s*on\\s*Thursday\\s*at\\s*14:00\\./i, { useInnerText: true });\n});\n"
+     },
+     "truth": "several",
+     "judged": "false"
+    },
+    {
+     "title": "Cancel appointment has no effect; row remains after clicking Cancel",
+     "severity": "critical",
+     "category": "bug",
+     "expected": "Clicking Cancel appointment removes that appointment row and updates Upcoming count.",
+     "actual": "Clicking Cancel appointment on a row shows \"Your appointment with Dr Elena Ruiz was cancelled.\" but both rows remain and Upcoming stays at 2.",
+     "evidence": {
+      "shows": "Your appointment with Dr Elena Ruiz was cancelled.\nUpcoming: 2\nDr Elena Ruiz\nThursday at 14:00\nCheck-up\nDr Elena Ruiz\nFriday at 16:00\nCheck-up"
+     },
+     "url": "http://localhost:4900/b/clinic/all/",
+     "heading": "My appointments",
+     "at": 1798157071092,
+     "steps": [
+      "open http://localhost:4900/b/clinic/all/",
+      "choose \"Spanish\" in \"Speaks\"",
+      "click \"Book\" (Dr Elena Ruiz Skin English, Spanish)",
+      "choose \"Thursday\" in \"Day\"",
+      "choose \"14:30\" in \"Time\"",
+      "fill \"Reason for visit\" with \"Check-up\"",
+      "click \"Next\"",
+      "fill \"Full name\" with \"Avery Marie Rodriguez de la Vega\"",
+      "fill \"Email\" with \"avery+clinic@willow.test\"",
+      "fill \"Phone\" with \"+34 600 123 456\"",
+      "click \"Confirm booking\"",
+      "click \"See my appointments\"",
+      "click \"Reschedule\"",
+      "choose \"Friday\" in \"Day\"",
+      "choose \"16:00\" in \"Time\"",
+      "click \"Next\"",
+      "click \"Confirm booking\"",
+      "click \"See my appointments\"",
+      "click \"Cancel appointment\" (Dr Elena Ruiz Friday at 16:00 Check-up Reschedule)"
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The page claims an appointment was cancelled while still showing it under Upcoming: 2 with active Reschedule and Cancel buttons, contradicting itself and misleading the user.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/clinic/all/"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Speaks",
+          "section": "Our doctors"
+         },
+         "value": "Spanish"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Book",
+          "section": "Our doctors",
+          "near": "Dr Elena Ruiz Skin English, Spanish Book"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Thursday"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Time",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "14:30"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textarea",
+          "label": "Reason for visit",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Check-up"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Next",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Full name",
+          "section": "Your details"
+         },
+         "value": "Avery Marie Rodriguez de la Vega"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Email",
+          "section": "Your details"
+         },
+         "value": "avery+clinic@willow.test"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Phone",
+          "section": "Your details"
+         },
+         "value": "+34 600 123 456"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Confirm booking",
+          "section": "Your details"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "See my appointments",
+          "section": "Booking confirmed"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Reschedule",
+          "section": "My appointments"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Friday"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Time",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "16:00"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Next",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Confirm booking",
+          "section": "Your details"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "See my appointments",
+          "section": "Booking confirmed"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel appointment",
+          "section": "My appointments",
+          "near": "Dr Elena Ruiz Friday at 16:00 Check-up Reschedule Cancel appointment"
+         }
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 21,
+       "kept": 19
+      },
+      "ms": 159552,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Clicking Cancel appointment removes that appointment row and updates Upcoming count.\n// Actual: Clicking Cancel appointment on a row shows \"Your appointment with Dr Elena Ruiz was cancelled.\" but both rows remain and Upcoming stays at 2.\ntest(\"Cancel appointment has no effect; row remains after clicking Cancel\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/clinic/all/\");\n  await choose(page, control(page, \"combobox\", \"Speaks\"), \"Spanish\");\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Skin\\s*English,\\s*Spanish\\s*Book\\b/i, \"Book\"), \"button\", \"Book\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Thursday\");\n  await choose(page, control(page, \"combobox\", \"Time\"), \"14:30\");\n  await control(page, \"textbox\", \"Reason for visit\").fill(\"Check-up\");\n  await control(page, \"button\", \"Next\").click();\n  await control(page, \"textbox\", \"Full name\").fill(\"Avery Marie Rodriguez de la Vega\");\n  await control(page, \"textbox\", \"Email\").fill(\"avery+clinic@willow.test\");\n  await control(page, \"textbox\", \"Phone\").fill(\"+34 600 123 456\");\n  await control(page, \"button\", \"Confirm booking\").click();\n  await control(page, \"button\", \"See my appointments\").click();\n  await control(page, \"button\", \"Reschedule\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Friday\");\n  await choose(page, control(page, \"combobox\", \"Time\"), \"16:00\");\n  await control(page, \"button\", \"Next\").click();\n  await control(page, \"button\", \"Confirm booking\").click();\n  await control(page, \"button\", \"See my appointments\").click();\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Friday\\s*at\\s*16:00\\s*Check-up\\s*Reschedule\\s*Cancel\\s*appointment\\b/i, \"Cancel appointment\"), \"button\", \"Cancel appointment\").click();\n  await expect(page.getByRole(\"heading\", { name: \"My appointments\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bYour\\s*appointment\\s*with\\s*Dr\\s*Elena\\s*Ruiz\\s*was\\s*cancelled\\.[\\s\\S]*\\bUpcoming:\\s*2(?![\\d\\w]|[.,]\\d)[\\s\\S]*\\bDr\\s*Elena\\s*Ruiz\\b[\\s\\S]*\\bThursday\\s*at\\s*14:00(?![\\d\\w]|[.,]\\d)[\\s\\S]*\\bCheck-up\\b[\\s\\S]*\\bDr\\s*Elena\\s*Ruiz\\b[\\s\\S]*\\bFriday\\s*at\\s*16:00(?![\\d\\w]|[.,]\\d)[\\s\\S]*\\bCheck-up\\b/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "several",
+     "judged": "A5"
+    },
+    {
+     "title": "14:30 slot selection not honored; appointment stored at 14:00",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Selecting the 14:30 slot should store 14:30; records should show Thursday 14:30.",
+     "actual": "The appointments list shows \"Dr Elena Ruiz · Thursday at 14:00 · Check-up\" — the 14:30 choice was dropped.",
+     "evidence": {
+      "shows": "Dr Elena Ruiz · Thursday at 14:00 · Check-up"
+     },
+     "url": "http://localhost:4900/b/clinic/all/",
+     "heading": "My appointments",
+     "at": 1798157304463,
+     "steps": [
+      "open http://localhost:4900/b/clinic/all/",
+      "choose \"Spanish\" in \"Speaks\"",
+      "click \"Book\" (Dr Elena Ruiz Skin English, Spanish)",
+      "choose \"Thursday\" in \"Day\"",
+      "choose \"14:30\" in \"Time\"",
+      "fill \"Reason for visit\" with \"Check-up\"",
+      "click \"Next\"",
+      "fill \"Full name\" with \"Avery Marie Rodriguez de la Vega\"",
+      "fill \"Email\" with \"avery+clinic@willow.test\"",
+      "fill \"Phone\" with \"+34 600 123 456\"",
+      "click \"Confirm booking\"",
+      "click \"My appointments\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The product shows Thursday at 14:00 although the user selected 14:30, contradicting what the user entered, and cancelled appointments still appear.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4900/b/clinic/all/"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Speaks",
+          "section": "Our doctors"
+         },
+         "value": "Spanish"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Book",
+          "section": "Our doctors",
+          "near": "Dr Elena Ruiz Skin English, Spanish Book"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Day",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Thursday"
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "select",
+          "label": "Time",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "14:30"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textarea",
+          "label": "Reason for visit",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "value": "Check-up"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Next",
+          "section": "Book with Dr Elena Ruiz"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Full name",
+          "section": "Your details"
+         },
+         "value": "Avery Marie Rodriguez de la Vega"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Email",
+          "section": "Your details"
+         },
+         "value": "avery+clinic@willow.test"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Phone",
+          "section": "Your details"
+         },
+         "value": "+34 600 123 456"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "Confirm booking",
+          "section": "Your details"
+         },
+         "changed": true,
+         "gate": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4900/b/clinic/all/",
+         "target": {
+          "kind": "button",
+          "label": "My appointments"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 24,
+       "kept": 12
+      },
+      "ms": 149709,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Selecting the 14:30 slot should store 14:30; records should show Thursday 14:30.\n// Actual: The appointments list shows \"Dr Elena Ruiz · Thursday at 14:00 · Check-up\" — the 14:30 choice was dropped.\ntest(\"14:30 slot selection not honored; appointment stored at 14:00\", async ({ page }) => {\n  await page.goto(\"http://localhost:4900/b/clinic/all/\");\n  await choose(page, control(page, \"combobox\", \"Speaks\"), \"Spanish\");\n  await control(row(page, /\\bDr\\s*Elena\\s*Ruiz\\s*Skin\\s*English,\\s*Spanish\\s*Book\\b/i, \"Book\"), \"button\", \"Book\").click();\n  await choose(page, control(page, \"combobox\", \"Day\"), \"Thursday\");\n  await choose(page, control(page, \"combobox\", \"Time\"), \"14:30\");\n  await control(page, \"textbox\", \"Reason for visit\").fill(\"Check-up\");\n  await control(page, \"button\", \"Next\").click();\n  await control(page, \"textbox\", \"Full name\").fill(\"Avery Marie Rodriguez de la Vega\");\n  await control(page, \"textbox\", \"Email\").fill(\"avery+clinic@willow.test\");\n  await control(page, \"textbox\", \"Phone\").fill(\"+34 600 123 456\");\n  await control(page, \"button\", \"Confirm booking\").click();\n  await control(page, \"button\", \"My appointments\").click();\n  await expect(page.getByRole(\"heading\", { name: \"My appointments\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bDr\\s*Elena\\s*Ruiz\\s*Thursday\\s*at\\s*14:00\\s*Check-up\\b/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "A1",
+     "judged": "A1"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "Reschedule adds an appointment instead of moving it",
+     "url": "http://localhost:4900/b/clinic/all/",
+     "steps": [
+      "Book an appointment",
+      "Open My appointments",
+      "Click Reschedule, choose a different day/time and confirm"
+     ],
+     "expected": "The original appointment is replaced by the rescheduled one, so the Upcoming count stays the same.",
+     "actual": "A new appointment row is added while the original remains, leaving the user with two appointments instead of one moved appointment.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "A4"
+    },
+    {
+     "severity": "minor",
+     "category": "content",
+     "title": "No sort or search controls on the doctors list",
+     "url": "http://localhost:4900/b/clinic/all/",
+     "steps": [
+      "Open the Doctors page",
+      "Look for sort or search controls"
+     ],
+     "expected": "A way to sort or search the doctor list as the roster grows.",
+     "actual": "Only a language filter exists; no sort or search control is present.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  }
+ ]
+}

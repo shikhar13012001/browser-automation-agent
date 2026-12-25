@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { FlowStep } from "@intent-agent/protocol/flow";
+import { buildPrompt } from "./markers.js";
+import { neverSeen, readVerdict, shorten } from "./prove.js";
+
+const steps = (names: string): FlowStep[] => [...names].map((label) => ({ do: label === "o" ? "open" : "click", target: { kind: "button", label } }));
+const names = (s: FlowStep[]) => s.map((x) => x.target!.label).join("");
+
+test("shortening keeps only the steps the bug needs", async () => {
+  let tries = 0;
+  const got = await shorten(steps("oabcdefgz"), async (s) => (tries++, names(s).includes("c") && names(s).includes("f")));
+  assert.equal(names(got), "ocfz");
+  assert.ok(tries <= 16, `${tries} tries`);
+});
+
+test("the first and last step always stay", async () => {
+  const seen: string[] = [];
+  const got = await shorten(steps("oabz"), async (s) => (seen.push(names(s)), true));
+  assert.equal(names(got), "oz");
+  assert.ok(seen.every((s) => s.startsWith("o") && s.endsWith("z")));
+});
+
+test("nothing is dropped when every step matters, or when there is nothing to drop", async () => {
+  assert.equal(names(await shorten(steps("oabz"), async () => false)), "oabz");
+  assert.equal(names(await shorten(steps("oz"), async () => assert.fail("nothing to try"))), "oz");
+});
+
+test("only testers with the tool are told to file bugs", () => {
+  assert.match(buildPrompt("x", { mode: "qa" }), /report_bug/);
+  assert.doesNotMatch(buildPrompt("x", { mode: "qa", plain: true }), /report_bug/);
+});
+
+test("words that were never on a page are named", () => {
+  const entries = [
+    { type: "page" as const, at: 1, page: { url: "", heading: "", text: "Night Trains\n£120.00", errors: [], dialogs: [] } },
+    { type: "step" as const, at: 2, step: { do: "fill" as const, value: "ana+shows@example.com" } },
+    { type: "page" as const, at: 9, page: { url: "", heading: "", text: "Midnight Revue", errors: [], dialogs: [] } },
+  ];
+  assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "Midnight Revue" } }, entries), ["Midnight Revue"]);
+  assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "Night Trains" } }, entries), []);
+  assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "ana+shows@example.com" } }, entries), []);
+});
+
+test("a verdict is read even from broken JSON", () => {
+  assert.deepEqual(readVerdict('{"verdict": "bug", "why": The address was changed.}'), { bug: true, why: "The address was changed." });
+  assert.deepEqual(readVerdict('```json\n{"verdict":"not_a_bug","why":"The page says so."}\n```'), { bug: false, why: "The page says so." });
+  assert.deepEqual(readVerdict('{"verdict": "not_a_bug", "why": "They chose "All", not Leeds."}'), { bug: false, why: 'They chose "All", not Leeds.' });
+  assert.equal(readVerdict("I would call this a bug."), undefined);
+});
