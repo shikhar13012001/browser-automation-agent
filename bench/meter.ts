@@ -9,7 +9,9 @@ export const arg = (name: string, or: string) => (process.argv.includes(`--${nam
 const UPSTREAM = process.env.MODEL_URL ?? "https://integrate.api.nvidia.com/v1";
 export const MODEL = arg("model", "nvidia/nemotron-3.5-super-vl-120b-a12b");
 export const EFFORT = arg("effort", "low");
-const PER_MINUTE = Number(arg("rpm", "38"));
+const PER_MINUTE = Number(arg("rpm", "30"));
+// Waiting for the provider happens in here, so the caller must not lose patience meanwhile.
+process.env.INTENT_AGENT_STEP_TIMEOUT_MS ??= String(20 * 60_000);
 const key = process.env.MODEL_KEY_FILE ? readFileSync(process.env.MODEL_KEY_FILE, "utf8").trim() : (process.env.MODEL_KEY ?? "");
 
 export type Meter = { calls: number; input: number; cached: number; output: number; first: number; waited: number; modelMs: number; peak: number; errors: string[]; asking: number; lost: number };
@@ -19,10 +21,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // Requests start evenly spaced, whoever sends them.
 let slot = 0;
-let pausedUntil = 0;
-let refusals = 0;
 async function turn(): Promise<void> {
-  const at = Math.max(Date.now(), slot, pausedUntil);
+  const at = Math.max(Date.now(), slot);
   slot = at + 60_000 / PER_MINUTE;
   await sleep(at - Date.now());
 }
@@ -38,9 +38,15 @@ export async function relay(req: IncomingMessage, res: ServerResponse, run: stri
   const came = Date.now();
   if (!m.first) m.first = came;
   m.asking++;
-  res.once("close", () => m.asking--);
+  let gone = false;
+  res.once("close", () => {
+    m.asking--;
+    gone = !res.writableEnded;
+  });
   for (let attempt = 0; ; attempt++) {
     await turn();
+    // Whoever asked has given up. Asking on would only take turns from the others.
+    if (gone) return;
     const t = Date.now();
     let status = 0;
     let text = "";
@@ -51,21 +57,13 @@ export async function relay(req: IncomingMessage, res: ServerResponse, run: stri
     } catch (e) {
       text = e instanceof Error ? e.message : String(e);
     }
-    // The provider refusing or failing is not the tool's fault: try again, and don't count the time. After a
-    // refusal everyone waits, longer each time in a row.
-    if (status === 429) {
-      if (Date.now() >= pausedUntil) {
-        refusals++;
-        pausedUntil = Date.now() + Math.min(3000 * 1.3 ** (refusals - 1), 6000);
-      }
-      if (Date.now() - came < 45 * 60_000) {
-        if (m.errors.length < 50) m.errors.push("429");
-        await sleep(pausedUntil - Date.now());
-        attempt--;
-        continue;
-      }
+    // The provider refusing or failing is not the tool's fault: try again, and don't count the time.
+    if (status === 429 && Date.now() - came < 15 * 60_000) {
+      if (m.errors.length < 50) m.errors.push("429");
+      await sleep(1000 + Math.random() * 3000);
+      attempt--;
+      continue;
     }
-    if (status === 200) refusals = 0;
     if ((status === 0 || status >= 500) && attempt < 6) {
       m.errors.push(`${status} ${text.slice(0, 80)}`);
       await sleep(1500 * (attempt + 1));
