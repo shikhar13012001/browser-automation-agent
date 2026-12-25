@@ -46,7 +46,9 @@ flowchart LR
 | Three personas, proven reports only | 18 of 18 | 57% | not run |
 | The same tester three times | 16 of 18 | 57% | 0 |
 
-It costs four to five times the tokens of the old tester. Personas found no more than simple repetition did. The two wrong ones are real bugs with evidence that doesn't show them, and are the next thing to fix. A stricter way of counting gives 30 of 36 for the proven reports together.
+It costs four to five times the tokens of the old tester. Personas found no more than simple repetition did. A stricter way of counting gives 30 of 36 for the proven reports together.
+
+The two wrong ones were real bugs with evidence that doesn't show them. The tool now also asks whether the evidence would be gone after a fix. **On two more unseen products that check was right in 28 of 28 cases.** In full runs there, all 5 proven reports were right, but only 18% of the bugs were found per run: the reviewer threw out three real ones.
 
 **Against other browser tools.** The same 14 everyday tasks, model and limits for all five, scored by what the site's server received:
 
@@ -109,7 +111,7 @@ MIT licensed, see [LICENSE](LICENSE).
 
 ## Limits
 
-- Two of 36 proven reports in the benchmark quoted something a correct page shows too. A test exported from such a report keeps failing after the fix, so read the quote before you rely on the test.
+- It would rather lose a bug than claim one it can't show. In the last benchmark run, testers reported 9 real bugs and 5 came out as proven. The others are in the report too, under "disputed" and "weak", so read those.
 - It proves that something happens and that a reviewer calls it a defect. The reviewer is the same model in a fresh conversation, so the two share blind spots, and neither can know a rule nobody told it.
 - Bugs that need timing, two users at once or a slow network usually don't repeat, and end up as "not repeated".
 - What is drawn on a canvas, and colours or overlaps, are mostly invisible to it. It reads the page, not the picture.

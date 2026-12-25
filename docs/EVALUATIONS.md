@@ -45,7 +45,7 @@ Nemotron 3.5 Super (120B), 20 runs. On the pages with bugs, for each of the two 
 **What it doesn't**
 
 - **Two "proven" reports don't prove what they say.** Both describe a real planted bug, a due date 60 days away and a delete button that removes the wrong line. But the text they quote ("Net 30 days", "Delete line 1") is on a correct page too, so their exported tests would keep failing after a fix. The reviewer was asked whether it is a bug, not whether the quote shows it. This has since been fixed, see [the evidence test](#does-the-evidence-decide-it). The table above is from before the fix.
-- **The reviewer has not earned its place yet.** It threw out three reports of real bugs, and on a bug-free page one wish that should not have been filed as checkable.
+- **The reviewer has not earned its place.** It threw out three reports of real bugs, and on a bug-free page one wish that should not have been filed as checkable. [The later run](#the-whole-pipeline-on-the-library-and-the-timesheet) says the same.
 - **Personas did not beat repetition.** Three personas and the same tester three times both found 8 of 14 bugs, for 570k and 642k tokens. The personas' proven reports were all right and the repeated tester's 16 of 18, but one team per product can't show that this is more than luck.
 - **Proven is not diagnosed.** One proven report says the clinic rejects plus signs in email addresses. The page does show the wrong message, but the cause is an empty phone number.
 - **It costs more**: between four and five times the old tester's input tokens for one tester, about twelve times for a team.
@@ -73,6 +73,23 @@ All 14 useless quotes happened again twice in a clean browser, so without this s
 - **What was tuned, and on what.** The first version was tried on the four older products and got 48 of 52 finished cases right. Its misses led to three rules in code: a quote that is part of the corrected text stays, so does the name of a button the tester pressed, and a click that does nothing needs no quote. The version measured above was committed before the first run on the two new products.
 - **One interrupted run.** A first run on the new products was stopped after 11 cases, because abandoned requests were blocking the queue to the provider. It had 10 right; in the eleventh the provider never answered. It is kept in `quotes-held-out-interrupted.json`, and the run above started again from zero.
 - **These quotes are made by a rule**, and are often plainer than the ones a tester gets wrong. The next section shows the whole pipeline.
+
+### The whole pipeline on the library and the timesheet
+
+The same setup as the first table, with the evidence check in it: one tester, two runs on each page with bugs and two on each bug-free page.
+
+| reports shown | right | bugs found | reports per bug-free page |
+|---|---|---|---|
+| everything reported | 9 of 9 | 32% (9/28) | 0.25 |
+| + happened again twice | 9 of 9 | 32% (9/28) | 0.00 |
+| + reviewer agrees | 6 of 6 | 21% (6/28) | 0.00 |
+| + evidence decides it (proven) | 5 of 5 | 18% (5/28) | 0.00 |
+
+- **All five proven reports are right, and none of them quotes something a correct page shows.** Five is a small number.
+- **The reviewer only did harm here.** It threw out three real bugs and no false one. "Cancel hold does nothing" was refused as "a guess about an unstated rule" in one run and accepted in the other. Together with the first two held-out products it has now cost six real bugs and stopped one wish. Without it the evidence check would have to say no to reports that aren't bugs, which has not been measured, so it is still there.
+- **The evidence check cost one real bug.** The model used up its whole answer allowance thinking, twice, and code calls that weak. It errs on the side of saying less.
+- **Which code.** Commit `d6fac68`, plus corrected dates in the practice pages. It differs from the version in the evidence test in one way: a second try after an unfinished answer is worded differently, a change made after a demo run on the shop.
+- **The first attempt at this run is void.** After 26 minutes a tester had "proven" a bug on the bug-free library: a book billed as ten days late before it was due. It was right. The page had fixed dates in it, and nobody had planted that. The dates now count from the current day, and all runs were done again from zero. The stopped one is in `bugs-held-out-2-stopped.json`.
 
 **With the small model** (Nemotron 3 Nano Omni, 30B) an earlier version found no planted bug at all in its first runs. Testing needs a stronger model than filling in forms does.
 
