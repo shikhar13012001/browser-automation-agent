@@ -82,16 +82,17 @@ The same setup as the first table, with the evidence check in it: one tester, tw
 
 | reports shown | right | bugs found | reports per bug-free page |
 |---|---|---|---|
-| everything reported | 9 of 9 | 32% (9/28) | 0.25 |
-| + happened again twice | 9 of 9 | 32% (9/28) | 0.00 |
-| + reviewer agrees | 6 of 6 | 21% (6/28) | 0.00 |
-| + evidence decides it (proven) | 5 of 5 | 18% (5/28) | 0.00 |
+| everything reported | 8 of 8 | 25% (7/28) | 0.00 |
+| + happened again twice | 8 of 8 | 25% (7/28) | 0.00 |
+| + reviewer agrees | 7 of 7 | 21% (6/28) | 0.00 |
+| + evidence decides it (proven) | 3 of 3 | 11% (3/28) | 0.00 |
 
-- **All five proven reports are right, and none of them quotes something a correct page shows.** Five is a small number.
-- **The reviewer only did harm here.** It threw out three real bugs and no false one. "Cancel hold does nothing" was refused as "a guess about an unstated rule" in one run and accepted in the other. Together with the first two held-out products it has now cost six real bugs and stopped one wish. Without it the evidence check would have to say no to reports that aren't bugs, which has not been measured, so it is still there.
-- **The evidence check cost one real bug.** The model used up its whole answer allowance thinking, twice, and code calls that weak. It errs on the side of saying less.
-- **Which code.** Commit `d6fac68`, plus corrected dates in the practice pages. It differs from the version in the evidence test in one way: a second try after an unfinished answer is worded differently, a change made after a demo run on the shop.
-- **The first attempt at this run is void.** About half an hour in, a tester had "proven" a bug on the bug-free library: a book billed as ten days late before it was due. It was right. The page had fixed dates in it, and nobody had planted that. The dates now count from the current day, and all runs were done again from zero. The stopped one is in `bugs-held-out-2-stopped.json`.
+- **Every proven report is right, but the evidence check was far too strict.** Four of seven real bugs were called weak. Only one of the four quotes really was useless.
+- **Two of them were a mistake in my own rule.** Both reports say that "Cancel hold" does nothing, and quote the button's name. The rule was that a button's name proves nothing. Now, when the button was the last thing clicked and the page didn't change, code uses that as the evidence.
+- **One was an unfinished answer.** The model used up its allowance thinking, twice. The second try now gets three times the room.
+- **After these two fixes, the same eight reports were proven again: seven of eight came out as proven**, each with evidence that is gone on the bug-free page. The eighth is the useless quote. That shows the mistakes are fixed. It is not a new result: these products are no longer unseen, and no other tester runs were made. `bench/bugs/reprove.ts`, `reproved-held-out-2.json`.
+- **The reviewer contradicts itself.** It refused "a long note is cut off" the first time and accepted the same report the second time. On the four products kept out of development it has thrown out four real bugs and stopped one wish.
+- **Runs that don't count.** Two rounds were not usable, and both are kept. In the first, a tester "proved" a bug on the bug-free library: a book billed as ten days late before it was due. It was right. The page had fixed dates in it, and nobody had planted that. The dates now count from the current day (`bugs-held-out-2-stopped.json`). In the second, four of the eight runs were ended by the 25-minute clock while they waited for the provider. Those four were done again, whatever they had found (`bugs-held-out-2-cut.json`; the table with them in it had 5 of 5 proven reports right and 18% found).
 
 **With the small model** (Nemotron 3 Nano Omni, 30B) an earlier version found no planted bug at all in its first runs. Testing needs a stronger model than filling in forms does.
 

@@ -14,7 +14,7 @@ What was planned, what is done, and what is next. Updated with each larger chang
 ## Next, in this order
 
 1. **A real product, for a month.** One team, their real app, and a count of which proven reports they fixed. Nothing here can replace that.
-2. **The reviewer.** On four unseen products it threw out six real bugs and stopped one wish. Either a different model does better, or the evidence check takes over its job.
+2. **The reviewer.** On four unseen products it threw out four real bugs and stopped one wish, and it refused a report it accepted the next time. Either a different model does better, or the evidence check takes over its job.
 3. **Memory across runs**, limited to what has been proven before, so known bugs are recognised and fixed ones are re-checked first.
 
 4. **Bugs filed too late.** A tester sometimes files a bug after it has moved on, and then the recorded steps end on a page that no longer shows it. The reviewer rightly refuses those, so a real bug is lost: in the demo, the city filter. Checking the evidence after each earlier step would find the moment it was true.
