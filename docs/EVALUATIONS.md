@@ -109,6 +109,8 @@ Nemotron 3.5 Super (120B), low effort, one round of 14 tasks. "Before" is this p
 
 **One failure of ours is outside the tables.** On "compare plans" it pressed "Start trial" on two plans. The task isn't counted because browser-use's run of it was lost. The cause was in the tool: element numbers restarted on every page, so `[2]` was "Start trial" on both plan pages. Numbers are now never reused within a session. That fix came after this round, so the tables above describe the version before it.
 
+**Checked again after the later changes** (sign-in, evidence check, the split of the engine and the browser actions into modules): 14 of 14, one run each, median 3 model calls and 10.4k input tokens. Four of the 14 had to be started twice, because the provider had answered none or one of their requests within ten minutes; no run that got its answers failed. The provider was so busy that day that the times say nothing, and no other tool was run. Files: `everyday-after-first.json` and `everyday-after.json`.
+
 ### Small model
 
 Nemotron 3 Nano Omni (30B), low effort, two rounds of the same 14 tasks, after the element-number fix. 140 runs, none left out.

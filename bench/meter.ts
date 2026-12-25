@@ -19,12 +19,33 @@ export const newMeter = (): Meter => ({ calls: 0, input: 0, cached: 0, output: 0
 export const meters = new Map<string, Meter>();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Requests start evenly spaced, whoever sends them.
+// Requests start evenly spaced, whoever sends them. A provider can count the requests it refuses, so that
+// asking again and again keeps it refusing: after a refusal everybody is quiet for a while, longer each
+// time, and the spacing grows until requests get through.
+const GAP = 60_000 / PER_MINUTE;
+let gap = GAP;
 let slot = 0;
+let quiet = 0;
+let pause = 10_000;
 async function turn(): Promise<void> {
-  const at = Math.max(Date.now(), slot);
-  slot = at + 60_000 / PER_MINUTE;
-  await sleep(at - Date.now());
+  for (;;) {
+    const at = Math.max(Date.now(), slot);
+    slot = at + gap;
+    await sleep(at - Date.now());
+    if (Date.now() >= quiet) return;
+    slot = Math.max(slot, quiet);
+  }
+}
+function refused(sent: number): void {
+  // Several requests on their way at once are one refusal, not several.
+  if (sent < quiet) return;
+  quiet = Date.now() + pause;
+  pause = Math.min(pause * 2, 60_000);
+  gap = Math.min(gap * 1.3, 12_000);
+}
+function accepted(): void {
+  pause = 10_000;
+  gap = Math.max(gap * 0.95, GAP);
 }
 
 export async function relay(req: IncomingMessage, res: ServerResponse, run: string): Promise<void> {
@@ -65,7 +86,7 @@ export async function relay(req: IncomingMessage, res: ServerResponse, run: stri
     // The provider refusing or failing is not the tool's fault: try again, and don't count the time.
     if (status === 429 && Date.now() - came < 15 * 60_000) {
       if (m.errors.length < 50) m.errors.push("429");
-      await sleep(1000 + Math.random() * 3000);
+      refused(t);
       attempt--;
       continue;
     }
@@ -74,6 +95,7 @@ export async function relay(req: IncomingMessage, res: ServerResponse, run: stri
       await sleep(1500 * (attempt + 1));
       continue;
     }
+    if (status === 200) accepted();
     m.waited += t - came;
     m.modelMs += Date.now() - t;
     m.calls++;
