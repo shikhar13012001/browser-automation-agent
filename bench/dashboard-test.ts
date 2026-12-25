@@ -9,6 +9,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const port = Number(process.env.WEB_PORT ?? 4760);
 const url = `http://127.0.0.1:${port}`;
 const data = mkdtempSync(join(tmpdir(), "dashboard-"));
+// The build is shared with a dashboard that may be in use on this machine, so it is only tested in CI, or on request.
+const BUILT = !!process.env.CI || process.argv.includes("--built");
 const SECRET = "a long password for this test";
 let bad = 0;
 const ok = (name: string, pass: unknown, note = "") => {
@@ -18,9 +20,17 @@ const ok = (name: string, pass: unknown, note = "") => {
 async function start(): Promise<() => Promise<void>> {
   const env = { ...process.env, INTENT_DATA_DIR: data, PORT: String(port), DASHBOARD_SECRET: SECRET };
   delete (env as NodeJS.ProcessEnv).DATABASE_URL;
-  const child = spawn(process.execPath, ["--import", "tsx", join(root, "scripts/local.ts"), "--no-daemon"], { cwd: root, env, stdio: "ignore" });
+  const child = spawn(process.execPath, ["--import", "tsx", join(root, "scripts/local.ts"), "--no-daemon", ...(BUILT ? [] : ["--dev"])], { cwd: root, env });
+  let said = "";
+  for (const s of [child.stdout, child.stderr]) s.on("data", (d) => (said += d));
   const ended = new Promise<void>((r) => child.on("exit", () => r()));
-  for (let i = 0; i < 160 && !(await fetch(`${url}/login`).then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 250));
+  for (let i = 0; !(await fetch(`${url}/login`).then((r) => r.ok, () => false)); i++) {
+    if (i > 240 || child.exitCode !== null) {
+      child.kill();
+      throw new Error(`the dashboard did not start:\n${said.slice(-800)}`);
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
   return () => (child.kill(), ended);
 }
 const daemon = { Authorization: `Bearer ${SECRET}` };

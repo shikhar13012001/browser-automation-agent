@@ -1,6 +1,6 @@
 // The dashboard and the daemon on this machine, with no accounts: `npm run local`. Tasks go into a Postgres
 // that runs inside the dashboard, and files into a folder. Nothing outside this computer can connect.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,17 @@ const url = `http://127.0.0.1:${port}`;
 const env = { ...process.env, INTENT_DATA_DIR: process.env.INTENT_DATA_DIR ?? join(homedir(), ".intent-agent", "dashboard") };
 const run = (args: string[], cwd: string, extra: Record<string, string> = {}) => spawn(process.execPath, args, { cwd, env: { ...env, ...extra }, stdio: "inherit" });
 
-const web = run([join(root, "node_modules/next/dist/bin/next"), "dev", "-H", "127.0.0.1", "-p", port], join(root, "apps/web"));
+const next = join(root, "node_modules/next/dist/bin/next");
+const dev = process.argv.includes("--dev");
+if (!dev) {
+  console.log("Building the dashboard...");
+  const built = spawnSync(process.execPath, [next, "build"], { cwd: join(root, "apps/web"), env, encoding: "utf8" });
+  if (built.status) {
+    console.error(built.stdout + built.stderr);
+    process.exit(1);
+  }
+}
+const web = run([next, dev ? "dev" : "start", "-H", "127.0.0.1", "-p", port], join(root, "apps/web"));
 const children = [web];
 const stop = () => { for (const c of children) c.kill(); };
 process.on("SIGINT", stop).on("SIGTERM", stop);
