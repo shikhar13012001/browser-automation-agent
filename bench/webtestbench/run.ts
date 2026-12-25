@@ -66,7 +66,7 @@ async function serve(a: App): Promise<{ url: string; stop: () => void }> {
     const r = spawnSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "--loglevel=error"], { cwd: dir, env, ...NOBODY, encoding: "utf8", timeout: 240_000 });
     if (r.status !== 0) throw new Error(`npm install: ${r.stderr.slice(-300)}`);
   }
-  const child: ChildProcess = spawn("npm", ["run", "dev", "--", "--port", String(port), "--strictPort"], { cwd: dir, env, ...NOBODY, detached: true, stdio: "ignore" });
+  const child: ChildProcess = spawn("npm", ["run", "dev", "--", "--port", String(port), "--strictPort", "--host", "127.0.0.1"], { cwd: dir, env, ...NOBODY, detached: true, stdio: "ignore" });
   const stop = () => { try { process.kill(-child.pid!, "SIGKILL"); } catch { /* already gone */ } };
   const url = `http://localhost:${port}/`;
   for (let i = 0; i < 120; i++) {
@@ -79,6 +79,8 @@ async function serve(a: App): Promise<{ url: string; stop: () => void }> {
 
 const ITEM = /^- \[\s*[xX ]\s*\]\s*(?:\*\*)?([A-Za-z0-9_-]+)(?:\*\*)?:\s*(.+)$/;
 const itemsOf = (md: string) => md.split("\n").flatMap((l) => ITEM.exec(l.trim())?.slice(1, 3) as [string, string] | undefined ? [ITEM.exec(l.trim())!.slice(1, 3) as [string, string]] : []);
+
+const trace = (a: App) => (kind: string, text: string) => void (process.env.BENCH_TRACE && console.error(`${a.index.slice(-4)} ${kind}: ${text.replace(/\s+/g, " ").slice(0, 300)}`));
 
 // Written once per app and given to every arm, and matched once to the people's list, so arms differ only in
 // what they find.
@@ -130,15 +132,15 @@ async function one(a: App): Promise<void> {
   try {
     if (ARM === "ours") {
       const worker = `wtb-${a.index.slice(-4)}`;
-      const e = await explore({ url: site.url, about: a.instruction, worker, model, goal: `Go through this checklist and test every item. An item fails when the product does not do what it says.\n\nFor each item that fails, call report_bug and begin the title with the item's id, for example "FT-03: ...". Report nothing that is not on the list. Items you do not report count as passed, so do not skip any.\n\n${list.md}` });
-      const p = await proveFindings(e.findings, { workers: [worker], model, entries: e.entries, about: a.instruction });
+      const e = await explore({ url: site.url, onEvent: trace(a), about: a.instruction, worker, model, goal: `Go through this checklist and test every item. An item fails when the product does not do what it says.\n\nFor each item that fails, call report_bug and begin the title with the item's id, for example "FT-03: ...". Report nothing that is not on the list. Items you do not report count as passed, so do not skip any.\n\n${list.md}` });
+      const p = await proveFindings(e.findings, { workers: [worker], model, onEvent: trace(a), entries: e.entries, about: a.instruction });
       const idOf = (f: { title?: string }) => items.map(([id]) => id).find((id) => f.title?.toUpperCase().includes(id.toUpperCase()));
       reported = [...new Set(p.findings.map(idOf).filter((x) => x !== undefined))];
       proven = [...new Set(p.findings.filter((f) => f.proof?.verdict === "proven").map(idOf).filter((x) => x !== undefined))];
       findings = p.findings.map((f) => ({ title: f.title, item: idOf(f), expected: f.expected, actual: f.actual, evidence: f.evidence, filedEvidence: f.filedEvidence, verdict: f.proof?.verdict, why: f.proof?.why }));
       error = e.error;
     } else {
-      const r = await runTask(prompt("defect_detection.py", { instruction: a.instruction, server_url: site.url, checklist: list.md }), undefined, process.env.BENCH_TRACE ? (k, t) => console.error(`${a.index} ${k}: ${t}`) : () => {}, [], { models: [model], engine: "direct", includeContext: false, worker: `wtb-${a.index.slice(-4)}` });
+      const r = await runTask(prompt("defect_detection.py", { instruction: a.instruction, server_url: site.url, checklist: list.md }), undefined, trace(a), [], { models: [model], engine: "direct", includeContext: false, worker: `wtb-${a.index.slice(-4)}` });
       const lines = r.output.split("\n").map((l) => l.trim()).filter((l) => ITEM.test(l));
       if (!lines.length) error = "no checklist in the answer";
       reported = [...new Set(lines.filter((l) => /^- \[\s*\]/.test(l)).map((l) => ITEM.exec(l)![1]))].filter((id) => items.some(([x]) => x === id));

@@ -111,9 +111,17 @@ export function readQuoteCheck(text: string): QuoteCheck | undefined {
 
 // Code has the last word where it can: "+44 113 496" is not gone when the corrected page would say
 // "+44 113 496 0505". Then the corrected text itself, missing today, is what tells the two apart.
-export function overruled(said: QuoteCheck | undefined, e: Evidence): QuoteCheck | undefined {
-  if (!said?.gone || !e.shows || !quoted(e.shows, said.corrected)) return said;
+export function overruled(said: QuoteCheck, e: Evidence, name = false): QuoteCheck {
+  if (name) return { ...said, gone: false };
+  if (!said.gone || !e.shows || !quoted(e.shows, said.corrected)) return said;
   return { ...said, gone: false, better: { missing: said.corrected } };
+}
+
+// "Delete line 1" is on the page because there is a line 1, whichever line went. A control that was used was
+// there before the bug, so its name alone shows nothing.
+export function onlyAName(e: Evidence, steps: FlowStep[]): boolean {
+  const plain = (s = "") => s.replace(/[\s*:]+/g, " ").trim().toLowerCase();
+  return !!e.shows && steps.some((s) => s.target && plain(s.target.label) === plain(e.shows));
 }
 
 // Evidence can be true and still prove nothing: "Delete line 1" is on the page whether or not the right line
@@ -121,12 +129,13 @@ export function overruled(said: QuoteCheck | undefined, e: Evidence): QuoteCheck
 async function quoteCheck(model: string, f: Finding, evidence: Evidence, steps: FlowStep[], p: Pick<Probe, "before" | "after">, about = ""): Promise<{ said?: QuoteCheck; usage: Usage; calls: number }> {
   // The one part code can see. It is a hint and no more: a sort that does nothing also leaves the page as it was.
   const already = !!evidence.shows && !evidence.missing && quoted(evidence.shows, p.before);
+  const name = !evidence.missing && onlyAName(evidence, steps);
   const question = [
     about && `The product: ${about}`,
     `The bug: ${f.title}`,
     `Expected: ${f.expected ?? "(not said)"}\nActual: ${f.actual ?? "(not said)"}`,
     `Steps:\n${steps.map((s, i) => `${i + 1}. ${describeStep(s)}`).join("\n")}`,
-    `The evidence: ${describeEvidence(evidence)}.${already ? " The page showed this before the last step as well." : ""}`,
+    `The evidence: ${describeEvidence(evidence)}.${name ? " That is only the name of a control the tester used, so it stays. Give a better quote." : already ? " The page showed this before the last step as well." : ""}`,
     `The page before the last step:\n${clip(p.before, 2500) || "(none)"}`,
     `The page after it:\n${clip(p.after, 3500)}`,
   ].filter(Boolean).join("\n\n");
@@ -135,7 +144,7 @@ async function quoteCheck(model: string, f: Finding, evidence: Evidence, steps: 
     const r = await askModel(model, QUOTE, question);
     addUsage(usage, r.usage);
     const said = readQuoteCheck(r.text);
-    if (said || calls === 2) return { said, usage, calls };
+    if (said || calls === 2) return { said: said && overruled(said, evidence, name), usage, calls };
   }
 }
 
@@ -176,7 +185,7 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
   let replays = 0;
   const out: Finding[] = [...found];
   // Reports whose quote was replaced by one that decides.
-  const quotes = new Map<number, Evidence>();
+  const replaced = new Map<number, Evidence>();
 
   const prove = async (f: Finding, n: number, worker: string): Promise<Proof> => {
     const started = Date.now();
@@ -220,14 +229,16 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
       if (!r.bug) verdict = "disputed";
     }
 
-    if (verdict === "proven" && o.quotes !== false) {
+    // A click that does nothing needs no quote: once fixed, it does something.
+    const quotes = evidence.shows || evidence.missing || evidence.field;
+    if (verdict === "proven" && o.quotes !== false && quotes) {
       const ask = async (e: Evidence): Promise<QuoteCheck | undefined> => {
         const r = await quoteCheck(o.model, f, e, steps, first, o.about);
         calls += r.calls;
         addUsage(usage, r.usage);
         return r.said;
       };
-      const said = overruled(await ask(evidence), evidence);
+      const said = await ask(evidence);
       if (!said?.gone) {
         const was = evidence;
         const better = said?.better && usable(said.better, was, first.after, (e) => neverSeen({ ...f, evidence: e }, o.entries));
@@ -237,7 +248,7 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
           held = true;
           for (let i = 0; held && i < REPLAYS; i++) held = (await probe(steps)).seen;
           // The new quote has to pass the same question, or the fault has only moved.
-          held &&= !!overruled(await ask(better), better)?.gone;
+          held &&= !!(await ask(better))?.gone;
         }
         if (!held) {
           evidence = was;
@@ -272,7 +283,7 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
     }
     const shot = o.shotFile?.(n);
     const picture = shot ? await probe(steps, { shot }) : undefined;
-    if (evidence !== f.evidence) quotes.set(n, evidence);
+    if (evidence !== f.evidence) replaced.set(n, evidence);
     return finish({ verdict, why, replays: { seen, tried: REPLAYS }, flow: { ...whole, steps }, steps: { found: all, kept: steps.length }, ...(picture?.seen ? { screenshot: shot } : {}) });
   };
 
@@ -282,7 +293,7 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
       for (let next = queue.shift(); next; next = queue.shift()) {
         const { f, n } = next;
         const proof = await prove(f, n, worker).catch((err): Proof => ({ verdict: "unproven", why: err instanceof Error ? err.message : String(err), replays: { seen: 0, tried: 0 }, ms: 0 }));
-        const done: Finding = { ...f, ...(quotes.has(n) ? { evidence: quotes.get(n), filedEvidence: f.evidence } : {}), steps: proof.flow?.steps.map(describeStep) ?? f.steps, proof };
+        const done: Finding = { ...f, ...(replaced.has(n) ? { evidence: replaced.get(n), filedEvidence: f.evidence } : {}), steps: proof.flow?.steps.map(describeStep) ?? f.steps, proof };
         const test = proof.verdict === "proven" ? playwrightTest(done, !!process.env.INTENT_BROWSER_SESSION) : undefined;
         if (test) proof.test = test;
         out[n] = done;

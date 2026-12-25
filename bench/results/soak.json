@@ -1,0 +1,57 @@
+{
+ "minutes": 60,
+ "jobs": 2,
+ "wrong": [],
+ "samples": [
+  {
+   "minute": 1,
+   "proofs": 37,
+   "wrong": 0,
+   "slowest": 5419,
+   "chromeMb": 1303,
+   "chromeProcesses": 12,
+   "toolsMb": 179,
+   "tabs": 3
+  },
+  {
+   "minute": 2,
+   "proofs": 71,
+   "wrong": 0,
+   "slowest": 7600,
+   "chromeMb": 1289,
+   "chromeProcesses": 12,
+   "toolsMb": 195,
+   "tabs": 3
+  },
+  {
+   "minute": 3,
+   "proofs": 110,
+   "wrong": 0,
+   "slowest": 5203,
+   "chromeMb": 1309,
+   "chromeProcesses": 12,
+   "toolsMb": 197,
+   "tabs": 3
+  },
+  {
+   "minute": 4,
+   "proofs": 144,
+   "wrong": 0,
+   "slowest": 7500,
+   "chromeMb": 1312,
+   "chromeProcesses": 12,
+   "toolsMb": 227,
+   "tabs": 3
+  },
+  {
+   "minute": 5,
+   "proofs": 183,
+   "wrong": 0,
+   "slowest": 5233,
+   "chromeMb": 1326,
+   "chromeProcesses": 12,
+   "toolsMb": 228,
+   "tabs": 3
+  }
+ ]
+}

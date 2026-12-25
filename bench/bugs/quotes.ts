@@ -63,7 +63,8 @@ async function one(app: App, b: Bug, worker: string): Promise<void> {
 }
 
 const which = arg("apps", "dev");
-const queue = APPS.filter((a) => which === "all" || (which === "dev" ? !a.heldOut : which === "held" ? a.heldOut : which.split(",").includes(a.name))).flatMap((a) => a.bugs.map((b) => ({ a, b })));
+const only = arg("bugs", "").split(",").filter(Boolean);
+const queue = APPS.filter((a) => which === "all" || (which === "dev" ? !a.heldOut : which === "held" ? a.heldOut : which.split(",").includes(a.name))).flatMap((a) => a.bugs.filter((b) => !only.length || only.includes(b.id)).map((b) => ({ a, b })));
 await Promise.all(Array.from({ length: Number(arg("jobs", "5")) }, async (_, n) => {
   for (let next = queue.shift(); next; next = queue.shift()) await one(next.a, next.b, `q${n}`).catch((e) => console.log(`lost: ${e instanceof Error ? e.message : e}`));
 }));
