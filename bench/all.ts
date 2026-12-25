@@ -11,6 +11,8 @@ const CHECKS: [name: string, args: string[]][] = [
   ["planted bugs: contacts", ["bench/bugs/check.ts", "contacts"]],
   ["planted bugs: invoices", ["bench/bugs/check.ts", "invoices"]],
   ["planted bugs: clinic", ["bench/bugs/check.ts", "clinic"]],
+  ["planted bugs: library", ["bench/bugs/check.ts", "library"]],
+  ["planted bugs: hours", ["bench/bugs/check.ts", "hours"]],
   ["exported Playwright tests", ["bench/bugs/exports.ts"]],
 ];
 const JOBS = Number(process.env.JOBS ?? 5);

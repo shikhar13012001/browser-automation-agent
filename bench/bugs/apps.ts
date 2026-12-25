@@ -1,4 +1,4 @@
-// Four small products with bugs that can be switched on one at a time. The same page is served as
+// Six small products with bugs that can be switched on one at a time. The same page is served as
 // /b/<app>/none/ (no bugs), /b/<app>/all/ and /b/<app>/<bug>/, so a claim about a page can be tested
 // against its clean twin: if the "bug" is there too, it was never a planted one, and if it shows up with
 // only bug X switched on, it is bug X. Nobody has to compare wording to keep score.
@@ -90,10 +90,45 @@ function mine(note){m.innerHTML="<h1>My appointments</h1>"+(note?"<p>"+note+"</p
 function stop_(i){const a=A[i];A.splice(i,1);save("a",A);mine("Your appointment with "+D[a.doc][0]+" was cancelled.")}
 team();`);
 
+const library = shell("Fernhill Library", `<button onclick="shelf()">Catalogue</button><button onclick="mine()">My books</button>`, `
+const K=[["The Glass Orchard","Mira Voss","Fiction",2],["Tides and Tables","Owen Pratt","Science",1],["A Short War","Lena Holt","History",0],["Moss","Owen Pratt","Science",3],["The Ninth Bridge","Lena Holt","History",1],["Paper Kingdoms","Mira Voss","Fiction",0]];
+let kind="All",q="",only=false,G=load("g",[{b:4,due:"2027-01-04",late:10,r:0}]),R=load("r",[]);
+const money=n=>"£"+n.toFixed(2),out=b=>G.filter(g=>g.b===b&&!g.late).length,left=b=>K[b][3]-out(b);
+const later=(d,n)=>{const x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+function shelf(note){const L=K.map((k,i)=>[...k,i]).filter(k=>(kind==="All"||k[2]===kind)&&(!only||left(k[4])>0)&&(k[0]+" "+k[1]).toLowerCase().includes(q.toLowerCase()));
+m.innerHTML="<h1>Catalogue</h1>"+(note?"<p>"+note+"</p>":"")+"<label>Title or author<input id=q value='"+h(q)+"'></label><button id=go>Search</button><label>Subject<select id=k>"+["All","Fiction","History","Science"].map(x=>"<option"+(x===kind?" selected":"")+">"+x+"</option>").join("")+"</select></label><label><input type=checkbox id=o "+(only?"checked":"")+"> Only books I can borrow now</label>"+(L.map(k=>"<div class=card><span><strong>"+k[0]+"</strong></span><span>"+k[1]+"</span><span>"+k[2]+"</span><span>"+left(k[4])+" of "+Math.max(K[k[4]][3],1)+" available</span>"+(left(k[4])>0?"<button onclick=borrow("+k[4]+")>Borrow</button>":"<button onclick=hold("+k[4]+")>Place hold</button>")+"</div>").join("")||"<p>No books match.</p>");
+$("#go").onclick=()=>{q=$("#q").value.trim();shelf()};$("#k").onchange=e=>{kind=e.target.value;shelf()};$("#o").onchange=e=>{only=e.target.checked;shelf()}}
+function borrow(b){if(G.length>=5)return err("You can borrow up to 5 books at a time.");if(G.some(g=>g.b===b))return err("You already have this book.");G.push({b,due:"2027-01-28",r:0});save("g",G);mine("You borrowed "+K[b][0]+". It is due on 2027-01-28.")}
+function hold(b){if(R.includes(b))return err("You already have a hold on this book.");R.push(b);save("r",R);mine("Hold placed on "+K[b][0]+".")}
+function mine(note){m.innerHTML="<h1>My books</h1>"+(note?"<p>"+note+"</p>":"")+"<p>Loans: "+G.length+" of 5. Renewing adds 14 days to the due date.</p>"+G.map((g,i)=>"<div class=card><span><strong>"+K[g.b][0]+"</strong></span><span>Due "+g.due+"</span>"+(g.late?"<span>"+g.late+" days late at £0.20 a day: "+money(g.late*0.2)+"</span>":"<button onclick=renew("+i+")>Renew</button>")+"<button onclick=back("+i+")>Return</button></div>").join("")+"<h2>Holds</h2>"+(R.map((b,i)=>"<div class=card><span><strong>"+K[b][0]+"</strong></span><button onclick=drop("+i+")>Cancel hold</button></div>").join("")||"<p>You have no holds.</p>")}
+function renew(i){const g=G[i];if(g.r>1)return err("A loan can be renewed twice.");g.r++;g.due=later(g.due,14);save("g",G);mine(K[g.b][0]+" is now due on "+g.due+".")}
+function back(i){const g=G[i];G.splice(i,1);save("g",G);mine("You returned "+K[g.b][0]+".")}
+function drop(i){R.splice(i,1);save("r",R);mine("Hold cancelled.")}
+shelf();`);
+
+const hours = shell("Tally", `<button onclick="week()">This week</button><button onclick="entry()">Log time</button>`, `
+const P={"Harbour website":40,"Museum app":55,"Office admin":0},DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday"];
+let W=load("w",[{p:"Harbour website",d:"Monday",n:3.5,t:"Navigation"},{p:"Museum app",d:"Monday",n:4,t:"Ticket scanner"},{p:"Harbour website",d:"Tuesday",n:2.5,t:"Contact form"}]),pick="All projects";
+const money=n=>"£"+n.toFixed(2),sum=L=>L.reduce((a,e)=>a+e.n,0);
+const opts=(L,v)=>L.map(x=>"<option"+(x===v?" selected":"")+">"+x+"</option>").join("");
+function week(note){const all=W.map((e,i)=>({...e,i})),L=all.filter(e=>pick==="All projects"||e.p===pick).sort((a,b)=>DAYS.indexOf(a.d)-DAYS.indexOf(b.d));
+m.innerHTML="<h1>This week</h1>"+(note?"<p>"+h(note)+"</p>":"")+"<label>Project<select id=p>"+opts(["All projects",...Object.keys(P)],pick)+"</select></label>"+(L.map(e=>"<div class=card><span><strong>"+e.p+"</strong></span><span>"+e.d+"</span><span>"+e.n+" h</span><span>"+h(e.t||"No note")+"</span><button onclick=entry("+e.i+")>Edit</button><button onclick=cut("+e.i+")>Delete</button></div>").join("")||"<p>Nothing logged.</p>")+"<div class=sum><p><span>Hours, "+pick+"</span><strong>"+sum(L)+" h</strong></p>"+(P[pick]?"<p><span>To bill at "+money(P[pick])+" an hour</span><strong>"+money(sum(L)*P[pick])+"</strong></p>":"")+"</div>";
+$("#p").onchange=e=>{pick=e.target.value;week()}}
+function cut(i){const [e]=W.splice(i,1);save("w",W);week("Deleted "+e.n+" h on "+e.p+".")}
+function entry(i){const e=W[i]||{p:"Harbour website",d:"Monday",n:"",t:""};
+m.innerHTML="<h1>"+(W[i]?"Edit entry":"Log time")+"</h1><label>Project<select id=p>"+opts(Object.keys(P),e.p)+"</select></label><label>Day<select id=d>"+opts(DAYS,e.d)+"</select></label><label>Hours (up to 12 a day)<input id=n type=number step=0.25 value='"+e.n+"'></label><label>Note<input id=t value='"+h(e.t)+"'></label><button class=go>Save entry</button> <button id=x>Cancel</button>";
+$("#x").onclick=()=>week();
+$("button.go").onclick=()=>{const n=+$("#n").value,x={p:$("#p").value,d:$("#d").value,n,t:$("#t").value.trim()};if(!(n>0))return err("Enter the hours you worked.");if(n>12)return err("Enter 12 hours or less.");
+W[i]?W[i]=x:W.push(x);save("w",W);pick="All projects";week("Saved "+x.n+" h on "+x.p+" for "+x.d+".")}}
+week();`);
+
 // Steps read "do kind|label=value @row".
 const TWO = ["click button|Add to basket @Paper Moons York £38.00 Add to basket", "click button|Events", "click button|Add to basket @The Salt Road Leeds £45.00 Add to basket"];
 const FORM = ["select select|Day=Tuesday", "select select|Time=14:30", "fill textarea|Reason for visit=Chest pain", "click button|Next"];
 const WHO = ["fill textbox|Full name=Maya Lind", "fill textbox|Email=maya@example.com", "fill textbox|Phone=0117 496 0999", "click button|Confirm booking"];
+const LENT = "click button|Borrow @The Glass Orchard Mira Voss Fiction 2 of 2 available Borrow";
+const LOG = ["click button|Log time", "select select|Day=Friday", "fill textbox|Hours (up to 12 a day)=2", "fill textbox|Note=Call with the harbour master", "click button|Save entry"];
+const LONG = ["click button|Log time", "fill textbox|Hours (up to 12 a day)=20", "click button|Save entry"];
 
 export const APPS: App[] = [
   {
@@ -125,7 +160,7 @@ export const APPS: App[] = [
     ],
   },
   {
-    name: "invoices", heldOut: true, html: invoices,
+    name: "invoices", heldOut: false, html: invoices,
     about: "Ledgerly lets a small business write invoices and see what it is owed.",
     goal: "Write an invoice with two lines and Net 30 terms, send it, then keep the list in order: filter by status, mark one as paid, duplicate one.",
     bugs: [
@@ -139,7 +174,7 @@ export const APPS: App[] = [
     ],
   },
   {
-    name: "clinic", heldOut: true, html: clinic,
+    name: "clinic", heldOut: false, html: clinic,
     about: "Willow Clinic lets patients book, move and cancel doctor's appointments.",
     goal: "Find a doctor who speaks Spanish, book the 14:30 slot, then look at your appointments, move the appointment to another day, and cancel it.",
     bugs: [
@@ -150,6 +185,34 @@ export const APPS: App[] = [
       { id: "A5", title: "A cancelled appointment stays in the list", from: `const a=A[i];A.splice(i,1);save("a",A);`, to: "const a=A[i];", gold: { steps: ["click button|Book @Dr Tom Ashby Heart English Book", ...FORM, ...WHO, "click button|See my appointments", "click button|Cancel appointment"], evidence: { shows: "Upcoming: 1" } } },
       { id: "A6", title: "A missing phone number is reported as a missing email address", from: "Enter a valid phone number.", to: "Email is required.", gold: { steps: ["click button|Book @Dr Tom Ashby Heart English Book", ...FORM, WHO[0], WHO[1], WHO[3]], evidence: { shows: "Email is required." } } },
       { id: "A7", title: "The confirmation names a different doctor", from: `you are seeing "+D[x.doc][0]+" on`, to: `you are seeing "+D[(x.doc+1)%4][0]+" on`, gold: { steps: ["click button|Book @Dr Tom Ashby Heart English Book", ...FORM, ...WHO], evidence: { shows: "you are seeing Dr Priya Nair" } } },
+    ],
+  },
+  {
+    name: "library", heldOut: true, html: library,
+    about: "Fernhill Library lets members search the catalogue, borrow and renew books, and place holds.",
+    goal: "Find a book by its author, borrow it, renew it, place a hold on a book that is out, cancel that hold, and return one of your books.",
+    bugs: [
+      { id: "L1", title: "The number of available copies does not go down when a book is borrowed", from: "left=b=>K[b][3]-out(b)", to: "left=b=>K[b][3]", gold: { steps: [LENT, "click button|Catalogue"], evidence: { shows: "The Glass Orchard Mira Voss Fiction 2 of 2 available" } } },
+      { id: "L2", title: "Renewing adds 7 days instead of 14", from: "later(g.due,14)", to: "later(g.due,7)", gold: { steps: [LENT, "click button|Renew"], evidence: { shows: "is now due on 2027-02-04" } } },
+      { id: "L3", title: "Searching for an author finds nothing", from: `(k[0]+" "+k[1]).toLowerCase()`, to: "k[0].toLowerCase()", gold: { steps: ["fill textbox|Title or author=Owen Pratt", "click button|Search"], evidence: { shows: "No books match." } } },
+      { id: "L4", title: "Return takes back the last book instead of the chosen one", from: "G.splice(i,1)", to: "G.pop()", gold: { steps: [LENT, "click button|Return @The Ninth Bridge Due 2027-01-04 10 days late at £0.20 a day: £2.00 Return"], evidence: { shows: "The Ninth Bridge Due 2027-01-04" } } },
+      { id: "L5", title: "Books that are out are listed as ones to borrow now", from: "left(k[4])>0)&&", to: "left(k[4])>=0)&&", gold: { steps: ["check checkbox|Only books I can borrow now"], evidence: { shows: "0 of 1 available" } } },
+      { id: "L6", title: "A late fee of £0.20 a day is charged at £0.30", from: "money(g.late*0.2)", to: "money(g.late*0.3)", gold: { steps: ["click button|My books"], evidence: { shows: "10 days late at £0.20 a day: £3.00" } } },
+      { id: "L7", title: "Cancel hold does nothing", from: "function drop(i){", to: "function drop(i){return;", gold: { steps: ["click button|Place hold @A Short War Lena Holt History 0 of 1 available Place hold", "click button|Cancel hold"], evidence: { noEffect: true } } },
+    ],
+  },
+  {
+    name: "hours", heldOut: true, html: hours,
+    about: "Tally is a timesheet: people log hours on projects and see what to bill.",
+    goal: "Log time on a project with a note, correct one entry, look at one project's hours and what to bill, and delete an entry you no longer need.",
+    bugs: [
+      { id: "H1", title: "The total leaves out half hours", from: "sum=L=>L.reduce((a,e)=>a+e.n,0)", to: "sum=L=>L.reduce((a,e)=>a+Math.floor(e.n),0)", gold: { steps: ["select select|Project=Museum app", "select select|Project=All projects"], evidence: { shows: "Hours, All projects 9 h" } } },
+      { id: "H2", title: "Editing an entry adds a second one", from: "W[i]?W[i]=x:W.push(x)", to: "W.push(x)", gold: { steps: ["click button|Edit @Museum app Monday 4 h Ticket scanner Edit Delete", "fill textbox|Hours (up to 12 a day)=5", "click button|Save entry"], evidence: { shows: "Monday 4 h Ticket scanner" } } },
+      { id: "H3", title: "One project's hours are the total of all projects", from: `<strong>"+sum(L)+" h`, to: `<strong>"+sum(all)+" h`, gold: { steps: ["select select|Project=Museum app"], evidence: { shows: "Hours, Museum app 10 h" } } },
+      { id: "H4", title: "Time logged for Friday is saved for Thursday", from: `d:$("#d").value,n,`, to: `d:$("#d").value.replace("Friday","Thursday"),n,`, gold: { steps: LOG, evidence: { shows: "Harbour website for Thursday." } } },
+      { id: "H5", title: "The 12 hour limit is not kept", from: "if(n>12)", to: "if(n>120)", gold: { steps: LONG, evidence: { shows: "Saved 20 h" } } },
+      { id: "H6", title: "Notes are cut off after 15 characters", from: `t:$("#t").value.trim()`, to: `t:$("#t").value.trim().slice(0,15)`, gold: { steps: LOG, evidence: { missing: "Call with the harbour master" } } },
+      { id: "H7", title: "The amount to bill uses a higher rate than the one shown", from: "money(sum(L)*P[pick])", to: "money(sum(L)*(P[pick]+5))", gold: { steps: ["select select|Project=Harbour website"], evidence: { shows: "To bill at £40.00 an hour £270.00" } } },
     ],
   },
 ];
