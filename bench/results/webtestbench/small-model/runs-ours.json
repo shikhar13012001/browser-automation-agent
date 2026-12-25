@@ -1,0 +1,267 @@
+{
+ "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+ "effort": "low",
+ "steps": 60,
+ "rows": [
+  {
+   "app": "WebTestBench_0002",
+   "category": "Commerce",
+   "arm": "ours",
+   "seconds": 499,
+   "calls": 60,
+   "input": 509953,
+   "output": 30073,
+   "items": 19,
+   "reported": [],
+   "proven": [],
+   "findings": []
+  },
+  {
+   "app": "WebTestBench_0003",
+   "category": "Search",
+   "arm": "ours",
+   "seconds": 411,
+   "calls": 61,
+   "input": 508586,
+   "output": 25191,
+   "items": 19,
+   "reported": [],
+   "proven": [],
+   "findings": [
+    {
+     "title": "Confusing delete confirmation",
+     "expected": "User should be prompted to confirm deletion with clear 'Delete' and 'Cancel' options",
+     "actual": "Popup states 'This will permanently delete ... cannot be undone' without explicit confirm button label",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Ambiguous button labels",
+     "expected": "Edit or view buttons should have descriptive labels",
+     "actual": "Button displayed as empty string, causing confusion",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Missing filter and search UI",
+     "expected": "Filter by industry, location, employment type and search box should be present for job seekers",
+     "actual": "Only job listings and employer actions are shown; no filtering UI visible",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0004",
+   "category": "Workflow",
+   "arm": "ours",
+   "seconds": 340,
+   "calls": 61,
+   "input": 474152,
+   "output": 16201,
+   "items": 19,
+   "reported": [],
+   "proven": [],
+   "findings": [
+    {
+     "title": "Dashboard creation fails",
+     "expected": "Dashboard appears displaying entered date, budget, guest count and a success toast",
+     "actual": "No dashboard appeared, no success toast, page remained unchanged",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Missing success toast on dashboard creation",
+     "expected": "A success toast \"Dashboard created successfully\" appears",
+     "actual": "No toast appeared",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0005",
+   "category": "Tool",
+   "arm": "ours",
+   "seconds": 330,
+   "calls": 61,
+   "input": 502685,
+   "output": 21584,
+   "items": 20,
+   "reported": [],
+   "proven": [],
+   "findings": [
+    {
+     "title": "Missing 'Move Up' label",
+     "expected": "A button labeled 'Move Up' for the Work Experience section should be present and clickable",
+     "actual": "No element with the label 'Move Up' was found; the action used numeric ID 83 which succeeded but the label is unclear",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "'Choose Template' label not found",
+     "expected": "A button or tab labeled 'Choose Template' should exist to open the template selection UI",
+     "actual": "The tab was labeled only 'Template'; the intended 'Choose Template' wording was absent",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Rename action not exposed",
+     "expected": "A 'Rename' button or dialog should allow editing the resume title",
+     "actual": "No 'Rename' element was found; title editing appears to be done directly in the textbox, lacking an explicit rename control",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Duplicate lacks confirmation dialog",
+     "expected": "A confirmation dialog or toast should appear after duplication",
+     "actual": "No visible confirmation dialog or toast was shown; the duplicate may have been created silently",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Save action missing success toast",
+     "expected": "A success toast confirming the resume was saved should appear",
+     "actual": "No toast or confirmation message was displayed after saving",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Inconsistent preview toggle labeling",
+     "expected": "Buttons should clearly indicate their current state (e.g., 'Show Preview' when hidden, 'Hide Preview' when visible)",
+     "actual": "The labels toggled without clear indication of the preview state, causing possible user confusion",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0006",
+   "category": "Data Management",
+   "arm": "ours",
+   "seconds": 530,
+   "calls": 61,
+   "input": 539549,
+   "output": 25124,
+   "items": 19,
+   "reported": [],
+   "proven": [],
+   "findings": [
+    {
+     "title": "Category selection dropdown appears as a popup list",
+     "expected": "Category should be selectable directly from the combobox without an additional popup",
+     "actual": "A popup list of categories appears, requiring an extra click to choose",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Filter panel toggle button visibility",
+     "expected": "Filter panel should expand clearly when the button is clicked",
+     "actual": "The button click did not visibly toggle the filter panel in some attempts",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Tax Related switch labeling",
+     "expected": "Switch should be clearly labeled as 'Include in tax summary reports' or similar",
+     "actual": "Switch is labeled only as 'Include in tax summary reports' with no explicit 'Tax Related' label",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0007",
+   "category": "User-Generated Content",
+   "arm": "ours",
+   "seconds": 448,
+   "calls": 64,
+   "input": 503549,
+   "output": 25844,
+   "items": 19,
+   "reported": [
+    "FT-01"
+   ],
+   "proven": [
+    "FT-01"
+   ],
+   "findings": [
+    {
+     "title": "FT-01: Registration page not found (404)",
+     "item": "FT-01",
+     "expected": "Registration page should load and display a form to enter email, password, and name.",
+     "actual": "Page returns 404 with message 'Oops! Page not found'.",
+     "evidence": {
+      "shows": "404 Oops! Page not found",
+      "missing": "Registration form with fields for email, password, and name",
+      "field": "register page"
+     },
+     "verdict": "proven",
+     "why": "The /register page returns a 404 error instead of displaying the registration form, contradicting the expected signup functionality."
+    },
+    {
+     "title": "Registration page not found (404)",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Mark Resolved button on non‑Safety Alert posts",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Missing explicit category selection in post creation",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "No visible \"Sign up\" or \"Login\" link",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0016",
+   "category": "Presentation",
+   "arm": "ours",
+   "seconds": 254,
+   "calls": 61,
+   "input": 539458,
+   "output": 14375,
+   "items": 19,
+   "reported": [],
+   "proven": [],
+   "findings": [
+    {
+     "title": "Missing article creation entry point",
+     "expected": "A clear button or link to start a new article should be visible on the homepage or in the header",
+     "actual": "No visible article creation UI; only series and category links are shown",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Unclear navigation to article creation",
+     "expected": "Direct 'New Article' or 'Create Post' link should be present for easy discovery",
+     "actual": "Only series and category links are available; no obvious way to start a new post",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Inconsistent UI hints",
+     "expected": "If a write function exists, it should be reachable via an actionable element",
+     "actual": "The word 'Write' appears but no clickable element or form is accessible",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Add prominent 'New Post' button",
+     "expected": "A visible 'New Post' or 'Create' button should be placed near the top of the page",
+     "actual": "No such button is present",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  }
+ ]
+}

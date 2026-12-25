@@ -97,6 +97,26 @@ The same setup as the first table, with the evidence check in it: one tester, tw
 **With the small model** (Nemotron 3 Nano Omni, 30B) an earlier version found no planted bug at all in its first runs. Testing needs a stronger model than filling in forms does.
 
 
+## Somebody else's benchmark: WebTestBench
+
+[WebTestBench](https://arxiv.org/abs/2603.25226) holds 100 web apps written by AI, each with a checklist that people went through and marked. A tester gets the app and finds out what is broken. `bench/webtestbench/run.ts` runs it with this project's tester and with the benchmark's own approach, a tester with Playwright MCP and the benchmark's prompt.
+
+**The sample was fixed before the first run:** the first app of each of the seven categories, leaving out app 1, which the adapter was built with. Both testers get the same checklist, written once by the model, the same model and at most 60 steps. The score comes from the benchmark's own program, unchanged.
+
+**Small model** (Nemotron 3 Nano Omni, 30B), 7 apps, one run each:
+
+| | precision | recall | F1 | input tokens per app |
+|---|---|---|---|---|
+| This project, everything it reports | 0% | 0% | 0% | 511k |
+| Playwright MCP with the benchmark's prompt | 32% | 40% | 35% | 1,021k |
+| *Marking every item as broken, without looking* | 29% | 45% | 34% | 0 |
+
+- **This project's tester is useless with a model this small.** It reported one broken item on seven apps, a missing registration page, and the people's list has no item for that, so it doesn't count either way. It has to see a fault, quote it and file it, and the small model rarely gets that far.
+- **The other result is no better than not looking.** It marked 115 of 134 items as broken. In this benchmark an item that isn't ticked counts as broken, so an unfinished checklist scores. That is why the last row is there.
+- The main model is still running. Its table will follow.
+
+**Read with care:** seven apps of 100 and one run each. The published scores come from other models and from the testers' own checklists, so they can't be set beside these. The same model wrote the checklists and matched them to the people's lists. 48% of the people's items were matched, and only those count. Pictures from unsplash.com were blocked here, for both testers.
+
 ## Compared with other browser tools
 
 `bench/compare` gives five tools the same 14 everyday tasks (book the right flight, remove the right user, order two things to one address), with the same model, effort and step limit, on a local practice site. The site's server records what really happened, and code scores that. The five "added later" tasks were written after the work on speed was finished.
@@ -175,6 +195,7 @@ These run in CI in about two minutes, in a real headless Chrome (`npm run test:b
 
 ## What none of this shows
 
+- **How it does on the other 93 apps of WebTestBench.** Open. It takes a day or more at this provider's limits.
 - **How it does on a real product, over time.** Open. That takes a team that uses it on its own product, not another benchmark.
 - **How it compares with commercial AI testers.** Out of scope. They need paid accounts, change without notice, and publish no results that could be repeated.
 - **Whether a different reviewer helps.** Open. Tester, reviewer and judge are the same model here, so they share blind spots. A smaller model from the same maker is not the answer: it got the evidence question wrong more often.
