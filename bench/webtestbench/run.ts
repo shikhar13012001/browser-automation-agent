@@ -60,6 +60,7 @@ const NOBODY = process.getuid?.() === 0 ? { uid: 65534, gid: 65534 } : {};
 const running = new Set<() => void>();
 async function serve(a: App): Promise<{ url: string; stop: () => void }> {
   const dir = join(DATA, "web_applications", a.index);
+  if (!existsSync(join(dir, "package.json"))) throw new Error(`${dir} is missing: unpack the app there first`);
   const port = PORT + 100 + Number(a.index.slice(-4));
   const env = { PATH: process.env.PATH, HOME: dir, HTTPS_PROXY: process.env.HTTPS_PROXY, NODE_EXTRA_CA_CERTS: process.env.NODE_EXTRA_CA_CERTS } as unknown as NodeJS.ProcessEnv;
   if (!existsSync(join(dir, "node_modules/.bin"))) {
@@ -93,7 +94,8 @@ async function checklist(a: App, model: string): Promise<{ md: string; matches: 
   const dir = join(OUT, "checklists");
   const file = join(dir, `${a.index}.json`);
   if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8"));
-  const ask = async (question: string) => (await askModel(model, "Follow the instructions exactly.", question)).text;
+  // Room to think: with the usual allowance one checklist came back empty.
+  const ask = async (question: string) => (await askModel(model, "Follow the instructions exactly.", question, 24_576)).text;
   const md = await ask(prompt("checklist_generation.py", { instruction: a.instruction }));
   const items = itemsOf(md);
   if (items.length < 5) throw new Error(`checklist with ${items.length} items`);
