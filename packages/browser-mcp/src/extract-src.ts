@@ -172,7 +172,8 @@ export const EXTRACT_SRC = String.raw`
       for (var i = 0; p && i < 3; i++, p = p.parentElement) {
         var prev = el.previousElementSibling || null, cur = el;
         while (!prev && cur.parentElement && cur.parentElement !== p) { cur = cur.parentElement; prev = cur.previousElementSibling; }
-        if (prev) { var pt = textOf(prev); if (pt && pt.length < 120) return pt; }
+        // The dropdown next to this one is no name for it: its text is its own choice.
+        if (prev && !prev.matches("[role=combobox],select,input,textarea")) { var pt = textOf(prev); if (pt && pt.length < 120) return pt; }
       }
       if (el.getAttribute("name")) return el.getAttribute("name");
       return "";
@@ -182,6 +183,21 @@ export const EXTRACT_SRC = String.raw`
     if (el.title) return clean(el.title, 100);
     var img = el.querySelector && el.querySelector("img[alt]"); if (img && img.alt) return clean(img.alt, 100);
     if (el.value && typeof el.value === "string") return clean(el.value, 100);
+    return "";
+  }
+
+  // What the picture on a control without a name shows, as the usual icon sets write it down: "trash-2".
+  function iconOf(el) {
+    var pics = el.querySelectorAll("svg,i,span[class*=icon]");
+    for (var i = 0; i < pics.length && i < 3; i++) {
+      var own = pics[i].getAttribute("data-icon") || (/^(\w+)Icon$/.exec(pics[i].getAttribute("data-testid") || "") || [])[1];
+      if (own) return clean(own, 40);
+      var names = (pics[i].getAttribute("class") || "").split(/\s+/);
+      for (var j = 0; j < names.length; j++) {
+        var m = /^(?:lucide|fa|bi|ti|mdi|ri|feather|icon|tabler-icon)-([a-z][a-z0-9-]*)$/.exec(names[j]);
+        if (m && !/^(solid|regular|light|brands|fw|lg|sm|xs|xl|spin|icon)$/.test(m[1])) return m[1];
+      }
+    }
     return "";
   }
 
@@ -317,6 +333,7 @@ export const EXTRACT_SRC = String.raw`
     ctx.inc = guess ? "guess" : "real";
 
     var item = { id: id, kind: kind, label: labelOf(el, kind), section: section };
+    if (!item.label && (kind === "button" || kind === "link")) { var ic = iconOf(el); if (ic) item.icon = ic; }
     if (!isVis) item.hidden = true;
     if (ctx.dialog) item.inDialog = true; else if (ctx.popup) item.inPopup = true;
     if (kind === "code") {
@@ -417,6 +434,15 @@ export const EXTRACT_SRC = String.raw`
       if (near && near !== same[si].label) { same[si].near = near; rows.set(box, null); }
     }
   }
+
+  // Controls without a name can only be told apart by their place: the second of three in their section.
+  // The total goes with it, so that a list that has grown since is noticed instead of guessed at.
+  var unnamed = {};
+  for (var ui = 0; ui < items.length; ui++) if (!items[ui].label) {
+    var uk = [items[ui].kind, items[ui].section, items[ui].icon || "", !!items[ui].chrome, !!items[ui].inDialog, items[ui].near || ""].join("|");
+    (unnamed[uk] = unnamed[uk] || []).push(items[ui]);
+  }
+  for (uk in unnamed) if (unnamed[uk].length > 1) unnamed[uk].forEach(function (u, n) { u.nth = (n + 1) + " of " + unnamed[uk].length; });
 
   // Puts the text between the items. A row's text goes before its first control, wherever it was in the
   // row, so everything up to the next "- " line belongs to it.

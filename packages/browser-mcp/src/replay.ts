@@ -53,12 +53,17 @@ export function findTarget(items: Iterable<[number, ItemKey]>, t: Locator): { id
     const narrowed = found.filter(([, i]) => same(i[part], t[part]));
     if (narrowed.length) found = narrowed;
   }
+  // Nameless ones count by icon and place, and only while there are as many of them as there were.
+  if (!normText(t.label)) {
+    if (t.icon) found = found.filter(([, i]) => i.icon === t.icon);
+    if (t.nth) found = found.filter(([, i]) => i.nth === t.nth);
+  }
   return found.length === 1 ? { id: found[0][0], item: found[0][1] } : { count: found.length };
 }
 
 function name(t: Locator): string {
   const of = t.near ? ` in the row "${t.near.slice(0, 60)}"` : isQuestion(t.group) ? ` for "${t.group}"` : "";
-  return `${t.kind} "${t.label}"${of}`;
+  return `${t.kind} ${t.label || !t.icon ? `"${t.label}"` : `with the ${t.icon} icon`}${of}`;
 }
 
 async function locate(t: Locator, step: FlowStep, maxMs: number): Promise<number | undefined> {
@@ -139,7 +144,7 @@ export async function replayFlow(flow: Flow, vars: Vars, opts: ReplayOptions = {
 
 function fillTarget(t: Locator, fill: (s: string) => string): Locator {
   const f = (s: string | undefined) => (s === undefined ? undefined : fill(s));
-  return { kind: t.kind, label: fill(t.label), section: f(t.section), group: f(t.group), near: f(t.near) };
+  return { kind: t.kind, label: fill(t.label), section: f(t.section), group: f(t.group), near: f(t.near), icon: t.icon, nth: t.nth };
 }
 
 // For messages: variables are shown as their values, secrets stay as their names.

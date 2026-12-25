@@ -122,6 +122,9 @@ async function runWithRetry(page: Page, a: Action): Promise<string> {
     const r = await runWithRetry(page, { ...a, id, label: undefined });
     return `${r} (${JSON.stringify(a.label)})`;
   }
+  // The model may know this one from a fuller view than the last one read here (a link in the header).
+  // Without its name it could not be recorded, and nothing could tell that it says "Sign out".
+  if (a.id !== undefined && !itemKey(a.id)) await readState({ all: true });
   actedOn = a.id !== undefined ? itemKey(a.id) : undefined;
   checkGuard(a, actedOn);
   try {

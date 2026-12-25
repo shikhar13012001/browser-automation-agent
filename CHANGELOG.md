@@ -28,6 +28,9 @@
 - `bench/run.ts` reads the expected name, email, phone and profile from `BENCH_*` variables.
 
 ### Fixed
+- **A tester could sign everyone out.** After a failed click the tool forgot the names of links in the page header, so "Sign out" was no longer recognised. For the same reason such clicks could not be replayed, and the bugs found after them were not proven.
+- Buttons and fields without a name are replayed by icon and place ("2 of 3"), and only while there are as many as before. The model now sees the icon's name.
+- A dropdown is no longer named after the choice in the dropdown beside it.
 - The last character typed into a field could be lost on pages that filter keys.
 - Recorded steps no longer depend on numbers in a row that change between runs.
 - The dashboard could print a run's JSON twice.

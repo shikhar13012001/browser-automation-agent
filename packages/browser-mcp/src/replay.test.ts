@@ -25,6 +25,16 @@ test("findTarget needs the recorded row, even when only one candidate is left", 
   assert.equal(idOf(findTarget(items({}), t)), undefined);
 });
 
+test("findTarget knows nameless controls by icon and place, never by guess", () => {
+  const bare = { label: "" };
+  const second = { kind: "button", label: "", nth: "2 of 2" };
+  assert.equal(idOf(findTarget(items({ ...bare, nth: "1 of 2" }, { ...bare, nth: "2 of 2" }), second)), 2);
+  assert.equal(idOf(findTarget(items({ ...bare, nth: "1 of 3" }, { ...bare, nth: "2 of 3" }, { ...bare, nth: "3 of 3" }), second)), undefined);
+  assert.equal(idOf(findTarget(items(bare), second)), undefined);
+  assert.equal(idOf(findTarget(items({ ...bare, icon: "plus" }, { ...bare, icon: "minus" }), { kind: "button", label: "", icon: "minus" })), 2);
+  assert.equal(idOf(findTarget(items({ ...bare, icon: "plus" }), { kind: "button", label: "", icon: "minus" })), undefined);
+});
+
 test("findTarget tells kinds, questions and sections apart", () => {
   assert.equal(idOf(findTarget(items({ kind: "checkbox", label: "Python *" }, { label: "Python" }), { kind: "checkbox", label: "python" })), 1);
   const yes = { kind: "radio", label: "Yes" };

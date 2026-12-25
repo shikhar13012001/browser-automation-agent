@@ -29,7 +29,7 @@ const site = createServer((req, res) => {
   }
   if (path === "/login") return html(login("/login"));
   if (path === "/logout") return live.delete(sid), go("/login");
-  if (path === "/desk") return live.has(sid) ? html(page(`<h1>Hello Ana</h1><p id=n>Tasks: 3</p><button onclick="n.textContent='Tasks: 5'">Add task</button><a href=/logout>Sign out</a>`)) : go("/login");
+  if (path === "/desk") return live.has(sid) ? html(page(`<h1>Hello Ana</h1><p id=n>Tasks: 3</p><button onclick="n.textContent='Tasks: 5'">Add task</button><header>${["Home", "Team", "Plans", "Files", "Notes", "Tags", "Help", "News", "Blog"].map((l) => `<a href="#${l}">${l}</a>`).join(" ")}<a href=/logout>Sign out</a></header>`)) : go("/login");
   if (path === "/token" && req.method === "POST") {
     const id = randomUUID();
     live.add(id);
@@ -93,9 +93,12 @@ if (process.argv.includes("--serve")) {
   }
   await step("a tester can't sign everyone out", async () => {
     const tool = browserTool("in-desk");
-    const id = Number(/\[(\d+)\][^\n]*"Sign out"/.exec(await tool.call("state", {}))?.[1]);
+    const id = Number(/\[(\d+)\][^\n]*"Sign out"/.exec(await tool.call("state", { all: true }))?.[1]);
     assert.match(await tool.call("act", { actions: [{ do: "click", id }] }), /share this sign-in/);
     assert.match(await tool.call("open", { url: `${base}/logout` }), /share this sign-in/);
+    // Also when the page was read again since without its header.
+    await tool.call("act", { actions: [{ do: "click", label: "Nowhere" }] });
+    assert.match(await tool.call("act", { actions: [{ do: "click", id }] }), /share this sign-in/);
     assert.equal(await sessionWorks(`${base}/desk`, files.desk), true);
   });
   await step("an exported test signs in with the same file, and holds no secret", async () => {

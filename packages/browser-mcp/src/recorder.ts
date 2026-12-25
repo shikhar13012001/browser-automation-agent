@@ -41,6 +41,8 @@ export function locatorOf(k: ItemKey): Locator {
   if (k.section) l.section = k.section;
   if (k.group) l.group = k.group;
   if (k.near) l.near = k.near;
+  if (k.icon) l.icon = k.icon;
+  if (k.nth) l.nth = k.nth;
   return l;
 }
 

@@ -38,6 +38,15 @@ const cases: Case[] = [
     const s = await show(`<h1>Users</h1><table>${users.map((u) => `<tr><td>${u}</td><td>Admin</td><td><button>Edit</button> <button>Delete</button></td></tr>`).join("")}</table>`);
     return around(s, /button "Delete"/, 1).includes("Bo Lee") && !around(s, /button "Delete"/, 1).includes("Asha");
   } },
+  { name: "icon buttons without a name say what they show", run: async () => {
+    const icon = (n: string) => `<button><svg class="lucide lucide-${n} h-4 w-4" width=16 height=16></svg></button>`;
+    const s = await show(`<h1>Basket</h1>${icon("minus")}<span>1</span>${icon("plus")}${icon("trash-2")}${FIELDS}`);
+    return /minus icon/.test(s) && /plus icon/.test(s) && /trash-2 icon/.test(s);
+  } },
+  { name: "a dropdown is not named after the one beside it", run: async () => {
+    const box = (v: string) => `<button role=combobox aria-expanded=false>${v}</button>`;
+    return !/"Industry" = "Location"/.test(await show(`<h1>Jobs</h1><div>${box("Industry")}${box("Location")}</div>${FIELDS}`));
+  } },
   { name: "an error shown as plain text", run: async () => (await show(`<h1>Pay</h1><div class=msg>Your card was declined</div>${FIELDS}<button>Pay</button>`)).includes("card was declined") },
   { name: "a status table without controls", run: async () => /1187.*Shipped/.test(await show(`<h1>Orders</h1><table><tr><td>1187</td><td>Shipped 12 Dec</td></tr><tr><td>1188</td><td>On hold</td></tr></table>${FIELDS}`)) },
   { name: "Save button in a dialog's <footer>", run: async () => /button "Save changes"/.test(await show(`${FIELDS}<div role=dialog aria-modal=true aria-label=Edit><header><button>Close</button></header><input aria-label=Title><footer><button>Save changes</button></footer></div>`)) },
