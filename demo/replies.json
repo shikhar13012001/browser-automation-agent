@@ -1650,5 +1650,90 @@
     "reasoning_tokens": 1333
    }
   }
+ },
+ "f93eb551c83a366b:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"corrected\": \"We sent 3 tickets to test+user@example.com.\", \"evidence\": \"gone\", \"shows\": \"\", \"missing\": \"\"}"
+  },
+  "usage": {
+   "prompt_tokens": 647,
+   "completion_tokens": 1040,
+   "total_tokens": 1687,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1002
+   }
+  }
+ },
+ "531a29ea264b72e6:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"corrected\": \"We sent 3 tickets to theatre.fan+booking123@example.co.uk.\", \"evidence\": \"gone\", \"shows\": \"\", \"missing\": \"\"}"
+  },
+  "usage": {
+   "prompt_tokens": 815,
+   "completion_tokens": 1259,
+   "total_tokens": 2074,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1215
+   }
+  }
+ },
+ "2f6607b141aeade1:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"corrected\":\"Booking fee (8%) · £26.40\",\"evidence\":\"gone\",\"shows\":\"\",\"missing\":\"\"}"
+  },
+  "usage": {
+   "prompt_tokens": 785,
+   "completion_tokens": 6888,
+   "total_tokens": 7673,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 6855
+   }
+  }
+ },
+ "6a273db039fba7c3:0": {
+  "message": {
+   "role": "assistant",
+   "content": null
+  },
+  "usage": {
+   "prompt_tokens": 1167,
+   "completion_tokens": 8192,
+   "total_tokens": 9359,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 8192
+   }
+  }
+ },
+ "db5561894ed8dd8b:0": {
+  "message": {
+   "role": "assistant",
+   "content": "{\"corrected\":\"\",\"evidence\":\"gone\",\"shows\":\"\",\"missing\":\"\"}"
+  },
+  "usage": {
+   "prompt_tokens": 1199,
+   "completion_tokens": 6487,
+   "total_tokens": 7686,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 6466
+   }
+  }
  }
 }

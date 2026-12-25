@@ -141,7 +141,8 @@ async function quoteCheck(model: string, f: Finding, evidence: Evidence, steps: 
   ].filter(Boolean).join("\n\n");
   const usage: Usage = { inputTokens: 0, outputTokens: 0, cost: 0 };
   for (let calls = 1; ; calls++) {
-    const r = await askModel(model, QUOTE, question);
+    // A model can think until its allowance is used up and send nothing. The same question would end the same way.
+    const r = await askModel(model, QUOTE, calls === 1 ? question : `${question}\n\nYour first answer was never finished. Don't work it out again in full: compare only the place the bug is about, and reply with the JSON.`);
     addUsage(usage, r.usage);
     const said = readQuoteCheck(r.text);
     if (said || calls === 2) return { said: said && overruled(said, evidence, name), usage, calls };
