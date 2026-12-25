@@ -1,0 +1,101 @@
+{
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "lines": [
+  {
+   "app": "hours",
+   "page": "all",
+   "run": 2,
+   "title": "Long entry note truncated mid-word with no ellipsis or tooltip",
+   "truth": "several",
+   "was": "disputed",
+   "now": "proven",
+   "evidence": "the page shows \"Harbour website\", then \"Monday\", then \"3.5 h\", then \"A very long not\"",
+   "decides": true,
+   "why": "The page shows the saved note cut off mid-word as “A very long not,” contradicting the text the user entered with no ellipsis or indication that more text exists."
+  },
+  {
+   "app": "hours",
+   "page": "all",
+   "run": 2,
+   "title": "Project filter total mismatches entry sum and rate math",
+   "truth": "several",
+   "was": "proven",
+   "now": "proven",
+   "evidence": "the page shows \"Harbour website\", then \"Monday\", then \"3.5 h\", then \"Navigation\", then \"Harbour website\", then \"Monday\", then \"3 h\", then \"New task note\", then \"Harbour website\", then \"Tuesday\", then \"2.5 h\", then \"Contact form\", then \"Harbour website\", then \"Wednesday\", then \"2 h\", then \"Updated task no\", then \"Hours, Harbour website\", then \"14 h\", then \"To bill at £40.00 an hour\", then \"£450.00\"",
+   "decides": true,
+   "why": "After filtering to Harbour website, the total shows 14 h and £450.00 instead of the sum of the visible Harbour website entries (11 h and £440.00), so the total contradicts the visible entries."
+  },
+  {
+   "app": "library",
+   "page": "all",
+   "run": 2,
+   "title": "Overdue fee calculated incorrectly",
+   "truth": "several",
+   "was": "proven",
+   "now": "proven",
+   "evidence": "the page shows \"The Ninth Bridge · Due 2026-12-15 · 10 days late at £0.20 a day: £3.00\"",
+   "decides": true,
+   "why": "The page shows 10 days late at £0.20 a day totaling £3.00, but 10 × £0.20 is £2.00, so the total contradicts itself."
+  },
+  {
+   "app": "library",
+   "page": "all",
+   "run": 2,
+   "title": "Cancel hold button has no effect",
+   "truth": "L7",
+   "was": "weak",
+   "now": "proven",
+   "evidence": "the last click changes nothing on the page",
+   "decides": true,
+   "why": "Clicking “Cancel hold” left A Short War still listed under Holds, so the product ignored the click and failed to do what the button says."
+  },
+  {
+   "app": "library",
+   "page": "all",
+   "run": 1,
+   "title": "Author search returns no results for authors who have books",
+   "truth": "L7",
+   "was": "weak",
+   "now": "disputed",
+   "evidence": "the page shows \"Title or author\"",
+   "decides": true,
+   "why": "The tester expects a search for 'Owen Pratt' to return specific books, but the final verified step searched an empty string and the visible results already include both Tides and Tables and Moss by Owen Pratt, so the facts do not show the claimed contradiction."
+  },
+  {
+   "app": "library",
+   "page": "all",
+   "run": 1,
+   "title": "Overdue fee arithmetic is wrong",
+   "truth": "L6",
+   "was": "proven",
+   "now": "proven",
+   "evidence": "the page shows \"10 days late at £0.20 a day: £3.00\"",
+   "decides": true,
+   "why": "The page shows 10 days at £0.20 per day as £3.00, but 10 × £0.20 equals £2.00, so the total does not add up."
+  },
+  {
+   "app": "library",
+   "page": "all",
+   "run": 1,
+   "title": "Cancel hold button does not respond to clicks",
+   "truth": "L7",
+   "was": "weak",
+   "now": "proven",
+   "evidence": "the last click changes nothing on the page",
+   "decides": true,
+   "why": "The product shows a \"Cancel hold\" button next to Paper Kingdoms but clicking it repeatedly leaves the hold and the label unchanged, so it fails to do what its own control promises."
+  },
+  {
+   "app": "hours",
+   "page": "all",
+   "run": 1,
+   "title": "Hours/billing totals do not update after logging, editing, or filtering by project",
+   "truth": "several",
+   "was": "weak",
+   "now": "proven",
+   "evidence": "the page shows \"Harbour website\", then \"Monday\", then \"3.5 h\", then \"Navigation\", then \"Harbour website\", then \"Monday\", then \"5 h\", then \"Navigation work\", then \"Harbour website\", then \"Monday\", then \"3.5 h\", then \"Navigation — up\", then \"Harbour website\", then \"Tuesday\", then \"2.5 h\", then \"Contact form\", then \"Hours, Harbour website\", then \"17 h\", then \"To bill at £40.00 an hour\", then \"£585.00\"",
+   "decides": true,
+   "why": "With the Harbour website filter applied, the visible rows sum to 14 h (£560 at £40/h), but the page shows 17 h and £585.00, so the total contradicts itself and the filter includes what it should hide."
+  }
+ ]
+}
