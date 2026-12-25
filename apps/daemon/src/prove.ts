@@ -49,6 +49,7 @@ const REVIEWER = `You review bug reports for a web product. A program has just r
 
 It is a defect when the product contradicts what the user entered, contradicts itself (a total that does not add up, a count that is off, a filter showing what it should hide), loses data, ignores a click, says something untrue or misleading, or does not do what its owner's words below plainly say it must do.
 It is not a defect when the product does what its own page says it does, rightly refuses bad input, or only words or orders things differently from what the tester expected; when the expectation is a guess about a rule that neither the page nor its owner states; or when the facts do not show what the tester says. Check arithmetic yourself.
+When the report is that something is not shown, first ask whether these steps gave the product a reason to show it. A warning, status or message about a case is not missing while that case has not come up: with 40 in stock there is no low-stock warning to show, even if the owner lists one. It is missing when the case is there on the page, or when it belongs there always, such as a price or a total.
 
 Reply with JSON only: {"verdict": "bug" | "not_a_bug" | "unsure", "why": "one sentence"}`;
 

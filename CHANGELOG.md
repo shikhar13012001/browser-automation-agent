@@ -28,6 +28,7 @@
 - `bench/run.ts` reads the expected name, email, phone and profile from `BENCH_*` variables.
 
 ### Fixed
+- The reviewer no longer accepts "the warning is missing" when nothing on the page called for the warning. `bench/missing-check.ts` asks it about eight made-up products.
 - **A tester could sign everyone out.** After a failed click the tool forgot the names of links in the page header, so "Sign out" was no longer recognised. For the same reason such clicks could not be replayed, and the bugs found after them were not proven.
 - Buttons and fields without a name are replayed by icon and place ("2 of 3"), and only while there are as many as before. The model now sees the icon's name.
 - The reviewer now gets what the tester was asked to check. Before, it rejected reports because "the page never states" a rule that the user had written down.
