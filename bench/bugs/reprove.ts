@@ -40,16 +40,17 @@ await Promise.all(Array.from({ length: Number(arg("jobs", "3")) }, async (_, n) 
   };
   for (let job = jobs.shift(); job; job = jobs.shift()) {
     const { r, f } = job;
+    const app = APPS.find((a) => a.name === r.app);
     const flow: Flow = { ...f.proof!.flow!, checks: [] };
     const evidence = f.filedEvidence ?? f.evidence;
     const seen = await probe(flow, evidence);
     const text = (t: string, at: number): RecordEntry => ({ type: "page", at, page: { url: "", heading: "", text: t, errors: [], dialogs: [] } });
     const entries: RecordEntry[] = [...flow.steps.map((step, at): RecordEntry => ({ type: "step", at, step })), text(seen?.before ?? "", 90), text(seen?.after ?? "", 91)];
-    const { findings: [now] } = await proveFindings([{ ...f, evidence, at: undefined, filedEvidence: undefined, proof: undefined }], { workers: [worker], model: `bench/${MODEL}`, entries, about: APPS.find((a) => a.name === r.app)?.about });
+    const { findings: [now] } = await proveFindings([{ ...f, evidence, at: undefined, filedEvidence: undefined, proof: undefined }], { workers: [worker], model: `bench/${MODEL}`, entries, about: app?.about, goal: app?.goal });
     // Does the evidence it ended up with tell the page from its clean twin? The page says so, not the model.
     const clean = JSON.parse(JSON.stringify(now.proof?.flow ?? flow).replaceAll(`/b/${r.app}/${r.page}/`, `/b/${r.app}/none/`)) as Flow;
     const decides = !(await probe(clean, now.evidence))?.seen;
-    const line = { app: r.app, run: r.run, title: f.title, truth: f.truth, was: f.proof!.verdict, now: now.proof!.verdict, evidence: describeEvidence(now.evidence!), decides, why: now.proof!.why };
+    const line = { app: r.app, page: r.page, run: r.run, title: f.title, truth: f.truth, was: f.proof!.verdict, now: now.proof!.verdict, evidence: describeEvidence(now.evidence!), decides, why: now.proof!.why };
     lines.push(line);
     console.log(`${line.was} -> ${line.now}${line.now === "proven" ? (decides ? " (gone on the clean page)" : " (STILL THERE on the clean page)") : ""}  ${r.app}: ${f.title}\n    ${line.evidence.slice(0, 160)}\n    ${line.why}`);
     if (out) writeFileSync(out, JSON.stringify({ model: MODEL, lines }, null, 1));

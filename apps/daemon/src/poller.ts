@@ -200,7 +200,7 @@ async function proveInPlace(task: CloudTask, worker: string, model: string, repo
   const commits = (f: Finding) => entries.some((e) => e.type === "step" && (!f.at || e.at <= f.at) && ["click", "click_text", "press"].includes(e.step.do) && isIrreversible(e.step.target?.kind, e.step.target?.label ?? e.step.value));
   const safe = filed.filter((f) => !task.requireApproval && (process.env.INTENT_QA_REPEAT === "1" || local(f.url) || !commits(f)));
   const skipped = filed.filter((f) => !safe.includes(f)).map((f): Finding => ({ ...f, proof: { verdict: "unproven", why: "not repeated: the steps send, pay for or delete something (INTENT_QA_REPEAT=1 allows it)", replays: { seen: 0, tried: 0 }, ms: 0 } }));
-  const proved = await proveFindings(safe, { workers: [worker], model, entries, fresh: false, onEvent: (kind, message) => postEvent(task.id, kind, message) });
+  const proved = await proveFindings(safe, { workers: [worker], model, entries, goal: task.prompt, fresh: false, onEvent: (kind, message) => postEvent(task.id, kind, message) });
   return { report: { ...report, findings: [...proved.findings, ...skipped, ...remarks] }, usage: proved.usage };
 }
 

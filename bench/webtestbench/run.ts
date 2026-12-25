@@ -138,7 +138,7 @@ async function one(a: App): Promise<void> {
     if (ARM === "ours") {
       const worker = `wtb-${a.index.slice(-4)}`;
       const e = await explore({ url: site.url, onEvent: trace(a), about: a.instruction, worker, model, goal: `Go through this checklist and test every item. An item fails when the product does not do what it says.\n\nFor each item that fails, call report_bug and begin the title with the item's id, for example "FT-03: ...". Report nothing that is not on the list. Items you do not report count as passed, so do not skip any.\n\n${list.md}` });
-      const p = await proveFindings(e.findings, { workers: [worker], model, onEvent: trace(a), entries: e.entries, about: a.instruction });
+      const p = await proveFindings(e.findings, { workers: [worker], model, onEvent: trace(a), entries: e.entries, about: a.instruction, goal: list.md });
       const idOf = (f: { title?: string }) => items.map(([id]) => id).find((id) => f.title?.toUpperCase().includes(id.toUpperCase()));
       reported = [...new Set(p.findings.map(idOf).filter((x) => x !== undefined))];
       proven = [...new Set(p.findings.filter((f) => f.proof?.verdict === "proven").map(idOf).filter((x) => x !== undefined))];

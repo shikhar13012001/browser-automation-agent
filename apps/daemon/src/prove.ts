@@ -30,6 +30,9 @@ export type ProveOptions = {
   entries: RecordEntry[];
   // What the product is meant to do, if the user said.
   about?: string;
+  // What the tester was asked to do or check. The reviewer has to know it too: a rule that is stated there and
+  // nowhere on the page is still a rule.
+  goal?: string;
   // Off: use the browser's own cookies (a site that needs its login).
   fresh?: boolean;
   // Called before every replay, e.g. to restore a test database.
@@ -44,8 +47,8 @@ export type ProveOptions = {
 
 const REVIEWER = `You review bug reports for a web product. A program has just repeated the steps below on a fresh page and confirmed the facts, so take them as true. Decide whether a sensible product team would call this a defect.
 
-It is a defect when the product contradicts what the user entered, contradicts itself (a total that does not add up, a count that is off, a filter showing what it should hide), loses data, ignores a click, or says something untrue or misleading.
-It is not a defect when the product does what its own page says it does, rightly refuses bad input, or only words or orders things differently from what the tester expected; when the expectation is a guess about a rule the page never states; or when the facts do not show what the tester says. Check arithmetic yourself.
+It is a defect when the product contradicts what the user entered, contradicts itself (a total that does not add up, a count that is off, a filter showing what it should hide), loses data, ignores a click, says something untrue or misleading, or does not do what its owner's words below plainly say it must do.
+It is not a defect when the product does what its own page says it does, rightly refuses bad input, or only words or orders things differently from what the tester expected; when the expectation is a guess about a rule that neither the page nor its owner states; or when the facts do not show what the tester says. Check arithmetic yourself.
 
 Reply with JSON only: {"verdict": "bug" | "not_a_bug" | "unsure", "why": "one sentence"}`;
 
@@ -69,9 +72,10 @@ export function neverSeen(f: Finding, entries: RecordEntry[]): string[] {
   return linesOf(f.evidence?.missing ?? "").filter((l) => !quoted(l, text));
 }
 
-export async function review(model: string, f: Finding, steps: FlowStep[], p: Pick<Probe, "before" | "after">, about = "", unseen: string[] = []): Promise<{ bug: boolean; why: string; usage: Usage }> {
+export async function review(model: string, f: Finding, steps: FlowStep[], p: Pick<Probe, "before" | "after">, { about = "", goal = "" } = {}, unseen: string[] = []): Promise<{ bug: boolean; why: string; usage: Usage }> {
   const question = [
-    about && `The product: ${about}`,
+    about && `The product, in its owner's words: ${about}`,
+    goal && `What its owner asked the tester to do:\n${clip(goal, 6000)}`,
     `Steps:\n${steps.map((s, i) => `${i + 1}. ${describeStep(s)}`).join("\n")}`,
     `Confirmed after the last step: ${describeEvidence(f.evidence!)}.`,
     unseen.length && `No page in this run ever showed ${unseen.map((l) => `"${l}"`).join(" or ")}, and nobody typed it. If the page before the last step gives no reason to expect it, the tester made it up.`,
@@ -235,7 +239,7 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
     let verdict: Proof["verdict"] = "proven";
     let why = "";
     if (o.review !== false) {
-      const r = await review(o.model, f, steps, first, o.about, unseen);
+      const r = await review(o.model, f, steps, first, o, unseen);
       calls++;
       addUsage(usage, r.usage);
       why = r.why;
@@ -294,7 +298,7 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
         // A step can matter without changing the page: "add to cart, and the cart still says 0" also
         // says 0 when nothing was added. If the short version no longer reads as a bug, keep the long one.
         // The bug is proven either way, so a model that can't be reached here costs only the shorter steps.
-        const r = o.review === false ? undefined : await review(o.model, { ...f, evidence }, short, last, o.about, unseen).catch(() => null);
+        const r = o.review === false ? undefined : await review(o.model, { ...f, evidence }, short, last, o, unseen).catch(() => null);
         if (r) {
           calls++;
           addUsage(usage, r.usage);
