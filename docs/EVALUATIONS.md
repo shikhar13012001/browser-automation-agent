@@ -4,7 +4,7 @@ What was measured, how, and what it does not show. Every table can be rebuilt fr
 
 ## Finding bugs
 
-**Products.** Four invented single-page products, each with seven bugs that can be switched on one by one (`bench/bugs/apps.ts`): a ticket shop, a contact book, an invoicing tool and a clinic's booking page. The bugs are the kind a unit test misses: a fee labelled 5% and charged at 8%, "Remove" taking out the wrong row, "Cancel" saving anyway. The shop and the contact book were used while building. **The invoicing tool and the clinic were held out**: they were not used to improve anything, and the results below come from the code as it stood at commit `6899fb3`. Three earlier attempts at this benchmark were stopped within minutes, because a run on the shop had shown a fault. Those partial runs were deleted, and no change was made because of what they showed.
+**Products.** Six invented single-page products, each with seven bugs that can be switched on one by one (`bench/bugs/apps.ts`): a ticket shop, a contact book, an invoicing tool, a clinic's booking page, a library and a timesheet. The first four existed when the results below were made; the last two were added for [the evidence test](#does-the-evidence-decide-it). The bugs are the kind a unit test misses: a fee labelled 5% and charged at 8%, "Remove" taking out the wrong row, "Cancel" saving anyway. The shop and the contact book were used while building. **The invoicing tool and the clinic were held out**: they were not used to improve anything, and the results below come from the code as it stood at commit `6899fb3`. Three earlier attempts at this benchmark were stopped within minutes, because a run on the shop had shown a fault. Those partial runs were deleted, and no change was made because of what they showed.
 
 **Scoring without reading the report.** A judge model that decides whether a report "matches" a bug can be talked into it by good wording. So each report's steps and evidence are repeated on twins of the page:
 
@@ -44,7 +44,7 @@ Nemotron 3.5 Super (120B), 20 runs. On the pages with bugs, for each of the two 
 
 **What it doesn't**
 
-- **Two "proven" reports don't prove what they say.** Both describe a real planted bug, a due date 60 days away and a delete button that removes the wrong line. But the text they quote ("Net 30 days", "Delete line 1") is on a correct page too, so their exported tests would keep failing after a fix. The reviewer is asked whether it is a bug, not whether the quote shows it. That is the first thing to fix. It hasn't been changed yet, because these products are no longer unseen and the fix could not be measured fairly.
+- **Two "proven" reports don't prove what they say.** Both describe a real planted bug, a due date 60 days away and a delete button that removes the wrong line. But the text they quote ("Net 30 days", "Delete line 1") is on a correct page too, so their exported tests would keep failing after a fix. The reviewer was asked whether it is a bug, not whether the quote shows it. This has since been fixed, see [the evidence test](#does-the-evidence-decide-it). The table above is from before the fix.
 - **The reviewer has not earned its place yet.** It threw out three reports of real bugs, and on a bug-free page one wish that should not have been filed as checkable.
 - **Personas did not beat repetition.** Three personas and the same tester three times both found 8 of 14 bugs, for 570k and 642k tokens. The personas' proven reports were all right and the repeated tester's 16 of 18, but one team per product can't show that this is more than luck.
 - **Proven is not diagnosed.** One proven report says the clinic rejects plus signs in email addresses. The page does show the wrong message, but the cause is an empty phone number.
@@ -56,6 +56,23 @@ Read by hand, all 36 proven reports point at a planted bug.
 **In fairness to the old tester:** one of its runs described a real bug in prose instead of the JSON it was asked for, and scored nothing. Another blamed the email field for the missing phone number and was scored as wrong, while the same mistake by a persona was credited, because its evidence led to the right bug. On a bug-free page it made one false claim that isn't counted, because it called it a matter of taste.
 
 **The judge** agreed with the pages on 17 of the 23 reports the pages can decide, which is why the pages come first.
+
+### Does the evidence decide it?
+
+Now a second question follows the review: would a page without the bug still show this evidence? If so, the quote is replaced by one that would be gone, or the report is called *weak* and gets no exported test.
+
+To measure only that step, every planted bug is reported twice by a script (`bench/bugs/quotes.ts`): once with evidence that shows the bug, and once with a line that the buggy page **and** its clean twin both show. The first should stay proven. The second should be given a quote that tells the two pages apart, or be called weak. The clean page decides whether a new quote does, not the model.
+
+| | good evidence kept | useless evidence caught | of those, given a better quote |
+|---|---|---|---|
+| **Library and timesheet, never used while building**, main model | 14 of 14 | 14 of 14 | 7 |
+| The same, small model (30B) | 12 of 14 | 13 of 14 | 4 |
+
+All 14 useless quotes happened again twice in a clean browser, so without this step each would have counted as proven as soon as the reviewer agreed that the bug is one.
+
+- **What was tuned, and on what.** The first version was tried on the four older products and got 48 of 52 finished cases right. Its misses led to three rules in code: a quote that is part of the corrected text stays, so does the name of a button the tester pressed, and a click that does nothing needs no quote. The version measured above was committed before the first run on the two new products.
+- **One interrupted run.** A first run on the new products was stopped after 11 cases, because abandoned requests were blocking the queue to the provider. It had 10 right; in the eleventh the provider never answered. It is kept in `quotes-held-out-interrupted.json`, and the run above started again from zero.
+- **These quotes are made by a rule**, and are often plainer than the ones a tester gets wrong. The next section shows the whole pipeline.
 
 **With the small model** (Nemotron 3 Nano Omni, 30B) an earlier version found no planted bug at all in its first runs. Testing needs a stronger model than filling in forms does.
 
@@ -132,12 +149,14 @@ These run in CI in about two minutes, in a real headless Chrome (`npm run test:b
 | Behind a login | Signed in once by hand, every clean browser starts signed in; testers can't sign out; a session that ended is noticed | pass |
 | Dashboard | On one machine without accounts: login, private files, one task to one of four workers, everything kept after a restart | pass |
 
+**One hour without a break.** `bench/soak.ts` repeats the proof of every planted bug, on its buggy page and on the clean one, 84 cases in turn with two at a time. In 60 minutes that was 2,199 proofs with no wrong answer. Chrome stayed at about 1.3 GB with 3 tabs open, the browser tools went from 228 MB after five minutes to 240 MB, and no process was left over. One machine, one hour, no model: it says that the browser part doesn't leak, not that a provider stays up.
+
 ## What none of this shows
 
-- **How it does on a real product.** Every product here was written for this project. Real ones are larger, slower and messier.
-- **How it compares with commercial AI testers.** They publish no results that could be repeated, and none was run.
-- **Whether a different reviewer helps.** Tester, reviewer and judge are the same model here, so they share blind spots.
-- **Anything about other providers.** All new live runs used two open models from one provider, at low reasoning effort.
+- **How it does on a real product, over time.** Open. That takes a team that uses it on its own product, not another benchmark.
+- **How it compares with commercial AI testers.** Out of scope. They need paid accounts, change without notice, and publish no results that could be repeated.
+- **Whether a different reviewer helps.** Open. Tester, reviewer and judge are the same model here, so they share blind spots. A smaller model from the same maker is not the answer: it got the evidence question wrong more often.
+- **Anything about other providers.** Open, needs a second paid key. All new live runs used two open models from one provider, at low reasoning effort.
 - **Small differences.** With this many runs, a gap of one or two results is noise.
 
 ## Earlier measurements
