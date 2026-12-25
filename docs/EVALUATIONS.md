@@ -177,6 +177,24 @@ Nemotron 3 Nano Omni (30B), low effort, two rounds of the same 14 tasks, after t
 
 **browser-use suffers most from the small model.** It has the model write short Python programs against its own helpers, and this model kept calling helpers that don't exist. With the main model it did all 12.
 
+### Speed of the tools alone
+
+`bench/speed.ts` takes the model out. The same 15 practice pages, four times each, one tool after another on the same machine and Chromium. Every step ends with the page as a model would get it.
+
+| Median | This project | Playwright MCP | Chrome DevTools MCP |
+|---|---|---|---|
+| Open a page and read it | 854 ms | **50 ms** | 134 ms |
+| Read it again | 8 ms | 6 ms | 6 ms |
+| Type into a field and read the page | 238 ms | **37 ms** | 250 ms |
+| Size of the page view | **620 characters** | 2,635 | 2,138 |
+| Size of all 15 views | **17k characters** | 63k | 50k |
+
+- **This project is the slowest at opening a page, on purpose.** It waits until the page has been quiet for 400 ms, then another 400 ms in case a login page redirects late. On these small local pages that is all waste. Whether less would do on slow real sites has not been measured, so it stays.
+- **Whole tasks are still faster** (the tables above), because a model step takes seconds. A smaller page and fewer steps save more than the waiting costs.
+- **Proving a bug again** takes 1.8 s at the median and 4.8 s at most, for a clean browser and 5 steps on average (14 of the 42 planted bugs). No model is involved. Opening the page is almost half of the median.
+
+The practice pages are small and local. These numbers say how much each tool adds, not how fast a real site is. File: `speed.json`.
+
 ## Checks without a model
 
 These run in CI in about two minutes, in a real headless Chrome (`npm run test:browser`).

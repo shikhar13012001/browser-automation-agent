@@ -6,7 +6,7 @@
 - `npm run local`: dashboard, daemon and database on one machine, with no accounts.
 - `npm run qa -- --sign-in`: sign in once by hand, and every clean browser starts signed in. `--session` takes a Playwright `storageState` file.
 - A verdict `weak` for bugs whose evidence a correct page would show too. The evidence is replaced by a better quote where there is one.
-- `bench/webtestbench`: runs the public WebTestBench benchmark. `bench/soak.ts`: hours of proofs, watching for leaks.
+- `bench/webtestbench`: runs the public WebTestBench benchmark. `bench/soak.ts`: hours of proofs, watching for leaks. `bench/speed.ts`: the browser tools timed without a model.
 - MIT license.
 - `npm run qa -- <url> "<journey>"`: personas test a product side by side, each bug is repeated twice in a fresh browser, reviewed, shortened and exported as a Playwright test. HTML and JSON report; exit code 1 when a bug is proven.
 - QA tasks from the dashboard prove their bugs the same way, in your own Chrome, and show the verdict and the test.
