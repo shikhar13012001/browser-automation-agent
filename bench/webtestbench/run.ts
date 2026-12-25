@@ -57,6 +57,7 @@ setConfigLayer({ provider: providers, agent: { browser: { maxSteps: STEPS, ...(A
 
 // The apps are strangers' code: no install scripts, no rights, and nothing from our environment.
 const NOBODY = process.getuid?.() === 0 ? { uid: 65534, gid: 65534 } : {};
+const running = new Set<() => void>();
 async function serve(a: App): Promise<{ url: string; stop: () => void }> {
   const dir = join(DATA, "web_applications", a.index);
   const port = PORT + 100 + Number(a.index.slice(-4));
@@ -67,7 +68,11 @@ async function serve(a: App): Promise<{ url: string; stop: () => void }> {
     if (r.status !== 0) throw new Error(`npm install: ${r.stderr.slice(-300)}`);
   }
   const child: ChildProcess = spawn("npm", ["run", "dev", "--", "--port", String(port), "--strictPort", "--host", "127.0.0.1"], { cwd: dir, env, ...NOBODY, detached: true, stdio: "ignore" });
-  const stop = () => { try { process.kill(-child.pid!, "SIGKILL"); } catch { /* already gone */ } };
+  const stop = () => {
+    running.delete(stop);
+    try { process.kill(-child.pid!, "SIGKILL"); } catch { /* already gone */ }
+  };
+  running.add(stop);
   const url = `http://localhost:${port}/`;
   for (let i = 0; i < 120; i++) {
     if (await fetch(url).then((r) => r.ok, () => false)) return { url, stop };
@@ -160,6 +165,12 @@ async function one(a: App): Promise<void> {
   console.log(`${a.index} ${a.category.padEnd(22)} ${items.length} items, ${reported.length} reported${proven ? `, ${proven.length} proven` : ""}, ${m.calls} calls, ${m.input} in${error ? `  [${error.slice(0, 150)}]` : ""}`);
 }
 
+// Stopped halfway, it must not leave the apps' servers running.
+for (const signal of ["SIGTERM", "SIGINT"] as const) process.on(signal, () => {
+  for (const stop of running) stop();
+  chrome?.stop();
+  process.exit(1);
+});
 // Our browser tool needs a Chrome to connect to; Playwright MCP starts its own.
 const chrome = ARM === "ours" ? await launchChrome() : undefined;
 const queue = [...apps];
