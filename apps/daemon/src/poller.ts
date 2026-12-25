@@ -1,3 +1,4 @@
+import { loadAttachments } from "./attachments.js";
 import { directProvider, splitModel } from "./config.js";
 import { readFile } from "node:fs/promises";
 import type { Flow, ReplayReport, ReplayResult, Vars } from "@intent-agent/protocol/flow";
@@ -227,7 +228,7 @@ async function runClaimed(task: CloudTask, worker: string): Promise<void> {
       }),
       task.sessionId,
       (kind, message) => postEvent(task.id, kind, message),
-      task.attachments ?? [],
+      await loadAttachments(task.attachments ?? [], CLOUD_API_URL, authHeaders()),
       { includeContext: task.mode !== "qa", worker, testing: task.mode === "qa" },
     );
     output = result.output;

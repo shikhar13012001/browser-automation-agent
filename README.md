@@ -90,7 +90,7 @@ You need Node.js 22 and Chrome.
 |---|---|
 | `packages/browser-mcp` | The browser tool, usable from any MCP client: a page as a short list instead of raw HTML, batched and verified actions, recording and replay |
 | `apps/daemon` | The model loop, the testers, the prover and the command line |
-| `apps/web` | An optional dashboard: queue errands for your own Chrome, approve final steps, save runs as replayable flows. See [DASHBOARD](docs/DASHBOARD.md) |
+| `apps/web` | An optional dashboard: queue errands for your own Chrome, approve final steps, save runs as replayable flows. `npm run local` runs it on your machine with no accounts. See [DASHBOARD](docs/DASHBOARD.md) |
 | `packages/protocol` | Shared logic without I/O: evidence, steps, merging, test export |
 | `bench` | Practice products, the benchmarks and the browser checks |
 

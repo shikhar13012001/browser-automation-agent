@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { safeNext } from "@/lib/next-page";
 
 function LoginForm() {
   const [password, setPassword] = useState("");
@@ -27,7 +28,7 @@ function LoginForm() {
       setError("Wrong password");
       return;
     }
-    router.push(params.get("next") || "/");
+    router.push(safeNext(params.get("next")));
   }
 
   return (

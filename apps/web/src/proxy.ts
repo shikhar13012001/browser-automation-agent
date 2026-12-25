@@ -1,19 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { COOKIE_NAME, same, validSession } from "@/lib/auth";
 
 const SECRET = process.env.DASHBOARD_SECRET;
-const COOKIE_NAME = "intent_agent_auth";
 
 export function proxy(req: NextRequest) {
-  // No secret configured -- auth is off (local dev convenience). Once DASHBOARD_SECRET
-  // is set (required before any public deploy), every request needs the cookie or header.
-  if (!SECRET) return NextResponse.next();
+  if (!SECRET) {
+    // Fine on your own machine. On a public host it would hand the dashboard, and through it a browser with
+    // your logins, to anyone who finds the address.
+    if (!process.env.VERCEL) return NextResponse.next();
+    return new NextResponse("DASHBOARD_SECRET is not set, so this dashboard stays closed.", { status: 503 });
+  }
 
   const { pathname } = req.nextUrl;
   if (pathname === "/login" || pathname === "/api/login") return NextResponse.next();
 
-  const cookieOk = req.cookies.get(COOKIE_NAME)?.value === SECRET;
-  const bearerOk = req.headers.get("authorization") === `Bearer ${SECRET}`;
-  if (cookieOk || bearerOk) return NextResponse.next();
+  const bearer = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
+  if (validSession(req.cookies.get(COOKIE_NAME)?.value, SECRET) || (bearer && same(bearer, SECRET))) return NextResponse.next();
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });

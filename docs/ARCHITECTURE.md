@@ -94,7 +94,8 @@ Evidence is one of four things code can check: the page **shows** a text it shou
 
 - **Page text is data.** It can reach the model, so the prompt says so; more importantly, the guard on final buttons, the upload folder list and the evidence checks are code, and no page text can switch them off.
 - **The reviewer model is not trusted to establish facts**, only to judge them. It is told what happened by the replay, not by the tester. When a report says words are missing that no page ever showed and nobody typed, code tells the reviewer so.
-- **Uploads** go to Vercel Blob at public addresses with random names, because both the daemon and the model fetch them. Don't attach anything confidential.
+- **Attached files and screenshots** are served by the dashboard to signed-in people only. The daemon downloads them with its own login and hands the content to the model, so there is no address to leak. Anything but a picture is a download, so an uploaded HTML page can't run as part of the dashboard.
+- **The dashboard's login** is one password. The cookie is a signed token that expires, and a hosted dashboard without a password refuses to open.
 - **The dashboard has one shared secret.** It is a single-user tool.
 - **A saved sign-in is a key.** It is written to a file only its owner can read, given to clean browser contexts directly, and never returned by a tool a model can call. The browser tool refuses to sign out while it is in use, because one tester's sign-out would end every other tester's session and every later replay.
 - **Testing changes data.** `npm run qa` sends forms and deletes things and then does it again for every report, so point it at a copy.

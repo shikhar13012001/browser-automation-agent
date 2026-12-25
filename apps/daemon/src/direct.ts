@@ -1,5 +1,6 @@
 import type { Attempt, OnEvent, RunResult, Usage, UsageDetail } from "./agent.js";
 import { chatResponse, hasConversation } from "./chat-api.js";
+import { readData } from "./attachments.js";
 import { agentPrompt, directProvider, maxSteps, reasoningEffort, splitModel, type Provider } from "./config.js";
 import { browserTool } from "./tool-client.js";
 
@@ -156,6 +157,14 @@ export async function askModel(model: string, instructions: string, question: st
 
 const IMAGE = /\.(png|jpe?g|gif|webp)(\?|$)/i;
 
+// An attachment is a file that was loaded (a data: address, see attachments.ts), or just an address.
+function attachmentPart(url: string): Record<string, string> {
+  if (!url.startsWith("data:")) return IMAGE.test(url) ? { type: "input_image", image_url: url } : { type: "input_file", file_url: url };
+  const { mime, name, text, url: data } = readData(url);
+  if (mime.startsWith("image/")) return { type: "input_image", image_url: data };
+  return text === undefined ? { type: "input_file", filename: name, file_data: data } : { type: "input_text", text: `Attached file ${name}:\n${text}` };
+}
+
 export async function runDirect(
   model: string,
   promptText: string,
@@ -190,7 +199,7 @@ export async function runDirect(
   };
 
   const d: UsageDetail = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, reasoning: 0, steps: 0, toolCalls: 0 };
-  const files = attachments.map((url) => (IMAGE.test(url) ? { type: "input_image", image_url: url } : { type: "input_file", file_url: url }));
+  const files = attachments.map(attachmentPart);
   // Calls from an interrupted attempt that never got an answer must be answered before the
   // conversation can continue.
   let input: Record<string, unknown>[] = [

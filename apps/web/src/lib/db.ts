@@ -1,14 +1,31 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { neon } from "@neondatabase/serverless";
 
-// Lazy init: calling neon() at module load time would throw during `next build`
-// if DATABASE_URL isn't set yet (e.g. before Marketplace provisioning finishes).
-let _sql: ReturnType<typeof neon> | undefined;
+type Sql = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown[]>;
 
-export function getSql() {
-  if (!_sql) {
-    _sql = neon(process.env.DATABASE_URL!);
-  }
+// Lazy init: opening the database at module load time would fail during `next build`
+// if DATABASE_URL isn't set yet (e.g. before Marketplace provisioning finishes).
+let _sql: Sql | undefined;
+
+export function getSql(): Sql {
+  _sql ??= process.env.DATABASE_URL ? (neon(process.env.DATABASE_URL) as unknown as Sql) : local();
   return _sql;
+}
+
+// Without DATABASE_URL: Postgres itself, compiled to run inside this process, with its files in
+// INTENT_DATA_DIR. The same SQL runs on both.
+function local(): Sql {
+  const dir = process.env.INTENT_DATA_DIR;
+  if (!dir) throw new Error("Set DATABASE_URL, or INTENT_DATA_DIR to keep everything on this machine");
+  // Only one may have the files open, and every route is a bundle of its own with its own copy of this module.
+  const shared = globalThis as { intentLocalDb?: Promise<import("@electric-sql/pglite").PGlite> };
+  const db = (shared.intentLocalDb ??= (async () => {
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const { PGlite } = await import("@electric-sql/pglite");
+    return PGlite.create(join(dir, "db"));
+  })());
+  return async (strings, ...values) => (await (await db).sql(strings, ...values)).rows;
 }
 
 let schemaReady: Promise<void> | undefined;

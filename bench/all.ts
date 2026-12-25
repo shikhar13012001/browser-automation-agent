@@ -8,6 +8,7 @@ const CHECKS: [name: string, args: string[]][] = [
   ["record, replay, repair, approval", ["bench/replay-test.ts", "safety"]],
   ["one saved flow for every persona", ["bench/replay-test.ts", "personas"]],
   ["testing behind a login", ["bench/sign-in-test.ts"]],
+  ["the dashboard on one machine", ["bench/dashboard-test.ts"]],
   ["planted bugs: tickets", ["bench/bugs/check.ts", "tickets"]],
   ["planted bugs: contacts", ["bench/bugs/check.ts", "contacts"]],
   ["planted bugs: invoices", ["bench/bugs/check.ts", "invoices"]],
@@ -24,7 +25,7 @@ let failed = 0;
 const queue = CHECKS.map(([name, args], n) => async () => {
   const started = Date.now();
   let out = "";
-  const child = spawn(process.execPath, ["--import", "tsx", ...args], { env: { ...process.env, PORT: String(4900 + n * 4), INTENT_BROWSER_WORKER: `check${n}` } });
+  const child = spawn(process.execPath, ["--import", "tsx", ...args], { env: { ...process.env, WEB_PORT: "4990", PORT: String(4900 + n * 4), INTENT_BROWSER_WORKER: `check${n}` } });
   for (const s of [child.stdout, child.stderr]) s.on("data", (d) => (out += d));
   const code = await new Promise((r) => child.on("close", r));
   if (code) failed++;

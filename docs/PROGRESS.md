@@ -25,4 +25,4 @@ What was planned, what is done, and what is next. Updated with each larger chang
 - `apps/daemon/src/direct.ts` speaks two model APIs in one file; the Responses part should be split out like the chat part was.
 - `packages/browser-mcp/src/actions.ts` is long. It is well covered by the widget checks, which is why it was left alone.
 - Prices per model are a table in the code and go stale; `INTENT_AGENT_PRICES` overrides it.
-- Uploads from the dashboard are public addresses with random names.
+- The dashboard has one password, not accounts.
