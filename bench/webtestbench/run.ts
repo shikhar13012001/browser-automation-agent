@@ -30,7 +30,7 @@ const all = readFileSync(join(DATA, "WebTestBench.jsonl"), "utf8").split("\n").f
 const wanted = arg("apps", "sample");
 const byKind = Object.values(Object.groupBy(all.slice(1), (a) => a.category)) as App[][];
 const per = Number(arg("per", "1"));
-const apps = wanted === "sample" ? byKind.flatMap((k) => k.slice(0, per)) : all.filter((a) => wanted.split(",").includes(a.index.slice(-4)));
+const apps = wanted === "sample" ? byKind.flatMap((k) => k.slice(0, per)) : wanted.split(",").flatMap((n) => all.filter((a) => a.index.endsWith(`_${n}`)));
 
 // The benchmark's own prompts, read from its clone.
 function prompt(file: string, values: Record<string, string>): string {
