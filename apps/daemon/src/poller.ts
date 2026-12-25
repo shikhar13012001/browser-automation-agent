@@ -3,7 +3,7 @@ import { directProvider, splitModel } from "./config.js";
 import { readFile } from "node:fs/promises";
 import type { Flow, ReplayReport, ReplayResult, Vars } from "@intent-agent/protocol/flow";
 import { MODEL_CHAIN, runTask, type RunEventKind, type Usage } from "./agent.js";
-import { buildPrompt, extractApproval, extractAttention, extractJson, type TaskMode } from "./markers.js";
+import { buildPrompt, extractApproval, extractAttention, extractJson, notFiled, type TaskMode } from "./markers.js";
 import { findLatestScreenshot, sendAttentionEmail } from "./notify.js";
 import { ensureChrome } from "./chrome.js";
 import type { Finding } from "@intent-agent/protocol/finding";
@@ -193,14 +193,14 @@ async function runFlowTask(task: CloudTask, worker: string): Promise<void> {
 // runs on this machine or INTENT_QA_REPEAT=1 says it is a test copy.
 async function proveInPlace(task: CloudTask, worker: string, model: string, report: { findings?: Finding[] } | undefined): Promise<{ report: { findings?: Finding[] }; usage?: Usage }> {
   const filed = await readFindings(worker);
-  const remarks = report?.findings ?? [];
+  const remarks = notFiled(report?.findings, filed.map((f) => f.title));
   if (!filed.length || !directProvider(splitModel(model)[0])?.key) return { report: { ...report, findings: [...filed, ...remarks] } };
   const entries = await readRecording(worker);
   const local = (url?: string) => !!url && URL.canParse(url) && /^(localhost|127\.|\[::1\]|.*\.(local|test|localhost)$)/.test(new URL(url).hostname);
   const commits = (f: Finding) => entries.some((e) => e.type === "step" && (!f.at || e.at <= f.at) && ["click", "click_text", "press"].includes(e.step.do) && isIrreversible(e.step.target?.kind, e.step.target?.label ?? e.step.value));
   const safe = filed.filter((f) => !task.requireApproval && (process.env.INTENT_QA_REPEAT === "1" || local(f.url) || !commits(f)));
   const skipped = filed.filter((f) => !safe.includes(f)).map((f): Finding => ({ ...f, proof: { verdict: "unproven", why: "not repeated: the steps send, pay for or delete something (INTENT_QA_REPEAT=1 allows it)", replays: { seen: 0, tried: 0 }, ms: 0 } }));
-  const proved = await proveFindings(safe, { workers: [worker], model, entries, fresh: false, onEvent: (kind, message) => postEvent(task.id, kind, message) });
+  const proved = await proveFindings(safe, { workers: [worker], model, entries, goal: task.prompt, fresh: false, onEvent: (kind, message) => postEvent(task.id, kind, message) });
   return { report: { ...report, findings: [...proved.findings, ...skipped, ...remarks] }, usage: proved.usage };
 }
 

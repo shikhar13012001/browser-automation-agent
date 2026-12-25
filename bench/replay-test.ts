@@ -214,6 +214,38 @@ async function safety(): Promise<void> {
     check(gone.report.status === "failed", "it clicked some other row");
   });
 
+  // Three buttons without any name, as many generated apps have them.
+  const STEPPER = (rows: number) => page(`<p id=n>0</p>${`<section><h2>Tickets</h2><button onclick="n.textContent--"><svg width=16 height=16></svg></button><button onclick="n.textContent++"><svg width=16 height=16></svg></button><button onclick="n.textContent=0"><svg width=16 height=16></svg></button></section>`.repeat(rows)}`);
+
+  await test("nameless buttons are told apart by their place", async () => {
+    await clearRecording(W);
+    await call("open", { url: STEPPER(1) });
+    const second = Number([...state.matchAll(/\[(\d+)\] button/g)][1][1]);
+    await act({ do: "click", id: second });
+    const f = (await recordedFlow(W))!;
+    check(f.steps[1].target?.nth === "2 of 3", JSON.stringify(f.steps[1]));
+    const ok = await play(f, {});
+    check(ok.report.status === "passed", ok.report.reason!);
+    check(/\b1\b/.test((await call("state", { text: true })).split("TEXT:").pop()!), "it pressed another button");
+    f.steps[0].value = STEPPER(2);
+    check((await play(f, {})).report.status === "failed", "it guessed on a page with more of them");
+  });
+
+  await test("a header link seen earlier is recorded by its name", async () => {
+    const links = ["Home", "Venues", "Tips", "Checklists", "Favourites", "Prices", "About", "Help", "Contact", "Blog"];
+    await clearRecording(W);
+    await call("open", { url: page(`<header>${links.map((l) => `<a href="#${l}">${l}</a>`).join(" ")}</header><main><input aria-label=Search></main>`) });
+    await call("state", { all: true });
+    const tips = id("link", "Tips");
+    // A label that isn't there makes the tool read the page again, without the header.
+    await tool.call("act", { actions: [{ do: "click", label: "Nowhere" }] });
+    await act({ do: "click", id: tips });
+    const f = (await recordedFlow(W))!;
+    check(f.steps.at(-1)!.target?.label === "Tips", JSON.stringify(f.steps.at(-1)));
+    const { report } = await play(f, {});
+    check(report.status === "passed", report.reason!);
+  });
+
   await test("an unexpected confirm() is refused and reported", async () => {
     const f: Flow = { version: 1, checks: [], steps: [{ do: "open", value: page(`<button onclick="document.title=confirm('Delete 412 customers?')?'gone':'kept'">Tidy up</button>`) }, { do: "click", target: { kind: "button", label: "Tidy up" } }] };
     const { report } = await play(f, {});

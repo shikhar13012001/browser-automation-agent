@@ -1,0 +1,129 @@
+{
+ "machine": "4 × Intel(R) Xeon(R) Processor @ 2.30GHz",
+ "times": 4,
+ "arms": {
+  "devtools": {
+   "startupMs": 170,
+   "openMs": {
+    "median": 134,
+    "p95": 196,
+    "n": 60
+   },
+   "lookMs": {
+    "median": 6,
+    "p95": 16,
+    "n": 60
+   },
+   "typeMs": {
+    "median": 250,
+    "p95": 390,
+    "n": 12
+   },
+   "viewChars": {
+    "median": 2138,
+    "total": 50184
+   },
+   "pages": {
+    "flights": 2636,
+    "users": 6784,
+    "orders": 2826,
+    "delivery": 2138,
+    "billing": 1376,
+    "profile": 1679,
+    "shop": 2059,
+    "help": 14041,
+    "plans": 1455,
+    "inbox": 1576,
+    "kettles": 2738,
+    "expenses": 2193,
+    "calendar": 1685,
+    "register": 1481,
+    "zoo": 5517
+   }
+  },
+  "playwright": {
+   "startupMs": 246,
+   "openMs": {
+    "median": 50,
+    "p95": 143,
+    "n": 60
+   },
+   "lookMs": {
+    "median": 6,
+    "p95": 19,
+    "n": 60
+   },
+   "typeMs": {
+    "median": 37,
+    "p95": 55,
+    "n": 12
+   },
+   "viewChars": {
+    "median": 2635,
+    "total": 62828
+   },
+   "pages": {
+    "flights": 3568,
+    "users": 11644,
+    "orders": 4105,
+    "delivery": 1840,
+    "billing": 1409,
+    "profile": 1798,
+    "shop": 2635,
+    "help": 14757,
+    "plans": 1684,
+    "inbox": 2129,
+    "kettles": 3584,
+    "expenses": 3100,
+    "calendar": 1976,
+    "register": 1676,
+    "zoo": 6923
+   }
+  },
+  "ours": {
+   "startupMs": 438,
+   "openMs": {
+    "median": 854,
+    "p95": 1090,
+    "n": 60
+   },
+   "lookMs": {
+    "median": 8,
+    "p95": 15,
+    "n": 60
+   },
+   "typeMs": {
+    "median": 238,
+    "p95": 368,
+    "n": 12
+   },
+   "viewChars": {
+    "median": 620,
+    "total": 16920
+   },
+   "pages": {
+    "flights": 1044,
+    "users": 3572,
+    "orders": 843,
+    "delivery": 493,
+    "billing": 338,
+    "profile": 519,
+    "shop": 733,
+    "help": 3482,
+    "plans": 433,
+    "inbox": 503,
+    "kettles": 929,
+    "expenses": 620,
+    "calendar": 496,
+    "register": 400,
+    "zoo": 2515
+   },
+   "proofMs": {
+    "median": 1837,
+    "p95": 4806,
+    "n": 14,
+    "stepsPerProof": 5.1
+   }
+  }
+ }
+}

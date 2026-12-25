@@ -29,7 +29,7 @@ const site = createServer((req, res) => {
   }
   if (path === "/login") return html(login("/login"));
   if (path === "/logout") return live.delete(sid), go("/login");
-  if (path === "/desk") return live.has(sid) ? html(page(`<h1>Hello Ana</h1><p id=n>Tasks: 3</p><button onclick="n.textContent='Tasks: 5'">Add task</button><a href=/logout>Sign out</a>`)) : go("/login");
+  if (path === "/desk") return live.has(sid) ? html(page(`<h1>Hello Ana</h1><p id=n>Tasks: 3</p><button onclick="n.textContent='Tasks: 5'">Add task</button><header>${["Home", "Team", "Plans", "Files", "Notes", "Tags", "Help", "News", "Blog"].map((l) => `<a href="#${l}">${l}</a>`).join(" ")}<a href=/logout>Sign out</a></header>`)) : go("/login");
   if (path === "/token" && req.method === "POST") {
     const id = randomUUID();
     live.add(id);
@@ -37,6 +37,13 @@ const site = createServer((req, res) => {
   }
   if (path === "/me") return live.has(req.headers.authorization ?? "") ? html("Ana") : res.writeHead(401).end();
   if (path === "/spa") return html(page(`<main id=m></main><script>fetch("/me",{headers:{authorization:localStorage.getItem("token")||""}}).then(async r=>{m.innerHTML=r.ok?"<h1>Hello "+await r.text()+"</h1>":${JSON.stringify(login("/token").replace(/<!.*?<body>|<\/body>/g, ""))}})</script>`));
+  // Everybody makes up a password here. The product forgets nothing, but counts one point too many on the way back.
+  if (path === "/join") return html(page(`<main id=m></main><script>
+    let pw; const field = '<label>Password <input id=p type=password></label>';
+    const home = (n) => { m.innerHTML = "<h1>Welcome</h1><p>Points: " + n + "</p><button id=out>Leave</button>"; out.onclick = back; };
+    const back = () => { m.innerHTML = "<h1>Come back</h1>" + field + "<button id=b>Enter</button><p id=e></p>"; b.onclick = () => p.value === pw ? home(4) : (e.textContent = "Wrong password, " + (p.value.length) + " letters"); };
+    m.innerHTML = "<h1>Join</h1>" + field + "<button id=b>Join</button>"; b.onclick = () => { pw = p.value; home(3); };
+  </script>`));
   res.writeHead(404).end();
 });
 
@@ -93,9 +100,12 @@ if (process.argv.includes("--serve")) {
   }
   await step("a tester can't sign everyone out", async () => {
     const tool = browserTool("in-desk");
-    const id = Number(/\[(\d+)\][^\n]*"Sign out"/.exec(await tool.call("state", {}))?.[1]);
+    const id = Number(/\[(\d+)\][^\n]*"Sign out"/.exec(await tool.call("state", { all: true }))?.[1]);
     assert.match(await tool.call("act", { actions: [{ do: "click", id }] }), /share this sign-in/);
     assert.match(await tool.call("open", { url: `${base}/logout` }), /share this sign-in/);
+    // Also when the page was read again since without its header.
+    await tool.call("act", { actions: [{ do: "click", label: "Nowhere" }] });
+    assert.match(await tool.call("act", { actions: [{ do: "click", id }] }), /share this sign-in/);
     assert.equal(await sessionWorks(`${base}/desk`, files.desk), true);
   });
   await step("an exported test signs in with the same file, and holds no secret", async () => {
@@ -107,6 +117,32 @@ if (process.argv.includes("--serve")) {
     const r = runSpecs([{ name: "bug", spec }, { name: "fixed", spec: fixed }]);
     assert.match(r.bug.error, /toContainText/);
     assert.ok(r.fixed.ok, r.fixed.error);
+  });
+  await step("a password made up while testing can be typed again, and is written nowhere", async () => {
+    const { proveFindings } = await import("../apps/daemon/src/prove.js");
+    const { clearRecording, readFindings, readRecording } = await import("../apps/daemon/src/recording.js");
+    const tool = browserTool("made-up");
+    // New ones every time, so nothing here looks like somebody's password.
+    const [right, wrong] = [randomUUID(), randomUUID()];
+    await clearRecording("made-up");
+    await tool.call("testing", { on: true });
+    let page = await tool.call("open", { url: `${base}/join` });
+    const act = async (...actions: [string, string, string?][]) => (page = await tool.call("act", { actions: actions.map(([d, label, value]) => ({ do: d, label, value })) }));
+    await act(["fill", "Password", right], ["click", "Join"]);
+    await act(["click", "Leave"]);
+    await act(["fill", "Password", wrong], ["click", "Enter"]);
+    assert.match(page, /Wrong password/, page);
+    const file = (title: string, shows: string) => tool.call("report_bug", { title, severity: "minor", category: "bug", expected: "e", actual: "a", shows });
+    assert.match(await file("It says how long the password was", `Wrong password, ${wrong.length} letters`), /^Filed/);
+    await act(["fill", "Password", right], ["click", "Enter"]);
+    assert.match(await file("A point too many", "Points: 4"), /^Filed/);
+    await tool.call("testing", { on: false });
+    const found = await readFindings("made-up");
+    const entries = await readRecording("made-up");
+    const r = await proveFindings(found, { workers: ["made-up", "made-up-2"], model: "none", entries, review: false, quotes: false, shorten: false });
+    assert.deepEqual(r.findings.map((f) => [f.proof?.verdict, f.proof?.why]), [["proven", ""], ["proven", ""]]);
+    assert.ok(![right, wrong].some((p) => JSON.stringify([found, entries, r]).includes(p)), "a password was written down");
+    for (const w of ["made-up", "made-up-2"]) assert.equal(await browserTool(w).call("passwords", {}), "{}");
   });
   await step("an ended session is noticed", async () => {
     await fetch(`${base}/revoke`);

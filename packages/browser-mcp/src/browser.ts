@@ -24,7 +24,7 @@ const baseFrame = new Map<number, Frame>();
 const baseGen = new Map<number, string>();
 let nextBase = FRAME_STRIDE;
 
-export type ItemKey = { kind: string; label: string; section: string; group?: string; near?: string; inputType?: string; disabled?: boolean; value?: string };
+export type ItemKey = { kind: string; label: string; section: string; group?: string; near?: string; icon?: string; nth?: string; inputType?: string; disabled?: boolean; value?: string };
 const lastItems = new Map<number, ItemKey>();
 let lastDialogs = "";
 
@@ -545,7 +545,7 @@ export async function readState(opts: { all?: boolean; text?: boolean; textFrom?
   lastItems.clear();
   lastDialogs = frames.flatMap((f) => f.dialogs).join("|");
   for (const f of frames) for (const it of f.items) {
-    lastItems.set(it.id, { kind: it.kind, label: it.label, section: it.section ?? "", group: it.group, near: it.near, inputType: it.inputType, disabled: it.disabled, value: it.value ?? (it.checked === undefined ? undefined : it.checked ? "checked" : "unchecked") });
+    lastItems.set(it.id, { kind: it.kind, label: it.label, section: it.section ?? "", group: it.group, near: it.near, icon: it.icon, nth: it.nth, inputType: it.inputType, disabled: it.disabled, value: it.value ?? (it.checked === undefined ? undefined : it.checked ? "checked" : "unchecked") });
   }
   const silent = [...new Set(candidates.filter((_, i) => !results[i]).map((f) => URL.canParse(f.url()) ? new URL(f.url()).host : "an embedded page"))];
   const { pages, index } = await listTabs();

@@ -1,0 +1,164 @@
+{
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "effort": "low",
+ "steps": 60,
+ "rows": [
+  {
+   "app": "WebTestBench_0016",
+   "category": "Presentation",
+   "arm": "playwright",
+   "seconds": 255,
+   "calls": 39,
+   "input": 995275,
+   "output": 9647,
+   "items": 18,
+   "reported": [
+    "FT-05",
+    "CS-01",
+    "IX-01",
+    "IX-03"
+   ]
+  },
+  {
+   "app": "WebTestBench_0007",
+   "category": "User-Generated Content",
+   "arm": "playwright",
+   "seconds": 299,
+   "calls": 62,
+   "input": 1539153,
+   "output": 13652,
+   "items": 20,
+   "reported": [
+    "FT-01",
+    "FT-02",
+    "FT-08",
+    "CS-01",
+    "CS-02",
+    "CS-04",
+    "IX-01",
+    "IX-02",
+    "IX-03",
+    "IX-04",
+    "CT-01",
+    "CT-02",
+    "CT-03",
+    "CT-04"
+   ]
+  },
+  {
+   "app": "WebTestBench_0006",
+   "category": "Data Management",
+   "arm": "playwright",
+   "seconds": 326,
+   "calls": 62,
+   "input": 1277966,
+   "output": 11224,
+   "items": 20,
+   "reported": [
+    "FT-03",
+    "FT-04",
+    "FT-05",
+    "FT-06",
+    "FT-09",
+    "FT-10",
+    "CS-01",
+    "CS-02",
+    "CS-03",
+    "IX-01",
+    "IX-02",
+    "IX-03",
+    "CT-03"
+   ]
+  },
+  {
+   "app": "WebTestBench_0005",
+   "category": "Tool",
+   "arm": "playwright",
+   "seconds": 216,
+   "calls": 61,
+   "input": 1175085,
+   "output": 8296,
+   "items": 20,
+   "reported": [
+    "FT-08",
+    "FT-09",
+    "FT-10",
+    "FT-11",
+    "FT-12",
+    "CS-01",
+    "IX-02",
+    "IX-03",
+    "IX-04"
+   ]
+  },
+  {
+   "app": "WebTestBench_0004",
+   "category": "Workflow",
+   "arm": "playwright",
+   "seconds": 254,
+   "calls": 61,
+   "input": 1362449,
+   "output": 9828,
+   "items": 19,
+   "reported": [
+    "CS-01",
+    "CS-02",
+    "CS-03",
+    "IX-01",
+    "IX-03",
+    "IX-04",
+    "CT-01",
+    "CT-02"
+   ]
+  },
+  {
+   "app": "WebTestBench_0003",
+   "category": "Search",
+   "arm": "playwright",
+   "seconds": 290,
+   "calls": 61,
+   "input": 1150180,
+   "output": 7587,
+   "items": 20,
+   "reported": [
+    "FT-03",
+    "FT-04",
+    "FT-05",
+    "FT-06",
+    "FT-07",
+    "FT-08",
+    "FT-09",
+    "FT-10",
+    "CS-01",
+    "CS-02",
+    "CS-03",
+    "IX-02",
+    "IX-03",
+    "IX-04",
+    "CT-01",
+    "CT-02",
+    "CT-03"
+   ]
+  },
+  {
+   "app": "WebTestBench_0002",
+   "category": "Commerce",
+   "arm": "playwright",
+   "seconds": 369,
+   "calls": 61,
+   "input": 1617635,
+   "output": 10114,
+   "items": 19,
+   "reported": [
+    "FT-09",
+    "FT-10",
+    "CS-01",
+    "CS-02",
+    "CS-03",
+    "IX-02",
+    "IX-03",
+    "CT-03"
+   ]
+  }
+ ]
+}

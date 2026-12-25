@@ -1,0 +1,104 @@
+{
+  "overall": {
+    "precision": 0.4714,
+    "recall": 0.318,
+    "f1": 0.3328,
+    "coverage": 0.5319,
+    "count": 7
+  },
+  "overall_no_missing": {
+    "precision": 0.4714,
+    "recall": 0.318,
+    "f1": 0.3328,
+    "coverage": 0.5319,
+    "count": 7
+  },
+  "avg_num_pred_item": 19.4286,
+  "by_category": {
+    "Presentation": {
+      "precision": 1.0,
+      "recall": 0.2,
+      "f1": 0.3333,
+      "coverage": 0.6111,
+      "count": 1
+    },
+    "Search": {
+      "precision": 0.1,
+      "recall": 0.3333,
+      "f1": 0.1538,
+      "coverage": 0.7059,
+      "count": 1
+    },
+    "Tool": {
+      "precision": 0.5,
+      "recall": 0.3333,
+      "f1": 0.4,
+      "coverage": 0.3889,
+      "count": 1
+    },
+    "Commerce": {
+      "precision": 0.6667,
+      "recall": 0.8,
+      "f1": 0.7273,
+      "coverage": 0.6842,
+      "count": 1
+    },
+    "Data Management": {
+      "precision": 0.2,
+      "recall": 0.1667,
+      "f1": 0.1818,
+      "coverage": 0.3333,
+      "count": 1
+    },
+    "Workflow": {
+      "precision": 0.3333,
+      "recall": 0.1429,
+      "f1": 0.2,
+      "coverage": 0.5556,
+      "count": 1
+    },
+    "User-Generated Content": {
+      "precision": 0.5,
+      "recall": 0.25,
+      "f1": 0.3333,
+      "coverage": 0.4444,
+      "count": 1
+    }
+  },
+  "by_class": {
+    "functionality": {
+      "precision": 0.4861,
+      "recall": 0.4917,
+      "f1": 0.4143,
+      "coverage": 0.7517,
+      "count": 64
+    },
+    "constraint": {
+      "precision": 0.3333,
+      "recall": 0.1944,
+      "f1": 0.2333,
+      "coverage": 0.2571,
+      "count": 26
+    },
+    "interaction": {
+      "precision": 0.4,
+      "recall": 0.3,
+      "f1": 0.3333,
+      "coverage": 0.4028,
+      "count": 18
+    },
+    "content": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "coverage": 0.3952,
+      "count": 21
+    }
+  },
+  "counts": {
+    "total": 7,
+    "scored": 7,
+    "missing_result": 0,
+    "scored_no_missing": 7
+  }
+}

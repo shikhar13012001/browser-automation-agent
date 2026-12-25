@@ -1,0 +1,89 @@
+{
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "lines": [
+  {
+   "app": "library",
+   "page": "all",
+   "run": 2,
+   "title": "Cancel hold button does nothing; hold remains on A Short War",
+   "truth": "L7",
+   "was": "disputed",
+   "now": "disputed",
+   "evidence": "the page shows \"Holds\", then \"A Short War\", then \"Cancel hold\", and the page does not show \"Hold cancelled\"",
+   "decides": true,
+   "why": "Neither the owner's words nor the page state that cancelling a hold removes it from the list or shows a \"Hold cancelled\" message, so the tester's expectation is a guess about an unstated rule rather than a contradiction of the product's defined behavior."
+  },
+  {
+   "app": "invoices",
+   "page": "all",
+   "run": 2,
+   "title": "Net 30 payment terms computes due date as +60 days instead of +30",
+   "truth": "I4",
+   "was": "disputed",
+   "now": "unproven",
+   "evidence": "the page shows \"New invoice\", then \"Invoice #1005 was sent to Test Client.\", then \"#1005 Test Client · Sent · Due 2027-04-02 · £840.00\"",
+   "decides": true,
+   "why": "the page does not say \"#1005 Test Client · Sent · Due 2027-04-02 · £840.00\""
+  },
+  {
+   "app": "invoices",
+   "page": "none",
+   "run": 1,
+   "title": "No sort or search control on invoices list page",
+   "truth": "false",
+   "was": "disputed",
+   "now": "disputed",
+   "evidence": "the page shows \"All\", then \"Draft\", then \"Sent\", then \"Overdue\", then \"Paid\"",
+   "decides": false,
+   "why": "The product displays invoices and the outstanding total exactly as its page and owner describe, while the tester's requested reordering or search is an unstated expectation, not a contradicted requirement or shown failure."
+  },
+  {
+   "app": "invoices",
+   "page": "all",
+   "run": 1,
+   "title": "Overdue filter shows a Draft invoice due in the future (#1004 due 2027-03-20)",
+   "truth": "I7",
+   "was": "disputed",
+   "now": "unproven",
+   "evidence": "the page shows \"#1004 Lumen Studio\", then \"Draft\", then \"Due 2027-03-20\", then \"£180.00\"",
+   "decides": true,
+   "why": "the page does not say \"Due 2027-03-20\""
+  },
+  {
+   "app": "library",
+   "page": "all",
+   "run": 2,
+   "title": "Returned book row still shows a Return button after confirmation",
+   "truth": "several",
+   "was": "disputed",
+   "now": "proven",
+   "evidence": "the page shows \"You returned The Ninth Bridge.\", then \"Loans: 1 of 5.\", then \"The Ninth Bridge\", then \"Due 2026-12-15\", then \"10 days late at £0.20 a day: £3.00\", then \"Return\"",
+   "decides": true,
+   "why": "The page confirms the book was returned but still lists it as a current loan with a Return button, contradicting itself and misleading the user."
+  },
+  {
+   "app": "invoices",
+   "page": "all",
+   "run": 1,
+   "title": "Currency setting saved but amounts still show old currency symbol",
+   "truth": "false",
+   "was": "disputed",
+   "now": "disputed",
+   "evidence": "the page shows \"Settings saved.\"",
+   "decides": false,
+   "why": "The owner's words and page never state that changing the currency setting re-displays existing invoice amounts in the new symbol, so expecting € after saving is an expectation based on an unstated rule, and the product did confirm \"Settings saved."
+  },
+  {
+   "app": "hours",
+   "page": "all",
+   "run": 2,
+   "title": "Long entry note truncated mid-word with no ellipsis or tooltip",
+   "truth": "several",
+   "was": "disputed",
+   "now": "proven",
+   "evidence": "the page shows \"Harbour website\", then \"Monday\", then \"3.5 h\", then \"A very long not\"",
+   "decides": true,
+   "why": "The page shows \"A very long not\" instead of the note the user entered, contradicting what was saved without stating any truncation or offering a way to see the full text."
+  }
+ ]
+}

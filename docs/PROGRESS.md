@@ -26,7 +26,7 @@ What was planned, what is done, and what is next. Updated with each larger chang
 
 ## Known debt
 
-- Icon buttons without any name can't be told apart in a replay when a page has several of them, so a real bug can end up as "not repeated". Apps written by AI have many. Found while running WebTestBench, and left alone until that is finished.
+- A bug whose steps press a control without any name gets no exported Playwright test, because Playwright finds controls by name. The bug itself can be proven.
 - There are two model loops: the daemon's own (`direct.ts`) and OpenCode for providers it doesn't know. Dropping OpenCode would lose those providers.
 - Prices per model are a table in the code and go stale; `INTENT_AGENT_PRICES` overrides it.
 - The dashboard has one password, not accounts.

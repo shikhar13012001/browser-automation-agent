@@ -74,6 +74,8 @@ export function playwrightTest(f: Finding, signedIn = false): string | undefined
   const flow = f.proof?.flow;
   const e = f.evidence;
   if (!flow || !e) return undefined;
+  // Playwright finds controls by name. A test that presses some nameless button would prove nothing.
+  if (flow.steps.some((s) => s.target && !s.target.label.trim())) return undefined;
   const steps = flow.steps.map((s, i, all) => ({ note: describeStep(s), code: line(s, i === all.length - 1) })).filter((s) => s.code);
   const out: string[] = [];
   steps.forEach((s, i) => {

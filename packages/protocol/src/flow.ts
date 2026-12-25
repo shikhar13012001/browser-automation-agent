@@ -6,7 +6,8 @@
 // How to find an element again. Ids only live as long as the page, and a label alone is often not
 // unique ("Python" is both a checkbox and the chip around it), so the kind always counts, and the
 // question a radio belongs to (group) or the row it sits in (near) count when they were recorded.
-export type Locator = { kind: string; label: string; section?: string; group?: string; near?: string };
+// One without a name is known by its icon and its place among the other nameless ones ("2 of 3").
+export type Locator = { kind: string; label: string; section?: string; group?: string; near?: string; icon?: string; nth?: string };
 
 export type FlowStep = {
   do: string;
@@ -214,7 +215,7 @@ export function buildFlow(entries: RecordEntry[], vars: Vars = {}): Flow | undef
     }
     if (s.target) {
       const p = (t: string | undefined) => (t ? parameterize(t, vars, "", 4) : undefined);
-      s.target = JSON.parse(JSON.stringify({ kind: s.target.kind, label: p(s.target.label) ?? "", section: p(s.target.section), group: p(s.target.group), near: p(s.target.near) })) as Locator;
+      s.target = JSON.parse(JSON.stringify({ kind: s.target.kind, label: p(s.target.label) ?? "", section: p(s.target.section), group: p(s.target.group), near: p(s.target.near), icon: s.target.icon, nth: s.target.nth })) as Locator;
     }
     if (s.do === "click" || s.do === "click_text") {
       const label = s.do === "click" ? s.target?.label : s.value;
@@ -319,7 +320,7 @@ export function parseFlow(input: unknown): Flow {
     if (!t && NEEDS_TARGET.has(s.do!) && !s.unsupported) throw new Error(`Step ${i + 1}: "${s.do}" needs a target`);
     return {
       do: s.do,
-      target: t && { kind: String(t.kind ?? ""), label: String(t.label ?? ""), section: str(t.section), group: str(t.group), near: str(t.near) },
+      target: t && { kind: String(t.kind ?? ""), label: String(t.label ?? ""), section: str(t.section), group: str(t.group), near: str(t.near), icon: str(t.icon), nth: str(t.nth) },
       value: str(s.value), at: str(s.at), changed: flag(s.changed), adjusted: flag(s.adjusted), multi: flag(s.multi),
       gate: flag(s.gate), optional: flag(s.optional), unsupported: str(s.unsupported),
     };

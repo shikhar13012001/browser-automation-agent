@@ -22,6 +22,9 @@ export type Item = {
   group?: string;
   // Visible text between the previous item and this one.
   before?: TextLine[];
+  // For one without a name: its icon, and which of the nameless ones around it this is ("2 of 3").
+  icon?: string;
+  nth?: string;
   // Text of the row or card it sits in; only set when another element has the same kind and label.
   near?: string;
   options?: string[];
@@ -92,6 +95,7 @@ export function formatItem(it: Item, pageUrl: string): string {
   let s = `[${it.id}] ${it.kind}`;
   if (it.inputType) s += `:${it.inputType}`;
   s += ` ${q(label)}`;
+  if (it.icon) s += ` (${it.icon} icon)`;
   if (it.required || starred) s += " *";
   switch (it.kind) {
     case "checkbox":

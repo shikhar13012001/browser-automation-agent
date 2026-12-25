@@ -6,7 +6,7 @@ import type { Evidence } from "@intent-agent/protocol/finding";
 import { parseFlow, type RecordEntry } from "@intent-agent/protocol/flow";
 import { act, setGuard, VERBS } from "./actions.js";
 import { closeTab, getPage, inFreshContext, keepSession, listTabs, openUrl, pageFacts, readState, waitWhileBusy, saveScreenshot, switchTab, setTroubleWatch, takeNotes, takeSeenDialogs } from "./browser.js";
-import { recording, recordOpen, recordPage, recordUnsupported, setRecorder } from "./recorder.js";
+import { recording, recordOpen, recordPage, recordUnsupported, setRecorder, setTypedPasswords, typedPasswords } from "./recorder.js";
 import { fileReport, probe, setTesting } from "./prove.js";
 import { replayFlow } from "./replay.js";
 import { checkSignOut } from "./session.js";
@@ -315,6 +315,15 @@ if (process.env.INTENT_BROWSER_CONTROL === "1") {
         setTesting(on);
         setTroubleWatch(on);
         return text("ok");
+      }),
+  );
+  server.registerTool(
+    "passwords",
+    { description: "The passwords typed while testing. With set, replaces them.", inputSchema: { set: z.record(z.string(), z.string()).optional() } },
+    ({ set }) =>
+      serial(async () => {
+        if (set) setTypedPasswords(set);
+        return text(JSON.stringify(typedPasswords()));
       }),
   );
   server.registerTool(

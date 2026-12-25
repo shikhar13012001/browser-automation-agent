@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import type { FlowStep } from "@intent-agent/protocol/flow";
+import { setConfigLayer } from "./config.js";
 import { buildPrompt } from "./markers.js";
-import { deadClick, neverSeen, onlyAName, overruled, readQuoteCheck, readVerdict, shorten, usable } from "./prove.js";
+import { deadClick, neverSeen, onlyAName, overruled, readQuoteCheck, readVerdict, review, shorten, usable, withoutNote } from "./prove.js";
 
 const steps = (names: string): FlowStep[] => [...names].map((label) => ({ do: label === "o" ? "open" : "click", target: { kind: "button", label } }));
 const names = (s: FlowStep[]) => s.map((x) => x.target!.label).join("");
@@ -40,6 +43,17 @@ test("words that were never on a page are named", () => {
   assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "Midnight Revue" } }, entries), ["Midnight Revue"]);
   assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "Night Trains" } }, entries), []);
   assert.deepEqual(neverSeen({ at: 5, evidence: { missing: "ana+shows@example.com" } }, entries), []);
+});
+
+test("a tester's note after something that was typed is not part of the quote", () => {
+  const entries = [
+    { type: "step" as const, at: 2, step: { do: "fill" as const, value: "ana+shows@example.com" } },
+    { type: "page" as const, at: 3, page: { url: "", heading: "", text: "Basket (2 items)", errors: [], dialogs: [] } },
+  ];
+  const clean = (missing: string) => withoutNote({ evidence: { missing, shows: "x" } }, entries);
+  assert.deepEqual(clean("ana+shows@example.com (the email actually entered)"), { missing: "ana+shows@example.com", shows: "x" });
+  assert.equal(clean("Basket (2 items)").missing, "Basket (2 items)");
+  assert.equal(clean("Total (3 items)").missing, "Total (3 items)");
 });
 
 test("a verdict is read even from broken JSON", () => {
@@ -85,4 +99,19 @@ test("a button quoted because it does nothing is judged by what the click did", 
   // Another button than the last one, or a quote that says more than a name.
   assert.ok(!deadClick({ shows: "Cancel hold" }, [click("Cancel hold"), click("My books")], same));
   assert.ok(!deadClick({ shows: "Moss Cancel hold" }, [click("Cancel hold")], same));
+});
+
+test("the reviewer is told what the tester was asked to check", async () => {
+  let asked = "";
+  const server = createServer(async (req, res) => {
+    for await (const part of req) asked += part;
+    res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ choices: [{ message: { content: '{"verdict": "bug", "why": "w"}' } }], usage: {} }));
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  setConfigLayer({ provider: { fake: { options: { baseURL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, apiKey: "none", directEngine: true } } } });
+  const r = await review("fake/m", { title: "t", evidence: { missing: "Sign up" } }, steps("oa"), { before: "", after: "Home" }, { about: "A forum.", goal: "FT-01: A visitor can sign up." });
+  server.close();
+  assert.equal(r.bug, true);
+  assert.match(asked, /A forum\./);
+  assert.match(asked, /FT-01: A visitor can sign up\./);
 });

@@ -2,8 +2,10 @@ import type { Attempt, OnEvent, RunResult } from "./agent.js";
 import { readData } from "./attachments.js";
 import { hasConversation } from "./chat-api.js";
 import { agentPrompt, directProvider, maxSteps, reasoningEffort, splitModel } from "./config.js";
+import { extractJson, notFiled } from "./markers.js";
 import { ApiError, callModel, costOf, count, noUsage, said, type ApiResponse, type FunctionCall } from "./model-api.js";
 import { browserTool } from "./tool-client.js";
+import type { Finding } from "@intent-agent/protocol/finding";
 
 // The direct engine: the daemon runs the model loop itself (model-api.ts talks to the provider) and calls
 // the browser tool directly. Compared with going through OpenCode it removes ~1.5s of overhead per step
@@ -13,6 +15,8 @@ import { browserTool } from "./tool-client.js";
 // the previous response by id, which is also what a follow-up task continues from.
 
 const MAX_RUN_MS = Number(process.env.INTENT_AGENT_MAX_RUN_MS ?? 25 * 60_000);
+// How many steps before the limit a tester is told to file what it has seen.
+const FILE_BEFORE = 10;
 
 function describeCall(name: string, args: Record<string, unknown>): string {
   if (name === "open") return `Opening ${args.url}`;
@@ -109,6 +113,8 @@ export async function runDirect(
   let output = "";
   let lookedBack = false;
   let nudged = false;
+  let namedUnfiled = false;
+  const filed: string[] = [];
 
   for (let step = 0; ; step++) {
     const overTime = Date.now() - started > MAX_RUN_MS;
@@ -118,6 +124,10 @@ export async function runDirect(
         role: "user",
         content: [{ type: "input_text", text: `Stop here: the ${overTime ? "time" : "step"} limit for one run was reached. Do not call any more tools. ${testing ? "Give the final json block now." : "Report exactly what is done and what is not, and end with a NEEDS_ATTENTION: line saying what remains."}` }],
       });
+    }
+    // Out of steps, a tester can only list what it saw, and a list is nothing a program can check.
+    if (testing && step === limit - FILE_BEFORE && step > 0) {
+      input.push({ role: "user", content: [{ type: "input_text", text: `${FILE_BEFORE} steps are left. If you saw anything wrong that you have not filed with report_bug, file it now: go back to the page that shows it, one after the other. What is only in your final list is not checked and counts for little. If everything is filed, carry on.` }] });
     }
     let res: ApiResponse;
     try {
@@ -149,6 +159,12 @@ export async function runDirect(
       input = [{ role: "user", content: [{ type: "input_text", text: "Before you finish, go through what you saw from the start: every sum, count, filter result, name and message. Is there anything that was wrong and that you have not filed with report_bug? If so, go back to where the page shows it and file it now, one after the other. If not, give your final answer again." }] }];
       continue;
     }
+    const listed = testing && !calls.length && !lastStep && !namedUnfiled ? notFiled((extractJson(words) as { findings?: Finding[] } | undefined)?.findings, filed).filter((f) => !f.category || f.category === "bug") : [];
+    if (listed.length) {
+      namedUnfiled = true;
+      input = [{ role: "user", content: [{ type: "input_text", text: `Your list names bugs that were never filed, so nobody will check them:\n${listed.map((f) => `- ${f.title}`).join("\n")}\nFor each one, go to the page that shows it and file it with report_bug. Leave out what you cannot make happen again. Then give your final answer.` }] }];
+      continue;
+    }
     // Small models now and then send nothing at all in the middle of a task. That is not an answer.
     if (!calls.length && !words && !lastStep && !nudged) {
       nudged = true;
@@ -178,6 +194,7 @@ export async function runDirect(
         }
         onEvent("action", describeCall(name, args));
         result = await tool.call(name, args);
+        if (name === "report_bug" && /^(Filed|Already filed)/.test(result)) filed.push(String(args.title ?? ""));
       } catch (err) {
         result = `Error: ${err instanceof Error ? err.message : String(err)}`;
       }

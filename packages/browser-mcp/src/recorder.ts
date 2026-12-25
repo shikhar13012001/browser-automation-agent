@@ -41,10 +41,25 @@ export function locatorOf(k: ItemKey): Locator {
   if (k.section) l.section = k.section;
   if (k.group) l.group = k.group;
   if (k.near) l.near = k.near;
+  if (k.icon) l.icon = k.icon;
+  if (k.nth) l.nth = k.nth;
   return l;
 }
 
 const TARGETED = new Set(["click", "fill", "select", "check", "uncheck", "upload", "press", "scroll"]);
+
+// Passwords typed while testing, by the name they have in the steps. A tester makes one up to register, and
+// repeating its steps takes the same one. They stay in this process and are dropped once the bugs are proven.
+let typed = new Map<string, string>();
+export const typedPassword = (name: string): string | undefined => typed.get(name);
+export const typedPasswords = (): Record<string, string> => Object.fromEntries(typed);
+export function setTypedPasswords(all: Record<string, string>): void {
+  typed = new Map(Object.entries(all));
+}
+let keepTyped = false;
+export function keepPasswords(on: boolean): void {
+  keepTyped = on;
+}
 
 // result is the action's own "ok" text, which says which option was really picked and whether the
 // site changed what was typed.
@@ -65,7 +80,14 @@ export function recordAction(a: Action, key: ItemKey | undefined, result: string
     } catch {
       // about:blank or similar
     }
-    step.value = `{{secret:${`${host} ${key.label || "password"}`.trim()}}}`;
+    const field = `${host} ${key.label || "password"}`.trim();
+    let name = field;
+    if (keepTyped && a.value !== undefined) {
+      // A wrong password tried on purpose is not the one that works.
+      for (let n = 2; typed.has(name) && typed.get(name) !== a.value; n++) name = `${field} ${n}`;
+      typed.set(name, a.value);
+    }
+    step.value = `{{secret:${name}}}`;
   } else {
     const picked = result.match(/^selected ("(?:[^"\\]|\\.)*") in/)?.[1];
     if (picked) {

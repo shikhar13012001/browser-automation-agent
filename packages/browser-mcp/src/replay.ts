@@ -2,6 +2,7 @@ import {
   describeStep, fillVars, flowSecrets, flowVars, hasSecret, matches, normText, samePage, secretEnvName,
   type FailureKind, type Flow, type FlowCheck, type FlowStep, type Locator, type ReplayResult, type Vars,
 } from "@intent-agent/protocol/flow";
+import { typedPassword } from "./recorder.js";
 import { DEPENDENT, runOne, STALE, type Action, type Verb } from "./actions.js";
 import { RetryableError, StopBatch } from "./click.js";
 import {
@@ -53,12 +54,17 @@ export function findTarget(items: Iterable<[number, ItemKey]>, t: Locator): { id
     const narrowed = found.filter(([, i]) => same(i[part], t[part]));
     if (narrowed.length) found = narrowed;
   }
+  // Nameless ones count by icon and place, and only while there are as many of them as there were.
+  if (!normText(t.label)) {
+    if (t.icon) found = found.filter(([, i]) => i.icon === t.icon);
+    if (t.nth) found = found.filter(([, i]) => i.nth === t.nth);
+  }
   return found.length === 1 ? { id: found[0][0], item: found[0][1] } : { count: found.length };
 }
 
 function name(t: Locator): string {
   const of = t.near ? ` in the row "${t.near.slice(0, 60)}"` : isQuestion(t.group) ? ` for "${t.group}"` : "";
-  return `${t.kind} "${t.label}"${of}`;
+  return `${t.kind} ${t.label || !t.icon ? `"${t.label}"` : `with the ${t.icon} icon`}${of}`;
 }
 
 async function locate(t: Locator, step: FlowStep, maxMs: number): Promise<number | undefined> {
@@ -90,7 +96,7 @@ export async function replayFlow(flow: Flow, vars: Vars, opts: ReplayOptions = {
   findMs = opts.findMs ?? DEFAULT_FIND_MS;
   judge = opts.judge ?? true;
   let done = opts.from ?? 0;
-  const secret = (n: string) => process.env[secretEnvName(n)];
+  const secret = (n: string) => typedPassword(n) ?? process.env[secretEnvName(n)];
   // Secrets go into the page and nowhere else: not into events, reasons or the dashboard.
   const secrets = flowSecrets(flow).map(secret).filter((v): v is string => !!v);
   const hide = (s: string) => secrets.reduce((t, v) => t.replaceAll(v, "•••"), s);
@@ -139,7 +145,7 @@ export async function replayFlow(flow: Flow, vars: Vars, opts: ReplayOptions = {
 
 function fillTarget(t: Locator, fill: (s: string) => string): Locator {
   const f = (s: string | undefined) => (s === undefined ? undefined : fill(s));
-  return { kind: t.kind, label: fill(t.label), section: f(t.section), group: f(t.group), near: f(t.near) };
+  return { kind: t.kind, label: fill(t.label), section: f(t.section), group: f(t.group), near: f(t.near), icon: t.icon, nth: t.nth };
 }
 
 // For messages: variables are shown as their values, secrets stay as their names.

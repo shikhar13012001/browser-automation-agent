@@ -103,7 +103,40 @@ The same setup as the first table, with the evidence check in it: one tester, tw
 
 **The sample was fixed before the first run:** the first app of each of the seven categories, leaving out app 1, which the adapter was built with. Both testers get the same checklist, written once by the model, the same model and at most 60 steps. The score comes from the benchmark's own program, unchanged.
 
-**Small model** (Nemotron 3 Nano Omni, 30B), 7 apps, one run each:
+**Main model** (Nemotron 3.5 Super, 120B), first sample, 7 apps, one run each:
+
+| | precision | recall | F1 | input tokens per app |
+|---|---|---|---|---|
+| This project, everything it reports | 44% | 12% | 18% | 495k |
+| This project, proven reports only | 0% | 0% | 0% | 495k |
+| Playwright MCP with the benchmark's prompt | 47% | 32% | 33% | 1,303k |
+| *Marking every item as broken, without looking* | 23% | 38% | 27% | 0 |
+
+- **This project lost.** Counted over all seven apps, it found 5 of the 22 broken items that could be scored, with 10 wrong reports. Playwright MCP found 14 of 22, with 31 wrong ones. Both are right about as often when they report something. This project used well under half the tokens.
+- **Nothing was proven, and the cause was in the tool, not in the apps.** On the first four apps, 10 of 16 reports failed because their steps could not be replayed: buttons without a name, and links in a page header that the recorder had forgotten. Most of the others were thrown out because "the page never states" a rule. The tester had that rule on its checklist, and the reviewer was never shown the checklist.
+- **All three are fixed since**, each with a test. The table is from before those fixes and stays as it is.
+- Four of this project's seven runs and six of the other's used up all 60 steps, so more steps might change both.
+- An earlier attempt with this model was thrown away, because a 25-minute clock had ended runs that were waiting for the provider.
+
+**Main model, second sample**, the next app of every category, with those fixes, 7 apps, one run each:
+
+| | precision | recall | F1 | input tokens per app |
+|---|---|---|---|---|
+| This project, everything it reports | 45% | 21% | 28% | 446k |
+| This project, proven reports only | 7% | 3% | 4% | 446k |
+| Playwright MCP with the benchmark's prompt | 35% | 31% | 32% | 1,840k |
+| *Marking every item as broken, without looking* | 37% | 56% | 44% | 0 |
+
+- **It still finds less.** Over all seven apps it found 8 of the 35 broken items that could be scored, with 10 wrong reports. Playwright MCP found 15 of 35, with 29 wrong ones. This project was right more often and used a quarter of the tokens. Neither beat the last row on F1.
+- **Proven has to mean right, and here it did not.** Four reports were proven: one right, two wrong, one with nothing in the people's list to compare it with.
+  - One said a list "omits partial overlap status". No meeting in that app overlapped partly, so there was nothing to show. This was the reviewer's mistake.
+  - One said a product shows five ratings instead of exactly three. The owner had asked for ratings "for example design, performance, value"; the checklist, which the model wrote, had made "exactly" of it. The proof was true to the checklist, and the checklist was wrong.
+- **Most finds never got as far as a proof.** 23 of 35 entries came without evidence. The tester wrote down what failed and only filed it at the end, when the page was gone or the steps had run out. Three more could not be repeated because the tester had made up a password to register, and the recorder doesn't write passwords down.
+- **These are changed since, and no sample has been run with the changes:** the tester is told to file while it still has ten steps, and is asked once about bugs it only lists; passwords made up while testing are kept in memory until the proof is done; and the reviewer asks whether a missing warning had any reason to be there (`bench/missing-check.ts`). Whether that helps on new apps is open.
+- **The reviewer's new instructions were checked on known cases, which is not the same as unseen ones.** On eight made-up products, asked three times each, it accepted 2 of 12 reports of things that were not really missing, both about one ambiguous invoice list, and all 12 real omissions. One of the products is the example in the instructions. Without the rule it accepted 2 of 3, in a run that was cut short. The first wording of the rule had made it refuse a real bug in the demo 4 times out of 4, so it was narrowed. The four real bugs in the demo are now accepted 16 times out of 16, and the one unfounded report 0 times out of 12. Proving the 8 saved reports from the held-out products again gave the same 7 of 8 as before (`bench/results/reproved-held-out-2-again.json`).
+- The first start of this sample produced nothing: six apps had not been downloaded and one checklist came back empty. The runs also reached the two-hour limit of the machine they ran on. Finished apps were kept, unfinished ones were started again from the beginning.
+
+**Small model** (Nemotron 3 Nano Omni, 30B), first sample, one run each:
 
 | | precision | recall | F1 | input tokens per app |
 |---|---|---|---|---|
@@ -113,9 +146,8 @@ The same setup as the first table, with the evidence check in it: one tester, tw
 
 - **This project's tester is useless with a model this small.** It reported one broken item on seven apps, a missing registration page, and the people's list has no item for that, so it doesn't count either way. It has to see a fault, quote it and file it, and the small model rarely gets that far.
 - **The other result is no better than not looking.** It marked 115 of 134 items as broken. In this benchmark an item that isn't ticked counts as broken, so an unfinished checklist scores. That is why the last row is there.
-- The main model is still running. Its table will follow.
 
-**Read with care:** seven apps of 100 and one run each. The published scores come from other models and from the testers' own checklists, so they can't be set beside these. The same model wrote the checklists and matched them to the people's lists. 48% of the people's items were matched, and only those count. Pictures from unsplash.com were blocked here, for both testers.
+**Read with care:** fourteen apps of 100 and one run each. The published scores come from other models and from the testers' own checklists, so they can't be set beside these. The same model wrote the checklists and matched them to the people's lists. About half of the people's items were matched, and only those count. Pictures from unsplash.com were blocked here, for both testers.
 
 ## Compared with other browser tools
 
@@ -177,6 +209,24 @@ Nemotron 3 Nano Omni (30B), low effort, two rounds of the same 14 tasks, after t
 
 **browser-use suffers most from the small model.** It has the model write short Python programs against its own helpers, and this model kept calling helpers that don't exist. With the main model it did all 12.
 
+### Speed of the tools alone
+
+`bench/speed.ts` takes the model out. The same 15 practice pages, four times each, one tool after another on the same machine and Chromium. Every step ends with the page as a model would get it.
+
+| Median | This project | Playwright MCP | Chrome DevTools MCP |
+|---|---|---|---|
+| Open a page and read it | 854 ms | **50 ms** | 134 ms |
+| Read it again | 8 ms | 6 ms | 6 ms |
+| Type into a field and read the page | 238 ms | **37 ms** | 250 ms |
+| Size of the page view | **620 characters** | 2,635 | 2,138 |
+| Size of all 15 views | **17k characters** | 63k | 50k |
+
+- **This project is the slowest at opening a page, on purpose.** It waits until the page has been quiet for 400 ms, then another 400 ms in case a login page redirects late. On these small local pages that is all waste. Whether less would do on slow real sites has not been measured, so it stays.
+- **Whole tasks are still faster** (the tables above), because a model step takes seconds. A smaller page and fewer steps save more than the waiting costs.
+- **Proving a bug again** takes 1.8 s at the median and 4.8 s at most, for a clean browser and 5 steps on average (14 of the 42 planted bugs). No model is involved. Opening the page is almost half of the median.
+
+The practice pages are small and local. These numbers say how much each tool adds, not how fast a real site is. File: `speed.json`.
+
 ## Checks without a model
 
 These run in CI in about two minutes, in a real headless Chrome (`npm run test:browser`).
@@ -186,7 +236,7 @@ These run in CI in about two minutes, in a real headless Chrome (`npm run test:b
 | Planted bugs (6 products) | Each of the 42 bugs shows with its switch on, and not on the clean page | 42 of 42 |
 | Exported tests | Each bug's exported Playwright test fails on the buggy page and passes on the clean one | 42 of 42 |
 | Controls | 29 kinds of widget: portaled dropdowns, iframes, shadow DOM, date pickers, masks | 29 of 29 |
-| Reading | Small pages that each hide one thing a person would see at a glance | 18 of 19; closed shadow roots are not readable |
+| Reading | Small pages that each hide one thing a person would see at a glance | 20 of 21; closed shadow roots are not readable |
 | Record and replay | Record, replay, repair, approval and safety on a job application | pass |
 | Behind a login | Signed in once by hand, every clean browser starts signed in; testers can't sign out; a session that ended is noticed | pass |
 | Dashboard | On one machine without accounts: login, private files, one task to one of four workers, everything kept after a restart | pass |
@@ -195,7 +245,7 @@ These run in CI in about two minutes, in a real headless Chrome (`npm run test:b
 
 ## What none of this shows
 
-- **How it does on the other 93 apps of WebTestBench.** Open. It takes a day or more at this provider's limits.
+- **How it does on the other 86 apps of WebTestBench.** Open. It takes a day or more at this provider's limits.
 - **How it does on a real product, over time.** Open. That takes a team that uses it on its own product, not another benchmark.
 - **How it compares with commercial AI testers.** Out of scope. They need paid accounts, change without notice, and publish no results that could be repeated.
 - **Whether a different reviewer helps.** Open. Tester, reviewer and judge are the same model here, so they share blind spots. A smaller model from the same maker is not the answer: it got the evidence question wrong more often.

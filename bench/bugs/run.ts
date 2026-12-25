@@ -68,7 +68,7 @@ async function one(app: App, page: "all" | "none", tester: string, run: number):
   const worker = `b-${app.name}-${page}-${tester}-${run}`;
   const e = await explore({ url: `http://localhost:${PORT}/b/${app.name}/${page}/`, goal: app.goal, about: app.about, persona: PERSONAS[tester], worker, model, plain: tester === "plain", onEvent: process.env.BENCH_TRACE ? (k, m) => console.error(`${worker} ${k}: ${m}`) : undefined });
   const t = Date.now();
-  const p = tester === "plain" ? { findings: e.findings, usage: { inputTokens: 0, outputTokens: 0, cost: 0 }, calls: 0, replays: 0 } : await proveFindings(e.findings, { workers: [worker], model, entries: e.entries, about: app.about });
+  const p = tester === "plain" ? { findings: e.findings, usage: { inputTokens: 0, outputTokens: 0, cost: 0 }, calls: 0, replays: 0 } : await proveFindings(e.findings, { workers: [worker], model, entries: e.entries, about: app.about, goal: app.goal });
   const proveSeconds = Math.round((Date.now() - t) / 1000);
   const findings: Scored[] = [];
   for (const f of p.findings) {
