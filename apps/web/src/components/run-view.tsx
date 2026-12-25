@@ -72,6 +72,7 @@ function formatUsage(task: StoredTask): string | undefined {
 const VERDICT_LABEL: Record<string, string> = {
   proven: "proven: happened again on a fresh page",
   disputed: "happens, but may be intended",
+  weak: "happens, but the evidence doesn't show it is wrong",
   unproven: "did not happen again",
   opinion: "remark",
 };

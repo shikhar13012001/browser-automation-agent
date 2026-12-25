@@ -20,9 +20,10 @@ export type Seen = { url: string; heading: string; text: string; fields: { label
 
 // proven: it happened again on a fresh page, and a reviewer that never saw the tester's reasoning agrees it is a defect.
 // disputed: it happened again, but the reviewer thinks the product is right.
+// weak: it happened again and may well be a bug, but the evidence would look the same on a correct page.
 // unproven: repeating the steps did not show it.
 // opinion: nothing in it can be checked by a program.
-export type Verdict = "proven" | "disputed" | "unproven" | "opinion";
+export type Verdict = "proven" | "disputed" | "weak" | "unproven" | "opinion";
 
 export type Proof = {
   verdict: Verdict;
@@ -50,6 +51,8 @@ export type Finding = {
   expected?: string;
   actual?: string;
   evidence?: Evidence;
+  // What the tester quoted, when that would not have shown the bug and was replaced.
+  filedEvidence?: Evidence;
   // When it was filed, which says which recorded steps led to it.
   at?: number;
   proof?: Proof;

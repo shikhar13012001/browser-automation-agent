@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FlowStep } from "@intent-agent/protocol/flow";
 import { buildPrompt } from "./markers.js";
-import { neverSeen, readVerdict, shorten } from "./prove.js";
+import { neverSeen, readQuoteCheck, readVerdict, shorten, usable } from "./prove.js";
 
 const steps = (names: string): FlowStep[] => [...names].map((label) => ({ do: label === "o" ? "open" : "click", target: { kind: "button", label } }));
 const names = (s: FlowStep[]) => s.map((x) => x.target!.label).join("");
@@ -47,4 +47,22 @@ test("a verdict is read even from broken JSON", () => {
   assert.deepEqual(readVerdict('```json\n{"verdict":"not_a_bug","why":"The page says so."}\n```'), { bug: false, why: "The page says so." });
   assert.deepEqual(readVerdict('{"verdict": "not_a_bug", "why": "They chose "All", not Leeds."}'), { bug: false, why: 'They chose "All", not Leeds.' });
   assert.equal(readVerdict("I would call this a bug."), undefined);
+});
+
+test("the answer about a quote is read, with or without a better one", () => {
+  assert.deepEqual(readQuoteCheck('{"corrected":"Total £12","evidence":"gone","shows":null}'), { gone: true, corrected: "Total £12" });
+  assert.deepEqual(readQuoteCheck('```json\n{"corrected":"£12","evidence":"stays","shows":"Total £15","missing":""}\n```'), { gone: false, corrected: "£12", better: { shows: "Total £15" } });
+  assert.deepEqual(readQuoteCheck('{"corrected": £12, "evidence": "stays"'), { gone: false, corrected: "" });
+  assert.equal(readQuoteCheck("It would be gone."), undefined);
+});
+
+test("a better quote has to be on the page, new, and not made up", () => {
+  const page = "New order\nDelete line 1\nTotal\n£15.00";
+  const known = () => [];
+  assert.deepEqual(usable({ shows: "Total £15.00" }, { shows: "Delete line 1" }, page, known), { shows: "Total £15.00" });
+  assert.equal(usable({ shows: "Total £12.00" }, { shows: "Delete line 1" }, page, known), undefined);
+  assert.equal(usable({ shows: "Delete line 1" }, { shows: "Delete line 1" }, page, known), undefined);
+  assert.deepEqual(usable({ missing: "Delete line 2" }, {}, page, known), { missing: "Delete line 2" });
+  assert.equal(usable({ missing: "£15.00" }, {}, page, known), undefined);
+  assert.equal(usable({ missing: "Saved!" }, {}, page, () => ["Saved!"]), undefined);
 });

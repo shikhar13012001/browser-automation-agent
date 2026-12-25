@@ -77,7 +77,7 @@ try {
   writeFileSync(join(out, "report.json"), JSON.stringify({ ...run, explorations: run.explorations.map(({ entries: _typed, ...e }) => e), issues: report.issues }, null, 1));
 
   const count = (v: string) => report.issues.filter((i) => i.verdict === v).length;
-  console.log(`\n${proven.length} proven, ${count("disputed")} disputed, ${count("unproven")} not repeated, ${count("opinion")} remarks. ${run.seconds} s, ${run.replays} replays, ${(run.usage.inputTokens + run.usage.outputTokens).toLocaleString("en")} tokens.`);
+  console.log(`\n${proven.length} proven, ${count("disputed")} disputed, ${count("weak")} with weak evidence, ${count("unproven")} not repeated, ${count("opinion")} remarks. ${run.seconds} s, ${run.replays} replays, ${(run.usage.inputTokens + run.usage.outputTokens).toLocaleString("en")} tokens.`);
   for (const i of proven) console.log(`  ${i.severity}: ${i.title}`);
   console.log(`Report: ${relative(home, join(out, "report.html"))}`);
   const broken = run.explorations.filter((e) => e.error);
