@@ -3,6 +3,7 @@ import { delimiter, dirname, isAbsolute, resolve as resolvePath, sep } from "nod
 import { fileURLToPath } from "node:url";
 import type { ElementHandle, Frame, Page } from "puppeteer-core";
 import { isIrreversible } from "@intent-agent/protocol/flow";
+import { checkSignOut } from "./session.js";
 import { findSameItem, getPage, itemKey, openUrl, pageFacts, readState, resolve, saveScreenshot, settle, snapshot, withNavigation, type ItemKey } from "./browser.js";
 import { bestOptionIndex, strictOptionIndex } from "./format.js";
 import { recordAction, recording } from "./recorder.js";
@@ -107,6 +108,7 @@ export function setGuard(on: boolean): void {
 }
 
 function checkGuard(a: Action, key: ItemKey | undefined): void {
+  checkSignOut(a, key?.label);
   if (!guarded) return;
   const refuse =
     a.do === "click_at" ? "clicks at coordinates"

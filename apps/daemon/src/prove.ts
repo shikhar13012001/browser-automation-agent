@@ -276,7 +276,7 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
         const { f, n } = next;
         const proof = await prove(f, n, worker).catch((err): Proof => ({ verdict: "unproven", why: err instanceof Error ? err.message : String(err), replays: { seen: 0, tried: 0 }, ms: 0 }));
         const done: Finding = { ...f, ...(quotes.has(n) ? { evidence: quotes.get(n), filedEvidence: f.evidence } : {}), steps: proof.flow?.steps.map(describeStep) ?? f.steps, proof };
-        const test = proof.verdict === "proven" ? playwrightTest(done) : undefined;
+        const test = proof.verdict === "proven" ? playwrightTest(done, !!process.env.INTENT_BROWSER_SESSION) : undefined;
         if (test) proof.test = test;
         out[n] = done;
         o.onEvent?.("verification", `${proof.verdict}: ${f.title}${proof.why ? ` (${clip(proof.why, 160)})` : ""}`);

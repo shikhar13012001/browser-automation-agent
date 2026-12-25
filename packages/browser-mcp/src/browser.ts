@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 import puppeteer, { type Browser, type BrowserContext, type ElementHandle, type CDPSession, type Frame, type HTTPRequest, type Page, type Target } from "puppeteer-core";
 import { EXTRACT_SRC } from "./extract-src.js";
 import { formatState, type FrameData } from "./format.js";
+import { applySession, saveSession } from "./session.js";
 
 const CDP_URL = process.env.INTENT_BROWSER_CDP_URL ?? "http://127.0.0.1:9222";
 export const SCREENSHOT_PATH = workerFile("latest.jpg");
@@ -237,7 +238,7 @@ export async function getPage(): Promise<Page> {
   const b = await getBrowser();
   if (current && !current.isClosed()) return current;
   if (ISOLATE) {
-    if (!home || home.closed) home = await b.createBrowserContext();
+    if (!home || home.closed) home = await cleanContext(b);
     current = await home.newPage();
     ownedPages.add(current);
     await watchPage(current);
@@ -260,10 +261,23 @@ export async function getPage(): Promise<Page> {
 
 // Runs something in a context of its own, with no cookies or storage, then goes back to the agent's tab.
 let visiting = false;
-export async function inFreshContext<T>(fn: () => Promise<T>): Promise<T> {
+// Empty, or signed in when a saved session was given.
+async function cleanContext(b: Browser, session = process.env.INTENT_BROWSER_SESSION): Promise<BrowserContext> {
+  const context = await b.createBrowserContext();
+  if (session) await applySession(context, session);
+  return context;
+}
+
+// Keeps the sign-in of the window the person has just used.
+export async function keepSession(file: string): Promise<{ cookies: number; stored: number }> {
+  const context = (await getPage()).browserContext();
+  return saveSession(await context.pages(), context, file);
+}
+
+export async function inFreshContext<T>(fn: () => Promise<T>, session?: string): Promise<T> {
   const b = await getBrowser();
   const was = { current, owned: [...ownedPages] };
-  const context = await b.createBrowserContext();
+  const context = await cleanContext(b, session);
   try {
     visiting = true;
     ownedPages.clear();
