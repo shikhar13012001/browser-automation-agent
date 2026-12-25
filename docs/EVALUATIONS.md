@@ -103,6 +103,21 @@ The same setup as the first table, with the evidence check in it: one tester, tw
 
 **The sample was fixed before the first run:** the first app of each of the seven categories, leaving out app 1, which the adapter was built with. Both testers get the same checklist, written once by the model, the same model and at most 60 steps. The score comes from the benchmark's own program, unchanged.
 
+**Main model** (Nemotron 3.5 Super, 120B), 7 apps, one run each:
+
+| | precision | recall | F1 | input tokens per app |
+|---|---|---|---|---|
+| This project, everything it reports | 44% | 12% | 18% | 495k |
+| This project, proven reports only | 0% | 0% | 0% | 495k |
+| Playwright MCP with the benchmark's prompt | 47% | 32% | 33% | 1,303k |
+| *Marking every item as broken, without looking* | 23% | 38% | 27% | 0 |
+
+- **This project lost.** Counted over all seven apps, it found 5 of the 22 broken items that could be scored, with 10 wrong reports. Playwright MCP found 14 of 22, with 31 wrong ones. Both are right about as often when they report something. This project used well under half the tokens.
+- **Nothing was proven, and the cause was in the tool, not in the apps.** On the first four apps, 10 of 16 reports failed because their steps could not be replayed: buttons without a name, and links in a page header that the recorder had forgotten. Most of the others were thrown out because "the page never states" a rule. The tester had that rule on its checklist, and the reviewer was never shown the checklist.
+- **All three are fixed since**, each with a test. The table is from before those fixes and stays as it is. A second sample, the next app of every category, is running with them.
+- Four of this project's seven runs and six of the other's used up all 60 steps, so more steps might change both.
+- An earlier attempt with this model was thrown away, because a 25-minute clock had ended runs that were waiting for the provider.
+
 **Small model** (Nemotron 3 Nano Omni, 30B), 7 apps, one run each:
 
 | | precision | recall | F1 | input tokens per app |
@@ -113,9 +128,8 @@ The same setup as the first table, with the evidence check in it: one tester, tw
 
 - **This project's tester is useless with a model this small.** It reported one broken item on seven apps, a missing registration page, and the people's list has no item for that, so it doesn't count either way. It has to see a fault, quote it and file it, and the small model rarely gets that far.
 - **The other result is no better than not looking.** It marked 115 of 134 items as broken. In this benchmark an item that isn't ticked counts as broken, so an unfinished checklist scores. That is why the last row is there.
-- The main model is still running. Its table will follow.
 
-**Read with care:** seven apps of 100 and one run each. The published scores come from other models and from the testers' own checklists, so they can't be set beside these. The same model wrote the checklists and matched them to the people's lists. 48% of the people's items were matched, and only those count. Pictures from unsplash.com were blocked here, for both testers.
+**Read with care:** seven apps of 100 and one run each. The published scores come from other models and from the testers' own checklists, so they can't be set beside these. The same model wrote the checklists and matched them to the people's lists. About half of the people's items were matched, and only those count. Pictures from unsplash.com were blocked here, for both testers.
 
 ## Compared with other browser tools
 

@@ -62,6 +62,8 @@ The two wrong ones were real bugs with evidence that doesn't show them. The tool
 
 It is about as reliable as Playwright MCP, at roughly a seventh of the tokens. On one more main-model task it failed too; [EVALUATIONS](docs/EVALUATIONS.md) explains why that one isn't in the table, lists every failure, and says what these numbers don't show.
 
+**On somebody else's benchmark it lost.** On 7 apps of [WebTestBench](https://arxiv.org/abs/2603.25226), a tester with Playwright MCP found 32% of the broken items and this project 12%, at about the same precision and for well under half the tokens. None of its reports came out as proven. Three causes were found and fixed; a second sample is running. [Details](docs/EVALUATIONS.md#somebody-elses-benchmark-webtestbench).
+
 ## Use it on your product
 
 ```bash

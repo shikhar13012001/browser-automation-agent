@@ -1,0 +1,457 @@
+{
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "effort": "low",
+ "steps": 60,
+ "rows": [
+  {
+   "app": "WebTestBench_0003",
+   "category": "Search",
+   "arm": "ours",
+   "seconds": 385,
+   "calls": 57,
+   "input": 504926,
+   "output": 16584,
+   "items": 20,
+   "reported": [
+    "CS-01"
+   ],
+   "proven": [],
+   "findings": [
+    {
+     "title": "CS-01: Job creation not blocked when required fields are empty",
+     "item": "CS-01",
+     "expected": "Clicking \"Post Job\" with required fields empty shows validation errors for each empty required field and does not create the job.",
+     "actual": "Clicking \"Post Job\" with all required fields empty (Job Title, Industry, Employment Type, Location, Minimum Salary, Maximum Salary, Job Description) does nothing — page stays unchanged, no validation errors shown, no job created.",
+     "evidence": {
+      "shows": "Job Title\nIndustry\nEmployment Type\nLocation\nMinimum Salary (annual)\nMaximum Salary (annual)\nJob Description\nPost Job"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: 2 elements match the button \"\""
+    },
+    {
+     "title": "UX: Application count buttons unlabeled, unclear they are \"View Applications\"",
+     "expected": "Buttons that open a job's applications should be clearly labeled \"View Applications\" so users know their purpose.",
+     "actual": "On the employer dashboard, buttons next to each job show only an application count number (e.g. \"0\", \"1\", \"2\") with no text label. Their purpose as \"View Applications\" is only discoverable by clicking.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "CS-01: Job creation not blocked when required fields are empty",
+     "item": "CS-01",
+     "expected": "Validation errors shown for each empty required field; job not created.",
+     "actual": "Nothing happens — page stays unchanged, no validation errors, no job created.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Application-count buttons unlabeled on employer dashboard",
+     "expected": "Buttons that open applications are clearly labeled 'View Applications'.",
+     "actual": "Buttons show only a number (e.g. '0', '1', '2') with no text label; purpose only discoverable by clicking.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0002",
+   "category": "Commerce",
+   "arm": "ours",
+   "seconds": 587,
+   "calls": 66,
+   "input": 578531,
+   "output": 25446,
+   "items": 19,
+   "reported": [
+    "FT-04",
+    "FT-05",
+    "FT-06",
+    "FT-07",
+    "CS-01",
+    "CS-03"
+   ],
+   "proven": [],
+   "findings": [
+    {
+     "title": "FT-04: Browse page shows no events even with all filters cleared",
+     "item": "FT-04",
+     "expected": "All upcoming events from default data are displayed as cards or list items on the browse page.",
+     "actual": "Page shows \"No events found\" even after clicking \"All Events\" and clearing filters. Featured events (Summer Jazz Festival, Tech Innovation Summit 2025) link to /event/1 and /event/2 but are not listed on /browse.",
+     "evidence": {
+      "shows": "No events found\nTry adjusting your filters or search query.",
+      "missing": "Event cards for Summer Jazz Festival, Tech Innovation Summit 2025, and any organizer-created events"
+     },
+     "verdict": "disputed",
+     "why": "The page had active filters including a 2027-01-15 date and already showed zero results before the search; the expected default event cards were never displayed in this run, so the tester invented a rule the page never stated rather than identifying a contradiction or data loss."
+    },
+    {
+     "title": "FT-05: Category filter shows no events when Concert selected",
+     "item": "FT-05",
+     "expected": "Only events categorized as Concert are shown on the browse page.",
+     "actual": "Clicking \"Concerts\" filter button results in \"No events found\". Browse page never displays any events regardless of filter.",
+     "evidence": {
+      "shows": "No events found\nTry adjusting your filters or search query.",
+      "missing": "Concert event cards displayed when Concerts filter is active"
+     },
+     "verdict": "disputed",
+     "why": "The product correctly reports zero results because a 2027-01-15 date filter excludes all visible 2025 events, and the tester’s expectation that the Concerts filter must show concerts is an unsupported guess since that filter was cleared before the final search."
+    },
+    {
+     "title": "FT-06: Date filter shows no events for any chosen date",
+     "item": "FT-06",
+     "expected": "Only events scheduled on the chosen date are shown on the browse page.",
+     "actual": "Setting the date filter to 2027-01-15 results in \"No events found\". Browse page never displays events regardless of date filter.",
+     "evidence": {
+      "shows": "No events found\nTry adjusting your filters or search query.",
+      "missing": "Event cards for any date"
+     },
+     "verdict": "disputed",
+     "why": "The page never states that choosing a date restricts results to that date, so the tester's expectation is an unstated guess, and the page consistently reports zero matches without contradicting itself, losing data, or ignoring input."
+    },
+    {
+     "title": "FT-07: Keyword search returns no events for any query",
+     "item": "FT-07",
+     "expected": "Only events containing \"workshop\" in title or details are displayed.",
+     "actual": "Entering \"workshop\" in the search field and submitting results in \"No events found\". Search never returns any results.",
+     "evidence": {
+      "shows": "No events found\nTry adjusting your filters or search query.",
+      "missing": "Events matching the search keyword"
+     },
+     "verdict": "disputed",
+     "why": "The search correctly returns no results because the visible events do not contain \"workshop\" and the applied 2027 date filter excludes the listed 2025 events, while the tester's expected message was invented rather than contradicted by the page."
+    },
+    {
+     "title": "CS-01: No required-field error shown when creating event with empty title",
+     "item": "CS-01",
+     "expected": "The event is not created; the title field displays a required-field error.",
+     "actual": "Create New Event dialog stayed open after clicking Create Event with all required fields empty. No INVALID marker or error message appeared on any field.",
+     "evidence": {
+      "shows": "Create New Event\nEvent Title",
+      "missing": "required-field error message on required fields"
+     },
+     "verdict": "disputed",
+     "why": "The page never states that the event title is required or shows any validation rule, so expecting a required-field error is a guess about an unstated requirement rather than a contradiction of shown behavior."
+    },
+    {
+     "title": "CS-03: Checkout form submits with empty email, no required-field error",
+     "item": "CS-03",
+     "expected": "The reservation is not submitted; the email field displays a required-field error.",
+     "actual": "Clicking Confirm Reservation with empty Email field keeps dialog open but shows no INVALID marker or error message on the email field.",
+     "evidence": {
+      "shows": "Complete Your Reservation",
+      "missing": "required-field error message on the Email field"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: 2 elements match the button \"\""
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0004",
+   "category": "Workflow",
+   "arm": "ours",
+   "seconds": 438,
+   "calls": 62,
+   "input": 574572,
+   "output": 19255,
+   "items": 19,
+   "reported": [
+    "CS-01",
+    "CS-02",
+    "IX-01",
+    "FT-10",
+    "IX-04",
+    "FT-09"
+   ],
+   "proven": [],
+   "findings": [
+    {
+     "title": "CS-01: Saving dashboard with empty Wedding Date is not blocked — no validation error shown",
+     "item": "CS-01",
+     "expected": "Save is blocked and a validation error indicates the Wedding Date is required.",
+     "actual": "The form was submitted with Wedding Date left empty; no error appeared and the dashboard now shows \"Wedding Date · Not set\" while Budget $35,000 and Guest Count 175 were saved.",
+     "evidence": {
+      "shows": "Wedding Date\nNot set\nBudget\n$ 35,000\nGuest Count\n175"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: this step can't be replayed: the element was not in the page list"
+    },
+    {
+     "title": "CS-02: Saving a past wedding date is not blocked — no validation error shown",
+     "item": "CS-02",
+     "expected": "Save is blocked and a validation error indicates the date cannot be in the past.",
+     "actual": "The form accepted wedding date 2026-12-24 (earlier than today) and saved it; dashboard now displays \"Wedding Date · Dec 24, 2026\" with no validation error.",
+     "evidence": {
+      "shows": "Wedding Date\nDec 24, 2026\nBudget\n$ 35,000\nGuest Count\n175"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: this step can't be replayed: the element was not in the page list"
+    },
+    {
+     "title": "IX-01: No success toast appears after clicking Save Dashboard",
+     "item": "IX-01",
+     "expected": "A success toast message appears confirming the dashboard was updated.",
+     "actual": "The dashboard reflects the updated Wedding Date (Aug 5, 2027) after Save, but no success toast notification is shown on the page.",
+     "evidence": {
+      "shows": "Wedding Date\nAug 5, 2027\nBudget\n$ 35,000\nGuest Count\n175",
+      "missing": "A success toast notification after saving"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: this step can't be replayed: the element was not in the page list"
+    },
+    {
+     "title": "FT-10: No Mark Completed checkbox next to saved tip/checklist on the dashboard",
+     "item": "FT-10",
+     "expected": "The dashboard shows a Mark Completed checkbox next to a saved tip/checklist; checking it marks the item completed.",
+     "actual": "The dashboard displays \"Planning Progress 0 %\" and \"1 saved\" but there is no Mark Completed checkbox next to any saved tip or checklist — only \"View all\" links for venues/vendors/checklists. The control described in FT-10 does not exist.",
+     "evidence": {
+      "shows": "Wedding Date\nAug 5, 2027\nBudget\n$ 35,000\nGuest Count\n175\nPlanning Progress\n0 %",
+      "missing": "A Mark Completed checkbox next to saved tips/checklists on the dashboard"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: this step can't be replayed: the element was not in the page list"
+    },
+    {
+     "title": "IX-04: No Mark Completed checkbox exists, so strike-through on completed item cannot be tested",
+     "item": "IX-04",
+     "expected": "Clicking Mark Completed next to a saved tip/checklist on the dashboard applies a strike-through style to the item text.",
+     "actual": "There is no Mark Completed control on the dashboard or anywhere saved tips are displayed, so the strike-through behavior cannot occur.",
+     "evidence": {
+      "shows": "Planning Progress\n0 %",
+      "missing": "A Mark Completed checkbox next to saved tips/checklists on the dashboard"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: this step can't be replayed: the element was not in the page list"
+    },
+    {
+     "title": "FT-09 confirmed passed — \"Save to Dashboard\" toggles to \"Saved\" on checklist card",
+     "item": "FT-09",
+     "expected": "Clicking Save to Dashboard adds the tip/checklist to the dashboard.",
+     "actual": "The \"Save to Dashboard\" button on the \"12+ Months Before\" checklist changed to \"Saved\" after clicking, confirming the tip was saved.",
+     "evidence": {
+      "shows": "12+ Months Before\nSave to Dashboard"
+     },
+     "verdict": "disputed",
+     "why": "The tester only opened the checklists page and observed a \"Save to Dashboard\" button; no click was attempted or shown to fail, so the product does what the page shows and the expectation about post-click behavior is untested."
+    },
+    {
+     "title": "Active filters are not cleared when searching, returning empty results with no hint why",
+     "expected": "Entering a search term either clears active filters or shows a visible indicator that filters are applied and limiting results.",
+     "actual": "Search returned 0 of 8 because Budget ($) was still active; the user must notice and click Clear Filters separately.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "No visual confirmation of favorite heart state change",
+     "expected": "The heart icon changes from outline to filled when a listing is favorited (IX-02).",
+     "actual": "The favorite was added functionally (Coastal Haven appeared in Favorites), but no filled/outline heart state change was observable on the card.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0005",
+   "category": "Tool",
+   "arm": "ours",
+   "seconds": 439,
+   "calls": 45,
+   "input": 368914,
+   "output": 21389,
+   "items": 20,
+   "reported": [
+    "FT-10",
+    "FT-12",
+    "CS-01"
+   ],
+   "proven": [],
+   "findings": [
+    {
+     "title": "FT-10: No Save button exists; resumes auto-save with no explicit save action",
+     "item": "FT-10",
+     "expected": "A \"Save\" button lets the user explicitly save a resume after editing, storing it with its current title and date created.",
+     "actual": "No \"Save\" button exists anywhere in the app — not in the editor, not in the resume view, not on the dashboard. Resumes appear to persist automatically.",
+     "evidence": {
+      "missing": "Save"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: 5 elements match the textbox \"\""
+    },
+    {
+     "title": "FT-12: No date created filter exists; only sort controls are present",
+     "item": "FT-12",
+     "expected": "A date-created filter lets the user select a date and see only resumes created on that date.",
+     "actual": "The only control beside search is a sort combobox (\"Newest First\", \"Oldest First\", \"Title A-Z\", \"Title Z-A\"). No date filter or date picker exists anywhere on the dashboard.",
+     "evidence": {
+      "missing": "Date created filter"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: 5 elements match the textbox \"\""
+    },
+    {
+     "title": "CS-01: Cannot test empty-name validation because no Save button exists to block saving",
+     "item": "CS-01",
+     "expected": "Leaving contact name empty and clicking Save prevents saving and displays a validation indicator on the name field.",
+     "actual": "There is no Save button anywhere in the app, so the save-with-empty-name scenario cannot occur and no validation indicator ever appears on the name field.",
+     "evidence": {
+      "missing": "Save button that triggers validation"
+     },
+     "verdict": "unproven",
+     "why": "the steps could not be repeated: 5 elements match the textbox \"\""
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0006",
+   "category": "Data Management",
+   "arm": "ours",
+   "seconds": 604,
+   "calls": 61,
+   "input": 634564,
+   "output": 21637,
+   "items": 20,
+   "reported": [
+    "FT-03",
+    "FT-04",
+    "IX-02"
+   ],
+   "proven": [],
+   "findings": [
+    {
+     "title": "FT-03: No Records/Invoices page; cannot create invoice or bill with account and due date",
+     "item": "FT-03",
+     "expected": "A Records page with [Add Invoice]/[Add Bill], an Account field, a Due Date field, and a records list showing status.",
+     "actual": "No Records or Invoices page exists; the Add Transaction form has no Account field and no Due Date field, so an invoice/bill with account and due date cannot be created.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "FT-04: No invoice/bill payment functionality; no Record Payment action",
+     "item": "FT-04",
+     "expected": "Open an existing invoice/bill, click [Record Payment], enter amount, save; status updates to Paid or Partially Paid.",
+     "actual": "There are no invoice/bill records separate from transactions, and no Record Payment action exists anywhere in the app.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "IX-02: No inline error appears next to Amount field when left empty",
+     "item": "IX-02",
+     "expected": "An inline error message appears next to the [Amount] field.",
+     "actual": "Save is blocked (transaction not created) but no inline error message appears next to the Amount field.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0007",
+   "category": "User-Generated Content",
+   "arm": "ours",
+   "seconds": 733,
+   "calls": 64,
+   "input": 579978,
+   "output": 32143,
+   "items": 20,
+   "reported": [
+    "FT-01",
+    "FT-08",
+    "IX-03",
+    "CS-04"
+   ],
+   "proven": [],
+   "findings": [
+    {
+     "title": "FT-01: No sign-up page or account creation functionality exists",
+     "item": "FT-01",
+     "expected": "A sign-up route should exist where a user can enter email and password, click Sign Up, and have an account created and be signed in.",
+     "actual": "/signup, /register, /login, /sign-up, /join, /auth/register and /account/register all return 404. The homepage shows no sign-up or log-in link, and the \"New Post\" dialog opens and publishes without requiring any sign-in, indicating there is no account system at all.",
+     "evidence": {
+      "shows": "New Post\nNeighborhood Feed\nStay connected with what's happening in Maple Heights\nNeighbors\nActive Alerts\nResolved\nComments"
+     },
+     "verdict": "disputed",
+     "why": "The tested flow worked as intended—the post was marked resolved, counts updated, and the button changed to Reopen—while the signup complaint is an untested expectation unrelated to the steps performed and not contradicted by the observed page behavior."
+    },
+    {
+     "title": "FT-08: No \"Mark No Longer Relevant\" action exists on posts",
+     "item": "FT-08",
+     "expected": "Clicking \"Mark No Longer Relevant\" on an active post changes its status to \"No Longer Relevant\".",
+     "actual": "Posts only have a \"Mark Resolved\" button that toggles to \"Reopen\". There is no \"Mark No Longer Relevant\" button anywhere.",
+     "evidence": {
+      "shows": "Mark Resolved\nReopen"
+     },
+     "verdict": "disputed",
+     "why": "The product did exactly what its \"Mark Resolved\" button said it would do, while the tester's \"No Longer Relevant\" expectation was never stated or shown on the page."
+    },
+    {
+     "title": "IX-03: No success notification shown after submitting a comment",
+     "item": "IX-03",
+     "expected": "Submitting a valid comment shows a success toast or banner confirming the comment was posted.",
+     "actual": "Comments are submitted successfully (the comment count increases and the input clears), but no success toast or banner ever appears after commenting.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "CS-04: Publishing a post without selecting a category is not blocked",
+     "item": "CS-04",
+     "expected": "With no category selected (default), clicking Publish is blocked; user must select \"safety alert\", \"lost and found\", or \"community event\".",
+     "actual": "Filling only title and details (no category chosen) and clicking Publish succeeded — a success toast appeared and the post was added to the feed. Publish was not blocked without a category.",
+     "evidence": {
+      "shows": "Post created\nYour post has been shared with the neighborhood."
+     },
+     "verdict": "disputed",
+     "why": "The page never states that a category is required, and it accepted and shared the post exactly as submitted, so the tester's blocking expectation is an unstated rule guess rather than a product contradiction."
+    },
+    {
+     "title": "Header user menu button opens nothing",
+     "expected": "A user menu (sign up / sign in / profile) appears.",
+     "actual": "Clicking the \"3\" button produces no visible change — no menu opens.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    },
+    {
+     "title": "Search field retains its last value with no clear control",
+     "expected": "The search field is empty or has an obvious clear/reset control so users know results are unfiltered.",
+     "actual": "The search input still shows \"cat\" and the feed remains filtered, with no visible way to clear it.",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  },
+  {
+   "app": "WebTestBench_0016",
+   "category": "Presentation",
+   "arm": "ours",
+   "seconds": 328,
+   "calls": 27,
+   "input": 222837,
+   "output": 20397,
+   "items": 18,
+   "reported": [
+    "FT-05",
+    "IX-02"
+   ],
+   "proven": [],
+   "findings": [
+    {
+     "title": "FT-05: Archive month/year headings are not clickable links",
+     "item": "FT-05",
+     "expected": "Clicking a month/year link in the archive lists only articles published in that month and year",
+     "actual": "The archive groups articles under plain-text month headings (March, February, January) with no links attached; only individual article links exist, so there is no month/year link to click per the checklist action",
+     "evidence": {
+      "shows": "March\nFebruary\nJanuary",
+      "missing": "March, February, January headings rendered as clickable links to a filtered archive view"
+     },
+     "verdict": "disputed",
+     "why": "The archive page displays articles grouped by date as shown, and the tester’s expectation that month headings are clickable filter links is a guess about behavior the page never states or promises."
+    },
+    {
+     "title": "IX-02: Like button shows no active/selected state",
+     "item": "IX-02",
+     "expected": "The Like button changes to an active/selected state (filled icon or highlighted color) when clicked",
+     "actual": "The like button displays only a number (456/457) and toggles the count up/down with no visual active/selected indication on the button itself",
+     "verdict": "opinion",
+     "why": "nothing in it can be checked by a program"
+    }
+   ]
+  }
+ ]
+}
