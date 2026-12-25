@@ -122,7 +122,7 @@ A `weak` report is shown with its steps but gets no exported test, because that 
 
 **7. Testers share nothing.** See [MULTI_AGENT_GUIDE](MULTI_AGENT_GUIDE.md).
 
-**8. An exported test repeats the wrong state, then asserts it is gone.** It fails today and passes when the bug is fixed, so it can go straight into a suite. Each of the 28 planted bugs is checked for exactly that.
+**8. An exported test repeats the wrong state, then asserts it is gone.** It fails today and passes when the bug is fixed, so it can go straight into a suite. Each of the 42 planted bugs is checked for exactly that.
 
 ## What changed, and what is left
 

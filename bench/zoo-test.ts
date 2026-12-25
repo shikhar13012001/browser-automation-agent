@@ -150,6 +150,11 @@ const cases: Case[] = [
 
 await openUrl(URL);
 await refresh();
+// The frame from another site can arrive after the page itself, above all on a busy machine.
+for (let i = 0; i < 20 && !state.includes("Name on card"); i++) {
+  await new Promise((r) => setTimeout(r, 250));
+  await refresh();
+}
 const results: { name: string; ok: boolean; why?: string; ms: number }[] = [];
 for (const c of cases) {
   const t = Date.now();
