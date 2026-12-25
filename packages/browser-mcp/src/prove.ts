@@ -93,6 +93,8 @@ export type Probe = {
   // The steps ran and the page backs the report up.
   seen: boolean;
   why: string;
+  // Whether the last step changed the page at all.
+  changed?: boolean;
   before: string;
   after: string;
   url: string;
@@ -110,7 +112,7 @@ export async function probe(o: ProbeOptions): Promise<Probe> {
   const run = async (): Promise<Probe> => {
     const flow: Flow = { ...withStart(o.flow), checks: [] };
     const n = flow.steps.length;
-    const done = (seen: boolean, why: string, before = "", s?: Seen): Probe => ({ seen, why, before: before.slice(0, 6000), after: (s?.text ?? "").slice(0, 6000), url: s?.url ?? "", heading: s?.heading ?? "", ms: Date.now() - started });
+    const done = (seen: boolean, why: string, before = "", s?: Seen): Probe => ({ seen, why, before: before.slice(0, 6000), after: (s?.text ?? "").slice(0, 6000), url: s?.url ?? "", heading: s?.heading ?? "", changed: s?.changed, ms: Date.now() - started });
     if (n > 1) {
       const r = await replayFlow({ ...flow, steps: flow.steps.slice(0, -1) }, {}, { findMs: o.findMs, judge: false });
       if (r.status !== "passed") return done(false, `the steps could not be repeated: ${r.reason}`);

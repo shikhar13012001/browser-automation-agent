@@ -16,7 +16,7 @@ import { browserTool } from "./tool-client.js";
 //   5. the result is written out as a Playwright test that fails until the bug is fixed.
 // Whether it happened is a fact, so code decides it. Whether it is wrong is a judgement, so a model does.
 
-type Probe = { seen: boolean; why: string; before: string; after: string; url: string; heading: string; ms: number };
+type Probe = { seen: boolean; why: string; changed?: boolean; before: string; after: string; url: string; heading: string; ms: number };
 
 const REPLAYS = 2;
 // Shortening repeats the steps many times over; this keeps it to about a minute per bug.
@@ -126,6 +126,13 @@ export function onlyAName(e: Evidence, steps: FlowStep[]): boolean {
 
 // Evidence can be true and still prove nothing: "Delete line 1" is on the page whether or not the right line
 // goes. Whether it would survive a fix takes knowing what the right page looks like, so a model says it.
+// "Cancel hold" quoted as proof that Cancel hold does nothing: the name decides nothing, but the report
+// means that the click did nothing, and that is something code can see.
+export function deadClick(e: Evidence, steps: FlowStep[], p: Pick<Probe, "changed">): boolean {
+  const last = steps.at(-1);
+  return last?.do === "click" && !e.missing && !e.field && onlyAName(e, [last]) && p.changed === false;
+}
+
 async function quoteCheck(model: string, f: Finding, evidence: Evidence, steps: FlowStep[], p: Pick<Probe, "before" | "after">, about = ""): Promise<{ said?: QuoteCheck; usage: Usage; calls: number }> {
   // The one part code can see. It is a hint and no more: a sort that does nothing also leaves the page as it was.
   const already = !!evidence.shows && !evidence.missing && quoted(evidence.shows, p.before);
@@ -141,8 +148,13 @@ async function quoteCheck(model: string, f: Finding, evidence: Evidence, steps: 
   ].filter(Boolean).join("\n\n");
   const usage: Usage = { inputTokens: 0, outputTokens: 0, cost: 0 };
   for (let calls = 1; ; calls++) {
-    // A model can think until its allowance is used up and send nothing. The same question would end the same way.
-    const r = await askModel(model, QUOTE, calls === 1 ? question : `${question}\n\nYour first answer was never finished. Don't work it out again in full: compare only the place the bug is about, and reply with the JSON.`);
+    // A model can think until its allowance is used up and send nothing. The same question would end the same
+    // way, so the second one is put differently and gets more room.
+    const r = await askModel(model, QUOTE, calls === 1 ? question : `${question}\n\nYour first answer was never finished. Don't work it out again in full: compare only the place the bug is about, and reply with the JSON.`, calls === 1 ? undefined : 24_576).catch((err) => {
+      // Not every provider allows that much, and an answer that never came must not undo two good replays.
+      if (calls === 1) throw err;
+    });
+    if (!r) return { usage, calls };
     addUsage(usage, r.usage);
     const said = readQuoteCheck(r.text);
     if (said || calls === 2) return { said: said && overruled(said, evidence, name), usage, calls };
@@ -228,6 +240,14 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
       addUsage(usage, r.usage);
       why = r.why;
       if (!r.bug) verdict = "disputed";
+    }
+
+    if (verdict === "proven" && o.quotes !== false && deadClick(evidence, steps, first)) {
+      const was = evidence;
+      evidence = { noEffect: true };
+      let held = true;
+      for (let i = 0; held && i < REPLAYS; i++) held = (await probe(steps)).seen;
+      if (!held) evidence = was;
     }
 
     // A click that does nothing needs no quote: once fixed, it does something.

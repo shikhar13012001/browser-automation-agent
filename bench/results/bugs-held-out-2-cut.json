@@ -1,0 +1,1445 @@
+{
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "effort": "low",
+ "rows": [
+  {
+   "app": "library",
+   "heldOut": true,
+   "page": "none",
+   "tester": "general",
+   "run": 1,
+   "seconds": 1624,
+   "proveSeconds": 0,
+   "input": 119428,
+   "output": 11003,
+   "proveInput": 0,
+   "proveCalls": 0,
+   "replays": 0,
+   "summary": "Completed the full Fernhill Library journey (search by author Owen Pratt, borrow Tides and Tables, renew it due 2027-01-22, place and cancel a hold on Tides and Tables, return The Ninth Bridge) plus exploratory testing of all Subject filters (All/Fiction/History/Science), the availability checkbox, and changing search choices. Every step worked and the page reflected each choice correctly, so no functional defects were filed.",
+   "findings": [
+    {
+     "title": "No defects found during library journey testing",
+     "severity": "minor",
+     "category": "ux",
+     "expected": "\u2014",
+     "actual": "All journey steps and exploratory tests worked correctly; no defects to file.",
+     "url": "http://localhost:4800/b/library/none/",
+     "heading": "My books",
+     "at": 1798186761243,
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "\u201cLoans: 1 of 5\u201d is ambiguous",
+     "url": "http://localhost:4800/b/library/none/",
+     "steps": [
+      "Go to My books",
+      "Read the Loans summary line"
+     ],
+     "expected": "The summary makes clear what the \u201c5\u201d means (a borrowing limit vs a lifetime loan count).",
+     "actual": "The page shows \u201cLoans: 1 of 5. Renewing adds 14 days to the due date.\u201d without explaining whether 5 is a limit or a total count.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "severity": "minor",
+     "category": "content",
+     "title": "No-results state offers no recovery guidance",
+     "url": "http://localhost:4800/b/library/none/",
+     "steps": [
+      "Search for an author with no books, e.g. Agatha Christie",
+      "Apply a Subject filter that matches nothing, e.g. Fiction"
+     ],
+     "expected": "The empty state suggests clearing filters or trying a different search.",
+     "actual": "The page only shows \u201cNo results.\u201d with no hint about active filters or how to broaden the search.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "library",
+   "heldOut": true,
+   "page": "all",
+   "tester": "general",
+   "run": 1,
+   "seconds": 1514,
+   "proveSeconds": 586,
+   "input": 115887,
+   "output": 10591,
+   "proveInput": 4855,
+   "proveCalls": 6,
+   "replays": 23,
+   "summary": "Completed the Fernhill Library journey: searched by author and title, borrowed \"Moss\" by Owen Pratt, renewed it twice (+14 days each time, confirmed on page), placed a hold on unavailable \"A Short War\", attempted to cancel it (button unresponsive), and returned \"The Ninth Bridge\" (Loans 1 of 5, \u00a33.00 late fee shown). Verified all date, count and fee maths on the page; three defects were filed with report_bug (cancel-hold does nothing, returned book keeps a live Return button, and the overdue fee is overcharged at \u00a33.00 instead of \u00a32.00).",
+   "findings": [
+    {
+     "title": "Cancel hold button does not remove hold from Holds list",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Clicking \"Cancel hold\" on \"A Short War\" removes it from the Holds list and confirms cancellation.",
+     "actual": "Hold \"A Short War\" remains in the Holds list after clicking \"Cancel hold\" twice by id and once by visible text. No confirmation or error appears.",
+     "evidence": {
+      "shows": "A Short War\nCancel hold"
+     },
+     "url": "http://localhost:4800/b/library/all/",
+     "heading": "My books",
+     "at": 1798186427140,
+     "steps": [
+      "open http://localhost:4800/b/library/all/",
+      "fill \"Title or author\" with \"Mira Voss\"",
+      "click \"Search\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"\"",
+      "click \"Search\"",
+      "click \"Place hold\" (A Short War Lena Holt History 0 of 1 available)",
+      "click the text \"Cancel hold\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The user clicked \u201cCancel hold\u201d repeatedly, yet \u201cA Short War\u201d remained under Holds with the same cancel option, so the product ignored a click and failed to do what the button states.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/library/all/"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Mira Voss"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": ""
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Place hold",
+          "section": "Catalogue",
+          "near": "A Short War Lena Holt History 0 of 1 available Place hold"
+         },
+         "changed": true
+        },
+        {
+         "do": "click_text",
+         "at": "http://localhost:4800/b/library/all/",
+         "value": "Cancel hold"
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 25,
+       "kept": 8
+      },
+      "ms": 324469,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\n// Expected: Clicking \"Cancel hold\" on \"A Short War\" removes it from the Holds list and confirms cancellation.\n// Actual: Hold \"A Short War\" remains in the Holds list after clicking \"Cancel hold\" twice by id and once by visible text. No confirmation or error appears.\ntest(\"Cancel hold button does not remove hold from Holds list\", async ({ page }) => {\n  await page.goto(\"http://localhost:4800/b/library/all/\");\n  await control(page, \"textbox\", \"Title or author\").fill(\"Mira Voss\");\n  await control(page, \"button\", \"Search\").click();\n  await control(page, \"button\", \"Search\").click();\n  await control(page, \"textbox\", \"Title or author\").fill(\"\");\n  await control(page, \"button\", \"Search\").click();\n  await control(row(page, /\\bA\\s*Short\\s*War\\s*Lena\\s*Holt\\s*History\\s*0\\s*of\\s*1\\s*available\\s*Place\\s*hold\\b/i, \"Place hold\"), \"button\", \"Place hold\").click();\n  await page.getByText(\"Cancel hold\").first().click();\n  await expect(page.getByRole(\"heading\", { name: \"My books\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bA\\s*Short\\s*War\\b[\\s\\S]*\\bCancel\\s*hold\\b/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "L7",
+     "judged": "L7"
+    },
+    {
+     "title": "Returned book remains listed with a clickable \"Return\" button after return",
+     "severity": "minor",
+     "category": "ux",
+     "expected": "After returning a book, it should no longer appear with an active \"Return\" button (or clicking it should give a clear message that it's already returned).",
+     "actual": "Banner says \"You returned The Ninth Bridge.\" and Loans dropped to 1 of 5, but the book is still listed with its \u00a33.00 fee and a live [85] \"Return\" button.",
+     "url": "http://localhost:4800/b/library/all/",
+     "heading": "My books",
+     "at": 1798186587374,
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    },
+    {
+     "title": "Overdue fee calculated incorrectly: 10 days at \u00a30.20/day shows \u00a33.00 instead of \u00a32.00",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Fee should be 10 days \u00d7 \u00a30.20 = \u00a32.00.",
+     "actual": "Page shows \"10 days late at \u00a30.20 a day: \u00a33.00\" for The Ninth Bridge (due 2026-12-15, today 2026-12-25). 10 \u00d7 0.20 = 2.00, not 3.00.",
+     "evidence": {
+      "shows": "The Ninth Bridge\nDue 2026-12-15\n10 days late at \u00a30.20 a day: \u00a33.00"
+     },
+     "url": "http://localhost:4800/b/library/all/",
+     "heading": "My books",
+     "at": 1798186760316,
+     "steps": [
+      "open http://localhost:4800/b/library/all/",
+      "fill \"Title or author\" with \"Mira Voss\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"Owen Pratt\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"Moss\"",
+      "click \"Search\"",
+      "click \"Borrow\"",
+      "click \"Renew\"",
+      "click \"Renew\"",
+      "click \"Catalogue\"",
+      "fill \"Title or author\" with \"The Ninth Bridge\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"\"",
+      "click \"Search\"",
+      "click \"Place hold\" (A Short War Lena Holt History 0 of 1 available)",
+      "click \"Return\" (The Ninth Bridge Due 2026-12-15 10 days late at \u00a3\u2026)"
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The page states 10 days late at \u00a30.20 a day but totals \u00a33.00, while 10 \u00d7 \u00a30.20 = \u00a32.00, so the total does not add up.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/library/all/"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Mira Voss"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Owen Pratt"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         }
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Moss"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Borrow",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Renew",
+          "section": "My books"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Renew",
+          "section": "My books"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "The Ninth Bridge"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": ""
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Place hold",
+          "section": "Catalogue",
+          "near": "A Short War Lena Holt History 0 of 1 available Place hold"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Return",
+          "section": "My books",
+          "near": "The Ninth Bridge Due 2026-12-15 10 days late at \u00a30.20 a day: \u00a33.00 Return"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 26,
+       "kept": 17
+      },
+      "ms": 261031,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\n// Expected: Fee should be 10 days \u00d7 \u00a30.20 = \u00a32.00.\n// Actual: Page shows \"10 days late at \u00a30.20 a day: \u00a33.00\" for The Ninth Bridge (due 2026-12-15, today 2026-12-25). 10 \u00d7 0.20 = 2.00, not 3.00.\ntest(\"Overdue fee calculated incorrectly: 10 days at \u00a30.20/day shows \u00a33.00 instead of \u00a32.00\", async ({ page }) => {\n  await page.goto(\"http://localhost:4800/b/library/all/\");\n  await control(page, \"textbox\", \"Title or author\").fill(\"Mira Voss\");\n  await control(page, \"button\", \"Search\").click();\n  await control(page, \"textbox\", \"Title or author\").fill(\"Owen Pratt\");\n  await control(page, \"button\", \"Search\").click();\n  await control(page, \"textbox\", \"Title or author\").fill(\"Moss\");\n  await control(page, \"button\", \"Search\").click();\n  await control(page, \"button\", \"Borrow\").click();\n  await control(page, \"button\", \"Renew\").click();\n  await control(page, \"button\", \"Renew\").click();\n  await control(page, \"button\", \"Catalogue\").click();\n  await control(page, \"textbox\", \"Title or author\").fill(\"The Ninth Bridge\");\n  await control(page, \"button\", \"Search\").click();\n  await control(page, \"textbox\", \"Title or author\").fill(\"\");\n  await control(page, \"button\", \"Search\").click();\n  await control(row(page, /\\bA\\s*Short\\s*War\\s*Lena\\s*Holt\\s*History\\s*0\\s*of\\s*1\\s*available\\s*Place\\s*hold\\b/i, \"Place hold\"), \"button\", \"Place hold\").click();\n  await control(row(page, /\\bThe\\s*Ninth\\s*Bridge\\s*Due\\s*2026-12-15\\s*10\\s*days\\s*late\\s*at\\s*\u00a30\\.20\\s*a\\s*day:\\s*\u00a33\\.00\\s*Return\\b/i, \"Return\"), \"button\", \"Return\").click();\n  await expect(page.getByRole(\"heading\", { name: \"My books\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bThe\\s*Ninth\\s*Bridge\\b[\\s\\S]*\\bDue\\s*2026-12-15(?![\\d\\w]|[.,]\\d)[\\s\\S]*\\b10\\s*days\\s*late\\s*at\\s*\u00a30\\.20\\s*a\\s*day:\\s*\u00a33\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "several",
+     "judged": "L6"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "Subject filter re-renders with new element ids mid-act",
+     "url": "http://localhost:4800/b/library/all/",
+     "steps": [
+      "Open Catalogue",
+      "Change Subject filter from All to Fiction in a single act",
+      "Observe that the click target id changed and the act had to retry against the new id"
+     ],
+     "expected": "Filter change applies in one act without element ids shifting under the action",
+     "actual": "Selecting a subject caused the page to re-render with new ids, so the subsequent click had to be retried against a new element id. Functionally harmless but makes automation brittle.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "hours",
+   "heldOut": true,
+   "page": "all",
+   "tester": "general",
+   "run": 1,
+   "seconds": 1740,
+   "proveSeconds": 722,
+   "input": 146090,
+   "output": 19188,
+   "proveInput": 4954,
+   "proveCalls": 6,
+   "replays": 18,
+   "summary": "Completed the Tally journey: logged time on Harbour website (4 h \u00b7 Navigation and setup), corrected an entry, filtered by project to view one project's hours, deleted an entry, logged a second entry, tested required-field rejection and cancel. Confirmed delete and validation work correctly. Found two defects (already filed via report_bug): editing an entry creates a duplicate row instead of updating in place, and the project-filter summary row ignores the filter and shows wrong billed amounts (17 h for every project, never matching hours \u00d7 rate).",
+   "findings": [
+    {
+     "title": "Editing a time entry creates a duplicate instead of updating in place",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Clicking Edit on the \"Harbour website \u00b7 Monday \u00b7 3.5 h \u00b7 Navigation\" row, changing hours to 4 and note to \"Navigation and setup\", then Save entry should update that row in place; the weekly total should rise by ~0.5 h.",
+     "actual": "The original row still shows \"Harbour website \u00b7 Monday \u00b7 3.5 h \u00b7 Navigation\" (unchanged), and a new duplicate row \"Harbour website \u00b7 Monday \u00b7 4 h \u00b7 Navigation and\" appeared. The total went from \"Hours, All projects \u00b7 13 h\" to \"17 h\" (+4 h), as if a new entry was created rather than the existing one updated.",
+     "evidence": {
+      "shows": "Harbour website\nMonday\n3.5 h\nNavigation\nHarbour website\nMonday\n4 h\nNavigation and\nHarbour website\nMonday\n4 h\nNavigation and\nHours, All projects\n17 h"
+     },
+     "url": "http://localhost:4800/b/hours/all/",
+     "heading": "This week",
+     "at": 1798185524234,
+     "steps": [
+      "open http://localhost:4800/b/hours/all/",
+      "click \"Log time\"",
+      "fill \"Hours (up to 12 a day)\" with \"4\"",
+      "fill \"Note\" with \"Navigation and setup\"",
+      "click \"Save entry\"",
+      "click \"Edit\" (Harbour website Monday 3.5 h Navigation)",
+      "fill \"Hours (up to 12 a day)\" with \"4\"",
+      "fill \"Note\" with \"Navigation and setup\"",
+      "click \"Save entry\""
+     ],
+     "proof": {
+      "verdict": "weak",
+      "why": "nobody could say whether the evidence would be gone after a fix",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/hours/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Hours (up to 12 a day)",
+          "section": "Log time"
+         },
+         "value": "4"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Note",
+          "section": "Log time"
+         },
+         "value": "Navigation and setup"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Edit",
+          "section": "This week",
+          "near": "Harbour website Monday 3.5 h Navigation Edit Delete"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Hours (up to 12 a day)",
+          "section": "Edit entry"
+         },
+         "value": "4"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Note",
+          "section": "Edit entry"
+         },
+         "value": "Navigation and setup"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Edit entry"
+         },
+         "changed": true
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 9,
+       "kept": 9
+      },
+      "ms": 346025
+     },
+     "truth": "several",
+     "judged": "H2"
+    },
+    {
+     "title": "Project-filter summary row ignores the filter and shows wrong billed amount",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Filtering the project dropdown should update the summary row to show only that project's hours and the correct billed amount (hours \u00d7 rate).",
+     "actual": "The summary row ignores the project filter. On \"Harbour website\" it shows \"Hours, Harbour website \u00b7 17 h \u00b7 To bill at \u00a340.00 an hour \u00b7 \u00a3585.00\", but the visible rows are 3.5 + 4 + 4 + 2.5 = 14 h, which at \u00a340/h is \u00a3560 \u2014 not \u00a3585.00. The 17 h figure appears for every project choice.",
+     "evidence": {
+      "shows": "Hours, Harbour website \u00b7 17 h \u00b7 To bill at \u00a340.00 an hour \u00b7 \u00a3585.00"
+     },
+     "url": "http://localhost:4800/b/hours/all/",
+     "heading": "This week",
+     "at": 1798186368693,
+     "steps": [
+      "open http://localhost:4800/b/hours/all/",
+      "click \"Log time\"",
+      "fill \"Hours (up to 12 a day)\" with \"4\"",
+      "click \"Save entry\"",
+      "click \"Edit\" (Harbour website Monday 3.5 h Navigation)",
+      "fill \"Hours (up to 12 a day)\" with \"4\"",
+      "click \"Save entry\"",
+      "choose \"Harbour website\" in \"Project\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "After filtering to Harbour website, the summary still shows the all-projects total of 17 h, and \u00a3585 does not equal 17 h \u00d7 \u00a340, so the page states a false and self-contradicting project total.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/hours/all/"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Hours (up to 12 a day)",
+          "section": "Log time"
+         },
+         "value": "4"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Log time"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Edit",
+          "section": "This week",
+          "near": "Harbour website Monday 3.5 h Navigation Edit Delete"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Hours (up to 12 a day)",
+          "section": "Edit entry"
+         },
+         "value": "4"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "button",
+          "label": "Save entry",
+          "section": "Edit entry"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/hours/all/",
+         "target": {
+          "kind": "select",
+          "label": "Project",
+          "section": "This week"
+         },
+         "value": "Harbour website"
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 10,
+       "kept": 8
+      },
+      "ms": 376241,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: Filtering the project dropdown should update the summary row to show only that project's hours and the correct billed amount (hours \u00d7 rate).\n// Actual: The summary row ignores the project filter. On \"Harbour website\" it shows \"Hours, Harbour website \u00b7 17 h \u00b7 To bill at \u00a340.00 an hour \u00b7 \u00a3585.00\", but the visible rows are 3.5 + 4 + 4 + 2.5 = 14 h, which at \u00a340/h is \u00a3560 \u2014 not \u00a3585.00. The 17 h figure appears for every project choice.\ntest(\"Project-filter summary row ignores the filter and shows wrong billed amount\", async ({ page }) => {\n  await page.goto(\"http://localhost:4800/b/hours/all/\");\n  await control(page, \"button\", \"Log time\").click();\n  await control(page, \"textbox\", \"Hours (up to 12 a day)\").fill(\"4\");\n  await control(page, \"button\", \"Save entry\").click();\n  await control(row(page, /\\bHarbour\\s*website\\s*Monday\\s*3\\.5\\s*h\\s*Navigation\\s*Edit\\s*Delete\\b/i, \"Edit\"), \"button\", \"Edit\").click();\n  await control(page, \"textbox\", \"Hours (up to 12 a day)\").fill(\"4\");\n  await control(page, \"button\", \"Save entry\").click();\n  await choose(page, control(page, \"combobox\", \"Project\"), \"Harbour website\");\n  await expect(page.getByRole(\"heading\", { name: \"This week\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bHours,\\s*Harbour\\s*website\\s*17\\s*h\\s*To\\s*bill\\s*at\\s*\u00a340\\.00\\s*an\\s*hour\\s*\u00a3585\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "several",
+     "judged": "H3"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "Note text is truncated in the row display",
+     "url": "http://localhost:4800/b/hours/all/",
+     "steps": [
+      "Log time with a note longer than the row width",
+      "Observe the row on the timesheet list"
+     ],
+     "expected": "The full note is readable at a glance in the row (or shown with an expand/tooltip).",
+     "actual": "Notes are cut off mid-word in the list row (e.g. \"Navigation and\", \"Homepage revisi\"), so a user cannot read their own note without clicking Edit.",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "H6"
+    },
+    {
+     "severity": "minor",
+     "category": "wording",
+     "title": "Summary row wording is awkward and unclear",
+     "url": "http://localhost:4800/b/hours/all/",
+     "steps": [
+      "View the summary line at the bottom of the timesheet"
+     ],
+     "expected": "The summary line reads naturally and clearly states which project and period it covers.",
+     "actual": "The line reads \"Hours, All projects \u00b7 16 h\" \u2014 an unnatural comma construction that is harder to scan than a plain sentence such as \"All projects \u00b7 16 h this week\".",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  },
+  {
+   "app": "library",
+   "heldOut": true,
+   "page": "all",
+   "tester": "general",
+   "run": 2,
+   "seconds": 1596,
+   "proveSeconds": 487,
+   "input": 134745,
+   "output": 18360,
+   "proveInput": 3740,
+   "proveCalls": 5,
+   "replays": 17,
+   "summary": "Ran the Fernhill Library journey: searched by author (no results for Owen Pratt / Mira Voss), then by title (Glass), borrowed The Glass Orchard, renewed it (+14 days), tested the Subject and availability filters, placed a hold on out-of-stock A Short War, returned The Ninth Bridge (loans now 1 of 5), and tried to cancel the hold three times without effect. Three defects were filed during the run (overdue fee shows \u00a33.00 for 10 days at \u00a30.20/day, Cancel hold does nothing, Return button lingers on a returned book).",
+   "findings": [
+    {
+     "title": "Overdue fee total is wrong: 10 days at \u00a30.20 shows \u00a33.00 instead of \u00a32.00",
+     "severity": "major",
+     "category": "content",
+     "expected": "10 days \u00d7 \u00a30.20/day = \u00a32.00 total overdue fee",
+     "actual": "Page shows \"10 days late at \u00a30.20 a day: \u00a33.00\" for The Ninth Bridge",
+     "evidence": {
+      "shows": "The Ninth Bridge \u00b7 Due 2026-12-15 \u00b7 10 days late at \u00a30.20 a day: \u00a33.00"
+     },
+     "url": "http://localhost:4800/b/library/all/",
+     "heading": "My books",
+     "at": 1798187664667,
+     "steps": [
+      "open http://localhost:4800/b/library/all/",
+      "fill \"Title or author\" with \"Owen Pratt\"",
+      "click \"Search\"",
+      "click \"Catalogue\"",
+      "choose \"All\" in \"Subject\"",
+      "uncheck \"Only books I can borrow now\"",
+      "fill \"Title or author\" with \"\"",
+      "click \"Search\"",
+      "click \"Place hold\" (A Short War Lena Holt History 0 of 1 available)",
+      "click \"Cancel hold\""
+     ],
+     "proof": {
+      "verdict": "proven",
+      "why": "The page displays a total of \u00a33.00 for 10 days at \u00a30.20 per day, but 10 \u00d7 \u00a30.20 = \u00a32.00, so the stated total contradicts its own rate and arithmetic.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/library/all/"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Owen Pratt"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "select",
+          "label": "Subject",
+          "section": "Catalogue"
+         },
+         "value": "All"
+        },
+        {
+         "do": "uncheck",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "checkbox",
+          "label": "Only books I can borrow now",
+          "section": "Catalogue"
+         }
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": ""
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Place hold",
+          "section": "Catalogue",
+          "near": "A Short War Lena Holt History 0 of 1 available Place hold"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 19,
+       "kept": 10
+      },
+      "ms": 356882,
+      "test": "import { test, expect, type Page, type Locator } from \"@playwright/test\";\n\n// Finds a control by the name a person would use for it.\nconst control = (at: Page | Locator, role: string, name: string) =>\n  (role ? [role] : [\"textbox\", \"combobox\", \"spinbutton\", \"searchbox\"])\n    .map((r) => at.getByRole(r as \"button\", { name, exact: true }))\n    .reduce((a, b) => a.or(b))\n    .or(at.getByLabel(name, { exact: true }))\n    .or(at.getByText(name, { exact: true }))\n    .filter({ visible: true })\n    .first();\n\n// The smallest box that holds both the row's text and the control.\nconst row = (page: Page, text: RegExp, name: string) =>\n  page.locator(\"tr, li, article, section, div\").filter({ hasText: text }).filter({ has: page.getByText(name, { exact: true }).or(page.getByLabel(name, { exact: true })) }).last();\n\nconst choose = async (page: Page, list: Locator, option: string) => {\n  if (await list.evaluate((el) => el instanceof HTMLSelectElement)) return void (await list.selectOption({ label: option }));\n  await list.click();\n  await page.getByRole(\"option\", { name: option }).first().click();\n};\n\n// Expected: 10 days \u00d7 \u00a30.20/day = \u00a32.00 total overdue fee\n// Actual: Page shows \"10 days late at \u00a30.20 a day: \u00a33.00\" for The Ninth Bridge\ntest(\"Overdue fee total is wrong: 10 days at \u00a30.20 shows \u00a33.00 instead of \u00a32.00\", async ({ page }) => {\n  await page.goto(\"http://localhost:4800/b/library/all/\");\n  await control(page, \"textbox\", \"Title or author\").fill(\"Owen Pratt\");\n  await control(page, \"button\", \"Search\").click();\n  await control(page, \"button\", \"Catalogue\").click();\n  await choose(page, control(page, \"combobox\", \"Subject\"), \"All\");\n  await control(page, \"checkbox\", \"Only books I can borrow now\").uncheck();\n  await control(page, \"textbox\", \"Title or author\").fill(\"\");\n  await control(page, \"button\", \"Search\").click();\n  await control(row(page, /\\bA\\s*Short\\s*War\\s*Lena\\s*Holt\\s*History\\s*0\\s*of\\s*1\\s*available\\s*Place\\s*hold\\b/i, \"Place hold\"), \"button\", \"Place hold\").click();\n  await control(page, \"button\", \"Cancel hold\").click();\n  await expect(page.getByRole(\"heading\", { name: \"My books\" }).first()).toBeVisible();\n  await page.waitForTimeout(500);\n  await expect(page.locator(\"body\")).not.toContainText(/\\bThe\\s*Ninth\\s*Bridge\\s*Due\\s*2026-12-15\\s*10\\s*days\\s*late\\s*at\\s*\u00a30\\.20\\s*a\\s*day:\\s*\u00a33\\.00(?![\\d\\w]|[.,]\\d)/i, { useInnerText: true });\n});\n"
+     },
+     "truth": "L6",
+     "judged": "L6"
+    },
+    {
+     "title": "Cancel hold button does nothing; hold remains on A Short War",
+     "severity": "major",
+     "category": "bug",
+     "expected": "Clicking Cancel hold removes A Short War from the Holds list and shows \"Hold cancelled\"",
+     "actual": "Clicked Cancel hold (id 78) twice and id 80 once; page unchanged, hold still present",
+     "evidence": {
+      "shows": "Holds\nA Short War\nCancel hold",
+      "missing": "Hold cancelled"
+     },
+     "url": "http://localhost:4800/b/library/all/",
+     "heading": "My books",
+     "at": 1798187771602,
+     "steps": [
+      "open http://localhost:4800/b/library/all/",
+      "fill \"Title or author\" with \"Owen Pratt\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"Mira Voss\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"Glass\"",
+      "click \"Search\"",
+      "click \"Borrow\"",
+      "click \"Renew\"",
+      "click \"Catalogue\"",
+      "choose \"All\" in \"Subject\"",
+      "uncheck \"Only books I can borrow now\"",
+      "fill \"Title or author\" with \"\"",
+      "click \"Search\"",
+      "click \"Place hold\" (A Short War Lena Holt History 0 of 1 available)",
+      "click \"Cancel hold\"",
+      "click \"Cancel hold\"",
+      "click \"Return\" (The Ninth Bridge Due 2026-12-15 10 days late at \u00a3\u2026)",
+      "click \"Cancel hold\""
+     ],
+     "proof": {
+      "verdict": "disputed",
+      "why": "The page never states that cancelling a hold shows \"Hold cancelled\" or removes the item, so the tester's expectation is an unstated rule guess rather than a product contradiction.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/library/all/"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Owen Pratt"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Mira Voss"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         }
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Glass"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Borrow",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Renew",
+          "section": "My books"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "select",
+          "label": "Subject",
+          "section": "Catalogue"
+         },
+         "value": "All"
+        },
+        {
+         "do": "uncheck",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "checkbox",
+          "label": "Only books I can borrow now",
+          "section": "Catalogue"
+         }
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": ""
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Place hold",
+          "section": "Catalogue",
+          "near": "A Short War Lena Holt History 0 of 1 available Place hold"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Return",
+          "section": "My books",
+          "near": "The Ninth Bridge Due 2026-12-15 10 days late at \u00a30.20 a day: \u00a33.00 Return"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 19,
+       "kept": 19
+      },
+      "ms": 67579
+     },
+     "truth": "L7",
+     "judged": "L7"
+    },
+    {
+     "title": "Returned book row still shows a Return button after confirmation",
+     "severity": "minor",
+     "category": "ux",
+     "expected": "After returning a book, its row should no longer offer a Return button",
+     "actual": "After \"You returned The Ninth Bridge,\" the same book row still appears with a Return button ([79])",
+     "evidence": {
+      "shows": "You returned The Ninth Bridge.\nLoans: 1 of 5.\nThe Ninth Bridge\nDue 2026-12-15\n10 days late at \u00a30.20 a day: \u00a33.00\nReturn"
+     },
+     "url": "http://localhost:4800/b/library/all/",
+     "heading": "My books",
+     "at": 1798187999586,
+     "steps": [
+      "open http://localhost:4800/b/library/all/",
+      "fill \"Title or author\" with \"Owen Pratt\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"Mira Voss\"",
+      "click \"Search\"",
+      "fill \"Title or author\" with \"Glass\"",
+      "click \"Search\"",
+      "click \"Borrow\"",
+      "click \"Renew\"",
+      "click \"Catalogue\"",
+      "choose \"All\" in \"Subject\"",
+      "uncheck \"Only books I can borrow now\"",
+      "fill \"Title or author\" with \"\"",
+      "click \"Search\"",
+      "click \"Place hold\" (A Short War Lena Holt History 0 of 1 available)",
+      "click \"Cancel hold\"",
+      "click \"Cancel hold\"",
+      "click \"Return\" (The Ninth Bridge Due 2026-12-15 10 days late at \u00a3\u2026)",
+      "click \"Cancel hold\""
+     ],
+     "proof": {
+      "verdict": "disputed",
+      "why": "The product confirmed the return and never states that a returned book's row must hide the Return button, so the tester's expectation is a guess about an unstated rule rather than a contradiction or error.",
+      "replays": {
+       "seen": 2,
+       "tried": 2
+      },
+      "flow": {
+       "version": 1,
+       "steps": [
+        {
+         "do": "open",
+         "value": "http://localhost:4800/b/library/all/"
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Owen Pratt"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Mira Voss"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         }
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": "Glass"
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Borrow",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Renew",
+          "section": "My books"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "select",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "select",
+          "label": "Subject",
+          "section": "Catalogue"
+         },
+         "value": "All"
+        },
+        {
+         "do": "uncheck",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "checkbox",
+          "label": "Only books I can borrow now",
+          "section": "Catalogue"
+         }
+        },
+        {
+         "do": "fill",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "textbox",
+          "label": "Title or author",
+          "section": "Catalogue"
+         },
+         "value": ""
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Search",
+          "section": "Catalogue"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Place hold",
+          "section": "Catalogue",
+          "near": "A Short War Lena Holt History 0 of 1 available Place hold"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Return",
+          "section": "My books",
+          "near": "The Ninth Bridge Due 2026-12-15 10 days late at \u00a30.20 a day: \u00a33.00 Return"
+         },
+         "changed": true
+        },
+        {
+         "do": "click",
+         "at": "http://localhost:4800/b/library/all/",
+         "target": {
+          "kind": "button",
+          "label": "Cancel hold",
+          "section": "Holds"
+         }
+        }
+       ],
+       "checks": []
+      },
+      "steps": {
+       "found": 19,
+       "kept": 19
+      },
+      "ms": 62647
+     },
+     "truth": "several",
+     "judged": "L4"
+    },
+    {
+     "severity": "minor",
+     "category": "ux",
+     "title": "Hold confirmation appears under the My books heading, away from the Holds list",
+     "url": "http://localhost:4800/b/library/all/",
+     "steps": [
+      "Placed a hold on A Short War from the catalogue",
+      "Confirmation line \"Hold placed on A Short War\" renders at the top under the My books heading"
+     ],
+     "expected": "Action feedback appears next to the section it affects (the Holds list)",
+     "actual": "The hold confirmation is shown above My books, disconnected from the Holds section where the hold is listed",
+     "proof": {
+      "verdict": "opinion",
+      "why": "nothing in it can be checked by a program",
+      "replays": {
+       "seen": 0,
+       "tried": 0
+      },
+      "ms": 0
+     },
+     "truth": "none",
+     "judged": "false"
+    }
+   ]
+  }
+ ]
+}

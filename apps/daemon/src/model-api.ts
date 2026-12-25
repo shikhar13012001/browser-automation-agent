@@ -51,7 +51,8 @@ async function post(provider: Provider, body: Record<string, unknown>): Promise<
         method: "POST",
         headers: { Authorization: `Bearer ${provider.key}`, "Content-Type": "application/json" },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(STEP_TIMEOUT_MS),
+        // Three times the usual room for an answer takes about three times as long.
+        signal: AbortSignal.timeout(Number(body.max_output_tokens ?? body.max_tokens ?? 0) > 8192 ? STEP_TIMEOUT_MS * 3 : STEP_TIMEOUT_MS),
       });
     } catch (err) {
       // Network blips and step timeouts: a model request has no side effects, so retrying is safe.
@@ -110,12 +111,12 @@ export const said = (res: ApiResponse) =>
     .trim();
 
 // One question, no tools and no history.
-export async function askModel(model: string, instructions: string, question: string): Promise<{ text: string; usage: Usage }> {
+export async function askModel(model: string, instructions: string, question: string, room?: number): Promise<{ text: string; usage: Usage }> {
   const [providerID, modelID] = splitModel(model);
   const provider = directProvider(providerID);
   if (!provider) throw new Error(`the direct engine does not know provider "${providerID}"`);
   const effort = reasoningEffort(providerID, modelID);
-  const res = await callModel(provider, { model: modelID, instructions, input: [{ role: "user", content: [{ type: "input_text", text: question }] }], ...(effort ? { reasoning: { effort } } : {}) });
+  const res = await callModel(provider, { model: modelID, instructions, input: [{ role: "user", content: [{ type: "input_text", text: question }] }], ...(effort ? { reasoning: { effort } } : {}), ...(room ? { max_output_tokens: room } : {}) });
   if (res.error?.message) throw new Error(`${model}: ${res.error.message}`);
   const d = noUsage();
   count(d, res);

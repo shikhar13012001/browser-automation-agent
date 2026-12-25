@@ -80,7 +80,7 @@ export async function relay(req: IncomingMessage, res: ServerResponse, run: stri
     let status = 0;
     let text = "";
     try {
-      const r = await fetch(`${UPSTREAM}/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(180_000) });
+      const r = await fetch(`${UPSTREAM}/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(10 * 60_000) });
       status = r.status;
       text = await r.text();
     } catch (e) {

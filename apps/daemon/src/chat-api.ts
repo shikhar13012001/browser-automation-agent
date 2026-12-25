@@ -72,7 +72,7 @@ export async function chatResponse(body: Record<string, unknown>, send: (body: R
     ...(tools?.length ? { tools: tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } })) } : {}),
     ...(body.tool_choice ? { tool_choice: body.tool_choice } : {}),
     ...(effort ? { reasoning_effort: effort } : {}),
-    max_tokens: 8192,
+    max_tokens: typeof body.max_output_tokens === "number" ? body.max_output_tokens : 8192,
   })) as ChatBody;
 
   const message = reply.choices?.[0]?.message;

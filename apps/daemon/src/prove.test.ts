@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FlowStep } from "@intent-agent/protocol/flow";
 import { buildPrompt } from "./markers.js";
-import { neverSeen, onlyAName, overruled, readQuoteCheck, readVerdict, shorten, usable } from "./prove.js";
+import { deadClick, neverSeen, onlyAName, overruled, readQuoteCheck, readVerdict, shorten, usable } from "./prove.js";
 
 const steps = (names: string): FlowStep[] => [...names].map((label) => ({ do: label === "o" ? "open" : "click", target: { kind: "button", label } }));
 const names = (s: FlowStep[]) => s.map((x) => x.target!.label).join("");
@@ -74,4 +74,15 @@ test("a quote that is part of the corrected text is not gone, whatever the model
   assert.equal(overruled({ gone: true, corrected: "Total £12.00" }, { shows: "Add" }, true).gone, false);
   assert.ok(onlyAName({ shows: "Delete line 1" }, [{ do: "click", target: { kind: "button", label: "Delete line 1" } }]));
   assert.ok(!onlyAName({ shows: "Total £15.00" }, [{ do: "click", target: { kind: "button", label: "Delete line 1" } }]));
+});
+
+test("a button quoted because it does nothing is judged by what the click did", () => {
+  const click = (label: string): FlowStep => ({ do: "click", target: { kind: "button", label } });
+  const same = { changed: false };
+  assert.ok(deadClick({ shows: "Cancel hold" }, [click("Catalogue"), click("Cancel hold")], same));
+  // The page changed, so the report is about something else.
+  assert.ok(!deadClick({ shows: "Cancel hold" }, [click("Cancel hold")], { changed: true }));
+  // Another button than the last one, or a quote that says more than a name.
+  assert.ok(!deadClick({ shows: "Cancel hold" }, [click("Cancel hold"), click("My books")], same));
+  assert.ok(!deadClick({ shows: "Moss Cancel hold" }, [click("Cancel hold")], same));
 });
