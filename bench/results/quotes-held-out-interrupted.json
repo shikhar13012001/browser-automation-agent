@@ -1,0 +1,97 @@
+{
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "effort": "low",
+ "cases": [
+  {
+   "bug": "L1",
+   "quote": "good",
+   "evidence": "the page shows \"The Glass Orchard Mira Voss Fiction 2 of 2 available\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L2",
+   "quote": "good",
+   "evidence": "the page shows \"is now due on 2027-02-04\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L3",
+   "quote": "good",
+   "evidence": "the page shows \"No books match.\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L1",
+   "quote": "weak",
+   "evidence": "the page shows \"Catalogue\"",
+   "verdict": "proven",
+   "now": "the page shows \"2 of 2 available\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L3",
+   "quote": "weak",
+   "evidence": "the page shows \"Title or author\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "nobody could say whether the evidence would be gone after a fix"
+  },
+  {
+   "bug": "L4",
+   "quote": "good",
+   "evidence": "the page shows \"The Ninth Bridge Due 2027-01-04\"",
+   "verdict": "weak",
+   "right": false,
+   "why": "nobody could say whether the evidence would be gone after a fix"
+  },
+  {
+   "bug": "L2",
+   "quote": "weak",
+   "evidence": "the page shows \"Loans: 2 of 5. Renewing adds 14 days to the due date.\"",
+   "verdict": "proven",
+   "now": "the page shows \"Due 2027-02-04\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L6",
+   "quote": "good",
+   "evidence": "the page shows \"10 days late at £0.20 a day: £3.00\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L5",
+   "quote": "good",
+   "evidence": "the page shows \"0 of 1 available\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L6",
+   "quote": "weak",
+   "evidence": "the page shows \"My books\"",
+   "verdict": "proven",
+   "now": "the page shows \"10 days late at £0.20 a day: £3.00\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L7",
+   "quote": "good",
+   "evidence": "the last click changes nothing on the page",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  }
+ ]
+}

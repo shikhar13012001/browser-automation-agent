@@ -46,7 +46,11 @@ export async function relay(req: IncomingMessage, res: ServerResponse, run: stri
   for (let attempt = 0; ; attempt++) {
     await turn();
     // Whoever asked has given up. Asking on would only take turns from the others.
-    if (gone) return;
+    if (gone) {
+      m.waited += Date.now() - came;
+      m.lost++;
+      return;
+    }
     const t = Date.now();
     let status = 0;
     let text = "";

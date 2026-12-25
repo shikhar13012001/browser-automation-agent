@@ -1,0 +1,237 @@
+{
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "effort": "low",
+ "cases": [
+  {
+   "bug": "L2",
+   "quote": "good",
+   "evidence": "the page shows \"is now due on 2027-02-04\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L1",
+   "quote": "good",
+   "evidence": "the page shows \"The Glass Orchard Mira Voss Fiction 2 of 2 available\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L5",
+   "quote": "good",
+   "evidence": "the page shows \"0 of 1 available\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L3",
+   "quote": "good",
+   "evidence": "the page shows \"No books match.\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L4",
+   "quote": "good",
+   "evidence": "the page shows \"The Ninth Bridge Due 2027-01-04\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L1",
+   "quote": "weak",
+   "evidence": "the page shows \"Catalogue\"",
+   "verdict": "proven",
+   "now": "the page shows \"2 of 2 available\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L2",
+   "quote": "weak",
+   "evidence": "the page shows \"Loans: 2 of 5. Renewing adds 14 days to the due date.\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Loans: 2 of 5. Renewing adds 14 days to the due date."
+  },
+  {
+   "bug": "L7",
+   "quote": "good",
+   "evidence": "the last click changes nothing on the page",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L6",
+   "quote": "good",
+   "evidence": "the page shows \"10 days late at £0.20 a day: £3.00\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L4",
+   "quote": "weak",
+   "evidence": "the page shows \"You returned The Ninth Bridge.\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: You returned The Ninth Bridge."
+  },
+  {
+   "bug": "L5",
+   "quote": "weak",
+   "evidence": "the page shows \"Only books I can borrow now\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "nobody could say whether the evidence would be gone after a fix"
+  },
+  {
+   "bug": "L7",
+   "quote": "weak",
+   "evidence": "the page shows \"Fernhill Library\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Fernhill Library"
+  },
+  {
+   "bug": "H1",
+   "quote": "good",
+   "evidence": "the page shows \"Hours, All projects 9 h\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L6",
+   "quote": "weak",
+   "evidence": "the page shows \"My books\"",
+   "verdict": "proven",
+   "now": "the page shows \"10 days late at £0.20 a day: £3.00\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "L3",
+   "quote": "weak",
+   "evidence": "the page shows \"Title or author\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "nobody could say whether the evidence would be gone after a fix"
+  },
+  {
+   "bug": "H2",
+   "quote": "good",
+   "evidence": "the page shows \"Monday 4 h Ticket scanner\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "H3",
+   "quote": "good",
+   "evidence": "the page shows \"Hours, Museum app 10 h\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "H1",
+   "quote": "weak",
+   "evidence": "the page shows \"Hours, All projects\"",
+   "verdict": "proven",
+   "now": "the page shows \"Hours, All projects\", then \"9 h\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "H5",
+   "quote": "good",
+   "evidence": "the page shows \"Saved 20 h\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "H4",
+   "quote": "good",
+   "evidence": "the page shows \"Harbour website for Thursday.\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "H2",
+   "quote": "weak",
+   "evidence": "the page shows \"Tally\"",
+   "verdict": "proven",
+   "now": "the page shows \"Museum app\", then \"Monday\", then \"4 h\", then \"Ticket scanner\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "H5",
+   "quote": "weak",
+   "evidence": "the page shows \"Tally\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Tally"
+  },
+  {
+   "bug": "H4",
+   "quote": "weak",
+   "evidence": "the page shows \"Log time\"",
+   "verdict": "proven",
+   "now": "the page shows \"Saved 2 h on Harbour website for Thursday.\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "H6",
+   "quote": "good",
+   "evidence": "the page does not show \"Call with the harbour master\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "H7",
+   "quote": "good",
+   "evidence": "the page shows \"To bill at £40.00 an hour £270.00\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "H3",
+   "quote": "weak",
+   "evidence": "the page shows \"Hours, Museum app\"",
+   "verdict": "proven",
+   "now": "the page shows \"Hours, Museum app\", then \"10 h\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "H6",
+   "quote": "weak",
+   "evidence": "the page shows \"Tally\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Tally"
+  },
+  {
+   "bug": "H7",
+   "quote": "weak",
+   "evidence": "the page shows \"Harbour website\"",
+   "verdict": "proven",
+   "now": "the page shows \"To bill at £40.00 an hour\", then \"£270.00\"",
+   "right": true,
+   "why": ""
+  }
+ ]
+}

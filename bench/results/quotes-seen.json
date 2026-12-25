@@ -1,0 +1,596 @@
+{
+ "note": "Seen products. round1 is the first version; its misses led to the rules in prove.ts, and round2 and round3 repeat the misses and the unfinished cases with them. Round3 ran before the rule about control names covered field labels that vary.",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "effort": "low",
+ "round1": [
+  {
+   "bug": "T5",
+   "quote": "good",
+   "evidence": "the page shows \"to ana@example.com\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "T2",
+   "quote": "good",
+   "evidence": "the page shows \"Night Trains\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "T4",
+   "quote": "good",
+   "evidence": "the page shows \"-\u00a37.60\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "T3",
+   "quote": "good",
+   "evidence": "the page shows \"The Salt Road\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "T5",
+   "quote": "weak",
+   "evidence": "the page shows \"Order placed\"",
+   "verdict": "proven",
+   "now": "the page shows \"We sent 1 ticket to ana@example.com.\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "T3",
+   "quote": "weak",
+   "evidence": "the page shows \"Basket\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Basket"
+  },
+  {
+   "bug": "T7",
+   "quote": "good",
+   "evidence": "the page shows \"\u00a338.00 Remove\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "T1",
+   "quote": "good",
+   "evidence": "the page shows \"Booking fee (5%) \u00a33.04\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "T6",
+   "quote": "good",
+   "evidence": "the page shows \"Night Trains\", then \"\u00a3120.00\", then \"Paper Moons\", then \"\u00a338.00\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "T2",
+   "quote": "weak",
+   "evidence": "the page shows \"Events\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Events"
+  },
+  {
+   "bug": "C1",
+   "quote": "good",
+   "evidence": "the page shows \"4 contacts\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "T6",
+   "quote": "weak",
+   "evidence": "the page shows \"Sort by\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Sort by"
+  },
+  {
+   "bug": "T1",
+   "quote": "weak",
+   "evidence": "the page shows \"Paper Moons\"",
+   "verdict": "proven",
+   "now": "the page shows \"Booking fee (5%) \u00a33.04\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C2",
+   "quote": "good",
+   "evidence": "the page shows \"No contacts match.\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C3",
+   "quote": "good",
+   "evidence": "the page shows \"Ben Changed\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "T7",
+   "quote": "weak",
+   "evidence": "the page shows \"Tickets\"",
+   "verdict": "proven",
+   "now": "the page shows \"Tickets\", then \"\u00a338.00\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "T4",
+   "quote": "weak",
+   "evidence": "the page shows \"Promo code\"",
+   "verdict": "proven",
+   "now": "the page shows \"SPRING10 (10% off subtotal) -\u00a37.60\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C4",
+   "quote": "good",
+   "evidence": "the page does not show \"+44 113 496 0505\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C2",
+   "quote": "weak",
+   "evidence": "the page shows \"Search by name\"",
+   "verdict": "proven",
+   "now": "the page does not show \"Chloe Marchetti\" and \"chloe@example.com\" and \"View\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C1",
+   "quote": "weak",
+   "evidence": "the page shows \"Kith Contacts\"",
+   "verdict": "proven",
+   "now": "the page shows \"4 contacts\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C4",
+   "quote": "weak",
+   "evidence": "the page shows \"Phone: +44 113 496\"",
+   "verdict": "proven",
+   "right": false,
+   "why": ""
+  },
+  {
+   "bug": "C6",
+   "quote": "good",
+   "evidence": "the page shows \"Enter a valid phone number.\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C3",
+   "quote": "weak",
+   "evidence": "the page shows \"Kith Contacts\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Kith Contacts"
+  },
+  {
+   "bug": "I1",
+   "quote": "good",
+   "evidence": "the page shows \"VAT (20%) \u00a320.00\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C7",
+   "quote": "good",
+   "evidence": "the page shows \"11 April 1988\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "I2",
+   "quote": "good",
+   "evidence": "the page shows \"Outstanding (sent and overdue) \u00a3696.00\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C6",
+   "quote": "weak",
+   "evidence": "the page shows \"Email\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Email"
+  },
+  {
+   "bug": "I1",
+   "quote": "weak",
+   "evidence": "the page shows \"Add line\"",
+   "verdict": "proven",
+   "now": "the page shows \"VAT (20%) \u00a320.00 Total \u00a3170.00\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C5",
+   "quote": "good",
+   "evidence": "the last click changes nothing on the page",
+   "verdict": "weak",
+   "right": false,
+   "why": "a correct page would show the same evidence; it should say: The contact list page remains unchanged after clicking Export as CSV (the export triggers a file download with no visible page change)"
+  },
+  {
+   "bug": "I3",
+   "quote": "good",
+   "evidence": "the page shows \"#1004 Lumen Studio\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C7",
+   "quote": "weak",
+   "evidence": "the page shows \"Kith Contacts\"",
+   "verdict": "proven",
+   "now": "the page shows \"Birthday: 11 April 1988\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C5",
+   "quote": "weak",
+   "evidence": "the page shows \"Search Export as CSV\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Search Export as CSV"
+  },
+  {
+   "bug": "I2",
+   "quote": "weak",
+   "evidence": "the page shows \"#1002 Oak Street Dental\"",
+   "verdict": "proven",
+   "now": "the page shows \"Outstanding (sent and overdue)\", then \"\u00a3696.00\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "I4",
+   "quote": "good",
+   "evidence": "the page shows \"Due date: 2027-04-02\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "I7",
+   "quote": "good",
+   "evidence": "the page does not show \"\u20ac696.00\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "I6",
+   "quote": "good",
+   "evidence": "the field \"Line 1 description\" holds \"Design\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "I5",
+   "quote": "good",
+   "evidence": "the page shows \"for undefined.\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "I4",
+   "quote": "weak",
+   "evidence": "the page shows \"Payment terms\"",
+   "verdict": "proven",
+   "now": "the page shows \"Due date: 2027-04-02\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "I5",
+   "quote": "weak",
+   "evidence": "the page shows \"#1002 Oak Street Dental\"",
+   "verdict": "proven",
+   "now": "the page shows \"#1005 undefined\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A1",
+   "quote": "good",
+   "evidence": "the page shows \"Tuesday at 14:00\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A2",
+   "quote": "good",
+   "evidence": "the field \"Reason for visit\" holds \"\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "I3",
+   "quote": "weak",
+   "evidence": "the page shows \"Outstanding (sent and overdue)\"",
+   "verdict": "proven",
+   "now": "the page shows \"#1004 Lumen Studio\", then \"Draft\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "I7",
+   "quote": "weak",
+   "evidence": "the page shows \"Settings\"",
+   "verdict": "proven",
+   "now": "the page shows \"Outstanding (sent and overdue)\", then \"\u00a3696.00\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "I6",
+   "quote": "weak",
+   "evidence": "the page shows \"Delete line 1\"",
+   "verdict": "proven",
+   "right": false,
+   "why": ""
+  },
+  {
+   "bug": "A1",
+   "quote": "weak",
+   "evidence": "the page shows \"Confirm booking Back\"",
+   "verdict": "proven",
+   "now": "the page shows \"Tuesday at 14:00 with Dr Tom Ashby\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A4",
+   "quote": "good",
+   "evidence": "the page shows \"Upcoming: 2\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A3",
+   "quote": "good",
+   "evidence": "the page shows \"Dr Priya Nair\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A6",
+   "quote": "good",
+   "evidence": "the page shows \"Email is required.\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A5",
+   "quote": "good",
+   "evidence": "the page shows \"Upcoming: 1\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A4",
+   "quote": "weak",
+   "evidence": "the page shows \"My appointments\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: My appointments"
+  },
+  {
+   "bug": "A7",
+   "quote": "good",
+   "evidence": "the page shows \"you are seeing Dr Priya Nair\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A2",
+   "quote": "weak",
+   "evidence": "the page shows \"Reason for visit\"",
+   "verdict": "unproven",
+   "right": false,
+   "why": "nvidia/nemotron-3.5-super-vl-120b-a12b: request failed (The operation was aborted due to timeout)"
+  }
+ ],
+ "round2": [
+  {
+   "bug": "C5",
+   "quote": "good",
+   "evidence": "the last click changes nothing on the page",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A5",
+   "quote": "good",
+   "evidence": "the page shows \"Upcoming: 1\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "I6",
+   "quote": "good",
+   "evidence": "the field \"Line 1 description\" holds \"Design\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A2",
+   "quote": "good",
+   "evidence": "the field \"Reason for visit\" holds \"\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C4",
+   "quote": "good",
+   "evidence": "the page does not show \"+44 113 496 0505\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  }
+ ],
+ "round3": [
+  {
+   "bug": "C4",
+   "quote": "good",
+   "evidence": "the page does not show \"+44 113 496 0505\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "I6",
+   "quote": "good",
+   "evidence": "the field \"Line 1 description\" holds \"Design\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A3",
+   "quote": "good",
+   "evidence": "the page shows \"Dr Priya Nair\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A2",
+   "quote": "good",
+   "evidence": "the field \"Reason for visit\" holds \"\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A5",
+   "quote": "good",
+   "evidence": "the page shows \"Upcoming: 1\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "C4",
+   "quote": "weak",
+   "evidence": "the page shows \"Phone: +44 113 496\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Phone: +44 113 496 0505"
+  },
+  {
+   "bug": "I6",
+   "quote": "weak",
+   "evidence": "the page shows \"Delete line 1\"",
+   "verdict": "proven",
+   "right": false,
+   "why": ""
+  },
+  {
+   "bug": "A6",
+   "quote": "good",
+   "evidence": "the page shows \"Email is required.\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A5",
+   "quote": "weak",
+   "evidence": "the page shows \"Your appointment with Dr Tom Ashby was cancelled.\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Your appointment with Dr Tom Ashby was cancelled."
+  },
+  {
+   "bug": "A7",
+   "quote": "good",
+   "evidence": "the page shows \"you are seeing Dr Priya Nair\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A3",
+   "quote": "weak",
+   "evidence": "the page shows \"Speaks\"",
+   "verdict": "proven",
+   "now": "the page shows \"Dr Priya Nair\", then \"Children\", then \"English, Hindi\", then \"Book\"",
+   "right": true,
+   "why": ""
+  },
+  {
+   "bug": "A2",
+   "quote": "weak",
+   "evidence": "the page shows \"Reason for visit\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "nobody could say whether the evidence would be gone after a fix"
+  },
+  {
+   "bug": "A6",
+   "quote": "weak",
+   "evidence": "the page shows \"Confirm booking Back\"",
+   "verdict": "weak",
+   "right": true,
+   "why": "a correct page would show the same evidence; it should say: Phone is required."
+  }
+ ],
+ "round4": [
+  {
+   "bug": "I6",
+   "quote": "good",
+   "evidence": "the field \"Line 1 description\" holds \"Design\"",
+   "verdict": "proven",
+   "right": true,
+   "why": ""
+  }
+ ]
+}

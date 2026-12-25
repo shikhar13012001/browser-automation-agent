@@ -146,7 +146,9 @@ async function one(a: App): Promise<void> {
       error = e.error;
     } else {
       const r = await runTask(prompt("defect_detection.py", { instruction: a.instruction, server_url: site.url, checklist: list.md }), undefined, trace(a), [], { models: [model], engine: "direct", includeContext: false, worker: `wtb-${a.index.slice(-4)}` });
-      const lines = r.output.split("\n").map((l) => l.trim()).filter((l) => ITEM.test(l));
+      // Out of steps before it wrote its result: it gets to write it, as our tester does.
+      const text = r.output.split("\n").some((l) => ITEM.test(l.trim())) ? r.output : (await runTask("Do not call any more tools. Write the checklist with the results now, every item, in the required format. Mark an item as failed only if you saw it fail.", r.sessionId, trace(a), [], { models: [model], engine: "direct", includeContext: false, worker: `wtb-${a.index.slice(-4)}` })).output;
+      const lines = text.split("\n").map((l) => l.trim()).filter((l) => ITEM.test(l));
       if (!lines.length) error = "no checklist in the answer";
       reported = [...new Set(lines.filter((l) => /^- \[\s*\]/.test(l)).map((l) => ITEM.exec(l)![1]))].filter((id) => items.some(([x]) => x === id));
     }
