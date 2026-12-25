@@ -96,6 +96,7 @@ Evidence is one of four things code can check: the page **shows** a text it shou
 - **The reviewer model is not trusted to establish facts**, only to judge them. It is told what happened by the replay, not by the tester. When a report says words are missing that no page ever showed and nobody typed, code tells the reviewer so.
 - **Uploads** go to Vercel Blob at public addresses with random names, because both the daemon and the model fetch them. Don't attach anything confidential.
 - **The dashboard has one shared secret.** It is a single-user tool.
+- **A saved sign-in is a key.** It is written to a file only its owner can read, given to clean browser contexts directly, and never returned by a tool a model can call. The browser tool refuses to sign out while it is in use, because one tester's sign-out would end every other tester's session and every later replay.
 - **Testing changes data.** `npm run qa` sends forms and deletes things and then does it again for every report, so point it at a copy.
 
 ## Decisions
@@ -125,4 +126,4 @@ Evidence is one of four things code can check: the page **shows** a text it shou
 | One tester | Any number of personas, each in its own browser context |
 | No CI, no root scripts | `npm run lint`, `typecheck`, `test`, `test:browser`, and a workflow that runs them |
 
-Not done: signing in before a test run from the command line (use a URL that is already signed in, or put the login in the journey), testers that remember earlier runs, and picking a cheaper model for easy steps. None of these is claimed anywhere as a feature.
+Not done: testers that remember earlier runs, and picking a cheaper model for easy steps. None of these is claimed anywhere as a feature.

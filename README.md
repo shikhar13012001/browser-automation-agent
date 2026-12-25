@@ -1,5 +1,7 @@
 # Provebug
 
+[![CI](https://github.com/shikhar13012001/browser-automation-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/shikhar13012001/browser-automation-agent/actions/workflows/ci.yml)
+
 AI testers for web products that have to prove every bug they report.
 
 Give it a URL and a journey. Several testers go through the product at once, each in its own browser. When one of them reports a bug, plain code repeats the steps twice in a clean browser and checks the evidence, a reviewer that never sees the tester's reasoning says whether it is really a defect, and what survives comes back with the steps that show it (shortened where that works), a screenshot, and a Playwright test that fails until it is fixed.
@@ -70,11 +72,15 @@ You get `qa-report/report.html`, `report.json`, screenshots, and one Playwright 
 |---|---|
 | `--persona newcomer,editor,breaker` | Who tests. Any other text becomes a persona of its own: `"You only use the keyboard"` |
 | `--about "..."` | Rules a tester can't see on the page. The more you say, the fewer wrong guesses |
+| `--sign-in` | For a product behind a login. A window opens once, you sign in with a test account, and every tester and replay starts signed in |
+| `--session auth.json` | The same from a Playwright `storageState` file, for CI |
 | `--reset "npm run db:seed"` | Run before every replay |
 | `--model custom/<name>` | Any OpenAI-style chat API, with `INTENT_MODEL_URL` and `INTENT_MODEL_KEY` |
 | `--show` | Watch the browsers |
 
 **Use a test copy.** Testers send forms and delete things, and every report is repeated several times.
+
+**Signing in.** You type the password into the browser window, never into a prompt, so single sign-on and codes sent to a phone are no problem. What is kept is the signed-in state, in `~/.intent-agent/sessions`, readable by you only. The model never sees that file, but it does read the pages behind the login, so use an account without real people's data. Testers share the account: the tool refuses to sign out, and if the session ends during a run you are told. Exported tests take the same file from `QA_SESSION`.
 
 You need Node.js 22 and Chrome.
 
@@ -97,11 +103,13 @@ You need Node.js 22 and Chrome.
 | [DEMO](docs/DEMO.md) | What the demo shows and what in it is recorded |
 | [CONTRIBUTING](CONTRIBUTING.md) | Checks and house rules |
 
+MIT licensed, see [LICENSE](LICENSE).
+
 ## Limits
 
 - Two of 36 proven reports in the benchmark quoted something a correct page shows too. A test exported from such a report keeps failing after the fix, so read the quote before you rely on the test.
 - It proves that something happens and that a reviewer calls it a defect. The reviewer is the same model in a fresh conversation, so the two share blind spots, and neither can know a rule nobody told it.
 - Bugs that need timing, two users at once or a slow network usually don't repeat, and end up as "not repeated".
 - What is drawn on a canvas, and colours or overlaps, are mostly invisible to it. It reads the page, not the picture.
-- The command line has no separate sign-in step yet. Put the login in the journey, with a test account.
+- Signing in works for sessions kept in cookies or local storage. Products that keep them in IndexedDB or session storage, or that replace the token each time it is used, are not supported yet; the first kind is noticed before testing starts.
 - The benchmark products are small and invented. Real products are messier.

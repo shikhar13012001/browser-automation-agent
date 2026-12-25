@@ -26,4 +26,3 @@ What was planned, what is done, and what is next. Updated with each larger chang
 - `packages/browser-mcp/src/actions.ts` is long. It is well covered by the widget checks, which is why it was left alone.
 - Prices per model are a table in the code and go stale; `INTENT_AGENT_PRICES` overrides it.
 - Uploads from the dashboard are public addresses with random names.
-- No license has been chosen, so nobody else may reuse the code yet.

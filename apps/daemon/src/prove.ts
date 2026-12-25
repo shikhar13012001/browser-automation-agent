@@ -58,7 +58,7 @@ Several quoted lines mean: the page shows them in this order, with anything in b
 
 If it stays, give a better quote: either "shows", text copied exactly from the page after the last step that includes the wrong value and the label beside it, or "missing", the exact text a correct page would show there and this one doesn't. Give neither if the page holds nothing of the kind.
 
-Reply with JSON only: {"corrected": "what the corrected page shows in that place", "evidence": "gone" | "stays", "shows": "...", "missing": "..."}`;
+Reply with JSON only: {"corrected": "only the exact text the corrected page shows in that place", "evidence": "gone" | "stays", "shows": "...", "missing": "..."}`;
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
@@ -107,6 +107,13 @@ export function readQuoteCheck(text: string): QuoteCheck | undefined {
   const shows = words(j.shows);
   const missing = words(j.missing);
   return { gone: said === "gone", corrected: words(j.corrected) ?? "", ...(shows ? { better: { shows } } : missing ? { better: { missing } } : {}) };
+}
+
+// Code has the last word where it can: "+44 113 496" is not gone when the corrected page would say
+// "+44 113 496 0505". Then the corrected text itself, missing today, is what tells the two apart.
+export function overruled(said: QuoteCheck | undefined, e: Evidence): QuoteCheck | undefined {
+  if (!said?.gone || !e.shows || !quoted(e.shows, said.corrected)) return said;
+  return { ...said, gone: false, better: { missing: said.corrected } };
 }
 
 // Evidence can be true and still prove nothing: "Delete line 1" is on the page whether or not the right line
@@ -220,7 +227,7 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
         addUsage(usage, r.usage);
         return r.said;
       };
-      const said = await ask(evidence);
+      const said = overruled(await ask(evidence), evidence);
       if (!said?.gone) {
         const was = evidence;
         const better = said?.better && usable(said.better, was, first.after, (e) => neverSeen({ ...f, evidence: e }, o.entries));
@@ -230,7 +237,7 @@ export async function proveFindings(found: Finding[], o: ProveOptions): Promise<
           held = true;
           for (let i = 0; held && i < REPLAYS; i++) held = (await probe(steps)).seen;
           // The new quote has to pass the same question, or the fault has only moved.
-          held &&= !!(await ask(better))?.gone;
+          held &&= !!overruled(await ask(better), better)?.gone;
         }
         if (!held) {
           evidence = was;

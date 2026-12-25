@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FlowStep } from "@intent-agent/protocol/flow";
 import { buildPrompt } from "./markers.js";
-import { neverSeen, readQuoteCheck, readVerdict, shorten, usable } from "./prove.js";
+import { neverSeen, overruled, readQuoteCheck, readVerdict, shorten, usable } from "./prove.js";
 
 const steps = (names: string): FlowStep[] => [...names].map((label) => ({ do: label === "o" ? "open" : "click", target: { kind: "button", label } }));
 const names = (s: FlowStep[]) => s.map((x) => x.target!.label).join("");
@@ -65,4 +65,11 @@ test("a better quote has to be on the page, new, and not made up", () => {
   assert.deepEqual(usable({ missing: "Delete line 2" }, {}, page, known), { missing: "Delete line 2" });
   assert.equal(usable({ missing: "£15.00" }, {}, page, known), undefined);
   assert.equal(usable({ missing: "Saved!" }, {}, page, () => ["Saved!"]), undefined);
+});
+
+test("a quote that is part of the corrected text is not gone, whatever the model says", () => {
+  const cut = overruled({ gone: true, corrected: "Phone: +44 113 496 0505" }, { shows: "Phone: +44 113 496" });
+  assert.deepEqual(cut, { gone: false, corrected: "Phone: +44 113 496 0505", better: { missing: "Phone: +44 113 496 0505" } });
+  assert.equal(overruled({ gone: true, corrected: "Total £12.00" }, { shows: "Total £15.00" })!.gone, true);
+  assert.equal(overruled(undefined, { shows: "x" }), undefined);
 });
